@@ -30,7 +30,7 @@ Click the badge above. You must have **HACS** installed. In your own Home Assist
 
 ## Home Assistant entities
 
-Sensors show matching itinerary count, lowest points, under-standard count, published standard, custom deal count, lowest deal, percentage saving, estimated cash (NOK), observed price-history count and last successful scan. Binary sensor shows availability. **Finn reiser under standard** button triggers a search and in-app notification.
+Sensors show matching itinerary count, lowest points, under-standard count, published standard, custom deal count, lowest deal, percentage saving, estimated cash (NOK), **known partner booking fees** (NOK), **modeled total points with optional voucher**, observed price-history count and last successful scan. Binary sensor shows availability. **Finn reiser under standard** button triggers a search and in-app notification.
 
 Events:
 `eurobonus_ha_new_availability`, `eurobonus_ha_deal_found`,

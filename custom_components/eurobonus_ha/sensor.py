@@ -18,6 +18,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
         EurobonusOfficialStandard(coordinator),
         EurobonusBelowStandardCount(coordinator),
         EurobonusCashEstimate(coordinator),
+        EurobonusKnownBookingFees(coordinator),
+        EurobonusEstimatedTotalPoints(coordinator),
         EurobonusHistoryCount(coordinator),
         EurobonusLastChecked(coordinator),
     ])
@@ -236,3 +238,51 @@ class EurobonusHistoryCount(EurobonusEntity, SensorEntity):
     def extra_state_attributes(self):
         return {"latest":self.coordinator.data.get("history",[])[:8],
                 "max_samples_per_itinerary":10,"max_itineraries":600}
+
+class EurobonusKnownBookingFees(EurobonusEntity, SensorEntity):
+    """Minimum published partner booking fee among matching itineraries."""
+
+    _attr_translation_key = "known_booking_fees"
+    _attr_native_unit_of_measurement = "NOK"
+    _attr_icon = "mdi:cash-check"
+
+    def __init__(self,coordinator):
+        super().__init__(coordinator,"known_booking_fees")
+
+    @property
+    def native_value(self):
+        fees=[
+            row["booking_fee_nok_total"]
+            for row in self.coordinator.data["matches"]
+            if row.get("booking_fee_nok_total") is not None
+        ]
+        return min(fees) if fees else None
+
+    @property
+    def extra_state_attributes(self):
+        return {"per_booking_for_all_configured_travelers":True,
+                "source":"https://www.sas.no/eurobonus/partner/",
+                "not_including_taxes_or_airport_surcharges":True}
+
+
+class EurobonusEstimatedTotalPoints(EurobonusEntity, SensorEntity):
+    """Smallest modeled points total with optional companion voucher."""
+
+    _attr_translation_key="total_points_estimate"
+    _attr_native_unit_of_measurement="points"
+    _attr_icon="mdi:account-multiple-check-outline"
+
+    def __init__(self,coordinator):
+        super().__init__(coordinator,"total_points_estimate")
+
+    @property
+    def native_value(self):
+        points=[row["total_points"] for row in self.coordinator.data["matches"]
+                if row.get("total_points") is not None]
+        return min(points) if points else None
+
+    @property
+    def extra_state_attributes(self):
+        return {"number_of_travelers":self.coordinator.preferences["passengers"],
+                "companion_voucher_simulated":self.coordinator.preferences["amex_2for1"],
+                "voucher_eligibility_not_verified":True}

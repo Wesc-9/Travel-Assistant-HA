@@ -177,6 +177,12 @@
       },
       "price_history": {
         "name": "Prishistorikk (reiser)"
+      },
+      "known_booking_fees": {
+        "name": "Kjente bestillingsgebyrer"
+      },
+      "total_points_estimate": {
+        "name": "Beregnet poengbehov totalt"
       }
     },
     "binary_sensor": {

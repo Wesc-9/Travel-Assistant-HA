@@ -177,6 +177,12 @@
       },
       "price_history": {
         "name": "Price history (itineraries)"
+      },
+      "known_booking_fees": {
+        "name": "Known booking fees"
+      },
+      "total_points_estimate": {
+        "name": "Estimated total points"
       }
     },
     "binary_sensor": {
