@@ -25,7 +25,8 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import (
     CONF_ORIGINS,CONF_DESTINATIONS,CONF_START_DATE,CONF_END_DATE,
     CONF_LOOKAHEAD,CONF_CABIN,CONF_PASSENGERS,CONF_INTERVAL,
-    CONF_TRIP_TYPE,CONF_MAX_STOPS,CONF_MIN_NIGHTS,CONF_MAX_NIGHTS,CONF_DEAL_THRESHOLD,
+    CONF_TRIP_TYPE,CONF_MAX_STOPS,CONF_MAX_LAYOVER,CONF_DEPARTURE_WINDOW,
+    CONF_MIN_NIGHTS,CONF_MAX_NIGHTS,CONF_DEAL_THRESHOLD,
     CONF_MAX_POINTS,CONF_MIN_POINTS,CONF_ONLY_DEALS,CONF_ONLY_BELOW_STANDARD,
     CONF_NOTIFY,CONF_NOTIFY_ONLY_DEALS,CONF_NOTIFY_PRICE_DROPS,CONF_MOBILE_TARGET,
     CONF_MIN_SAVING_PERCENT,CONF_MAX_CASH_NOK,CONF_VOUCHER,
@@ -39,6 +40,9 @@ from pathlib import Path
 from .history import update_history
 from .provider_diagnostics import diagnostic_for, safe_error
 from .itineraries import pair_round_trips
+from .itinerary_details import (
+    enrich_itinerary_details, passes_comfort_filters, merge_provider_matches,
+)
 from .mcp import MCPError,SeatsMCPClient,normalize_results
 from .standards import all_published_standards
 
@@ -138,7 +142,9 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             "saving_percent":round(max(0,standard-price)*100/standard,1)
                              if standard and price is not None else None,
             "booking_url":booking_link,
-            "data_source":p[CONF_DATA_SOURCE],
+            "data_source":row.get("source", p[CONF_DATA_SOURCE]),
+            "fare_type":"SAS EuroBonus bonusreise (observert, ikke verifisert)",
+            "cash_plus_points_quote":False,
             "booking_url_is_prefilled":booking_is_prefilled,
             "joint_roundtrip_booking_unverified":bool(row.get("return_date")),
         })
@@ -171,6 +177,11 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             estimated=row.get("estimated_total_cash_nok")
             if p[CONF_MAX_CASH_NOK] and (estimated is None or estimated>int(p[CONF_MAX_CASH_NOK])):
                 continue
+            if not passes_comfort_filters(
+                row, max_layover_minutes=int(p[CONF_MAX_LAYOVER]),
+                departure_window=p[CONF_DEPARTURE_WINDOW],
+            ):
+                continue
             out.append(row)
         return out
 
@@ -187,40 +198,64 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         end=min(end,today+timedelta(days=59))
         origins=p[CONF_ORIGINS].split(",")
         destinations=p[CONF_DESTINATIONS].split(",")
-        try:
-            client=None
-            if p[CONF_DATA_SOURCE]=="awardflights_csv":
-                csv_path=Path(self.hass.config.path("eurobonus","results.csv"))
-                raw_rows=await self.hass.async_add_executor_job(read_export,csv_path)
-                outbound=parse_export(raw_rows,origins=set(origins),
-                        destinations=set(destinations),start=start,end=end,
-                        cabin=p[CONF_CABIN],passengers=int(p[CONF_PASSENGERS]),
-                        program=p["fare_program"],
-                        max_stops=int(p[CONF_MAX_STOPS]))
-            else:
-                client=SeatsMCPClient(async_get_clientsession(self.hass))
-                outbound=await self._fetch(client,origins,destinations,start,end)
-            if p[CONF_TRIP_TYPE]=="round_trip":
-                # Pair available outward and return flights anywhere in the
-                # chosen date window. No fixed 3–7-night UI requirement.
-                return_start=start+timedelta(days=1)
-                return_end=end
-                if p[CONF_DATA_SOURCE]=="awardflights_csv":
-                    inbound=parse_export(raw_rows,origins=set(destinations),
-                                destinations=set(origins),
-                                start=return_start,end=return_end,
-                                cabin=p[CONF_CABIN],passengers=int(p[CONF_PASSENGERS]),
-                                program=p["fare_program"],
-                                max_stops=int(p[CONF_MAX_STOPS]))
+        source_errors = {}
+        source_status = {}
+        all_flights = []
+        selected = p[CONF_DATA_SOURCE]
+        # Every source produces independently observed itineraries. Never
+        # construct an alleged through-ticket from unmatched hub segments.
+        for provider in (("seats_mcp", "awardflights_csv") if selected == "both"
+                         else (selected,)):
+            try:
+                if provider == "awardflights_csv":
+                    csv_path = Path(self.hass.config.path("eurobonus", "results.csv"))
+                    raw_rows = await self.hass.async_add_executor_job(read_export, csv_path)
+                    def csv_leg(orig, dest, first, last):
+                        return parse_export(
+                            raw_rows, origins=set(orig), destinations=set(dest),
+                            start=first, end=last, cabin=p[CONF_CABIN],
+                            passengers=int(p[CONF_PASSENGERS]),
+                            program=p[CONF_FARE_PROGRAM],
+                            max_stops=int(p[CONF_MAX_STOPS]),
+                        )
+                    outbound = csv_leg(origins, destinations, start, end)
+                    inbound = (
+                        csv_leg(destinations, origins, start + timedelta(days=1), end)
+                        if p[CONF_TRIP_TYPE] == "round_trip" else []
+                    )
+                    # The export is read on every scheduled scan. A local scanner
+                    # can replace it atomically; no SAS credentials in HA.
+                    source_status[provider] = "ok"
                 else:
-                    inbound=await self._fetch(client,destinations,origins,
-                                              return_start,return_end)
-                all_flights=pair_round_trips(outbound,inbound,1,59)
-            else:
-                all_flights=[{**f,"trip_type":"one_way","return_date":None} for f in outbound]
-            all_flights=[self._enrich(f) for f in all_flights]
-        except (MCPError,CSVImportError,ValueError,TimeoutError,OSError) as err:
-            raise UpdateFailed(str(err)) from err
+                    client = SeatsMCPClient(async_get_clientsession(self.hass))
+                    outbound = await self._fetch(client, origins, destinations, start, end)
+                    inbound = (
+                        await self._fetch(
+                            client, destinations, origins,
+                            start + timedelta(days=1), end,
+                        ) if p[CONF_TRIP_TYPE] == "round_trip" else []
+                    )
+                    source_status[provider] = "ok"
+                outbound = [enrich_itinerary_details(f) for f in outbound]
+                inbound = [enrich_itinerary_details(f) for f in inbound]
+                if p[CONF_TRIP_TYPE] == "round_trip":
+                    travel = pair_round_trips(outbound, inbound, 1, 59)
+                else:
+                    travel = [{**f, "trip_type": "one_way", "return_date": None}
+                              for f in outbound]
+                all_flights.extend(travel)
+            except (MCPError, CSVImportError, ValueError, TimeoutError, OSError) as err:
+                source_errors[provider] = str(err)[:360]
+                source_status[provider] = "error"
+                _LOGGER.warning("EuroBonus provider %s failed: %s", provider, err)
+        if not any(status == "ok" for status in source_status.values()):
+            raise UpdateFailed(
+                "No award provider succeeded: " + "; ".join(
+                    f"{k}: {v}" for k, v in source_errors.items()
+                )
+            )
+        all_flights = merge_provider_matches(all_flights)
+        all_flights = [self._enrich(f) for f in all_flights]
 
         matches=self._filter(all_flights)
         below=[f for f in all_flights if f["is_below_standard"]]
@@ -263,9 +298,17 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         ]
         return {"matches":matches,"below_standard":below,
                 "history":history_rows,"last_checked":dt_util.utcnow(),
-                "source":("awardflights CSV export (user-supplied)"
-                          if p[CONF_DATA_SOURCE]=="awardflights_csv" else
-                          "Seats.aero (cached, unverified booking)")}
+                "source":(
+                    "Seats.aero + awardflights CSV (unverified)"
+                    if selected == "both" else
+                    "awardflights CSV export (user-supplied)"
+                    if selected == "awardflights_csv" else
+                    "Seats.aero (cached, unverified booking)"
+                ),
+                "source_status": source_status,
+                "source_errors": source_errors,
+                "partial_results": bool(source_errors),
+            }
 
     def _announce(self,flights:list[dict],event:str,title:str)->None:
         self.hass.bus.async_fire(event,{

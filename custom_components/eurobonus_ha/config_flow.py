@@ -25,7 +25,8 @@ from .const import (
     CONF_ONLY_DEALS, CONF_ORIGINS, CONF_PARTNER_DESTINATION_ZONE,
     CONF_PARTNER_ORIGIN_ZONE, CONF_PASSENGERS, CONF_REFERENCE_POINTS,
     CONF_SAS_CATEGORY, CONF_STANDARD_MODE, CONF_START_DATE, CONF_TAXES_NOK,
-    CONF_TRIP_TYPE, CONF_MAX_STOPS, CONF_VOUCHER, DEFAULTS, DOMAIN, MAX_SEARCH_DAYS,
+    CONF_TRIP_TYPE, CONF_MAX_STOPS, CONF_MAX_LAYOVER, CONF_DEPARTURE_WINDOW,
+    CONF_VOUCHER, DEFAULTS, DOMAIN, MAX_SEARCH_DAYS,
 )
 
 # All optional fields stay in the saved configuration, but the user only sees
@@ -102,7 +103,7 @@ def validate(values: dict) -> dict:
     if (result[CONF_PARTNER_ORIGIN_ZONE] not in PARTNER_ZONES
             or result[CONF_PARTNER_DESTINATION_ZONE] not in PARTNER_ZONES):
         raise ValueError("standard")
-    if result[CONF_DATA_SOURCE] not in ("seats_mcp", "awardflights_csv"):
+    if result[CONF_DATA_SOURCE] not in ("seats_mcp", "awardflights_csv", "both"):
         raise ValueError("source")
     if result[CONF_VOUCHER] and int(result[CONF_PASSENGERS]) != 2:
         raise ValueError("voucher")
@@ -112,6 +113,17 @@ def validate(values: dict) -> dict:
         and re.fullmatch(r"mobile_app_[a-z0-9_]{1,96}", target)
     ):
         raise ValueError("mobile")
+    try:
+        max_layover = int(result[CONF_MAX_LAYOVER])
+    except (ValueError, TypeError) as err:
+        raise ValueError("layover_time") from err
+    if max_layover not in (0, 120, 180, 300, 480):
+        raise ValueError("layover_time")
+    result[CONF_MAX_LAYOVER] = max_layover
+    if result[CONF_DEPARTURE_WINDOW] not in (
+        "any", "early", "morning", "afternoon", "evening"
+    ):
+        raise ValueError("departure_window")
     if not 6 <= int(result[CONF_INTERVAL]) <= 48:
         raise ValueError("interval")
     return result
@@ -281,11 +293,34 @@ def alerts_schema(d: dict, hass=None) -> vol.Schema:
     return vol.Schema(form)
 
 
+def comfort_schema(d: dict) -> vol.Schema:
+    """Optional comfort settings; no extra clutter in initial setup."""
+    return vol.Schema({
+        vol.Required(CONF_MAX_LAYOVER, default=str(d[CONF_MAX_LAYOVER])):
+            dropdown([
+                ("0", "Ingen grense (også ukjent ventetid)"),
+                ("120", "Maks 2 timer"),
+                ("180", "Maks 3 timer"),
+                ("300", "Maks 5 timer"),
+                ("480", "Maks 8 timer"),
+            ]),
+        vol.Required(CONF_DEPARTURE_WINDOW, default=d[CONF_DEPARTURE_WINDOW]):
+            dropdown([
+                ("any", "Alle avganger"),
+                ("early", "Natt 00–06"),
+                ("morning", "Morgen 06–12"),
+                ("afternoon", "Ettermiddag 12–18"),
+                ("evening", "Kveld 18–24"),
+            ]),
+    })
+
+
 def source_schema(d: dict) -> vol.Schema:
     return vol.Schema({
         vol.Required(CONF_DATA_SOURCE, default=d[CONF_DATA_SOURCE]): dropdown([
             ("seats_mcp", "Seats.aero – offentlig MCP"),
             ("awardflights_csv", "awardflights – lokal CSV-import"),
+            ("both", "Begge – Seats.aero + awardflights CSV"),
         ]),
     })
 
@@ -407,7 +442,7 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         return self.async_show_menu(
             step_id="init",
-            menu_options=["route", "dates", "points", "costs", "alerts", "source", "chart"],
+            menu_options=["route", "dates", "points", "comfort", "costs", "alerts", "source", "chart"],
         )
 
     def _prefs(self):
@@ -455,6 +490,9 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
         return await self._edit(
             "alerts", user_input, lambda d: alerts_schema(d, self.hass)
         )
+
+    async def async_step_comfort(self, user_input=None):
+        return await self._edit("comfort", user_input, comfort_schema)
 
     async def async_step_source(self, user_input=None):
         return await self._edit("source", user_input, source_schema)
