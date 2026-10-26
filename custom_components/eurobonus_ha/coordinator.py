@@ -25,7 +25,7 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import (
     CONF_ORIGINS,CONF_DESTINATIONS,CONF_START_DATE,CONF_END_DATE,
     CONF_LOOKAHEAD,CONF_CABIN,CONF_PASSENGERS,CONF_INTERVAL,
-    CONF_TRIP_TYPE,CONF_MIN_NIGHTS,CONF_MAX_NIGHTS,CONF_DEAL_THRESHOLD,
+    CONF_TRIP_TYPE,CONF_MAX_STOPS,CONF_MIN_NIGHTS,CONF_MAX_NIGHTS,CONF_DEAL_THRESHOLD,
     CONF_MAX_POINTS,CONF_MIN_POINTS,CONF_ONLY_DEALS,CONF_ONLY_BELOW_STANDARD,
     CONF_NOTIFY,CONF_NOTIFY_ONLY_DEALS,CONF_NOTIFY_PRICE_DROPS,CONF_MOBILE_TARGET,
     CONF_MIN_SAVING_PERCENT,CONF_MAX_CASH_NOK,CONF_VOUCHER,
@@ -88,11 +88,13 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         p=self.preferences
         raw=await client.search(origins=origins,destinations=destinations,
             start=start,end=end,cabin=p[CONF_CABIN],
-            passengers=int(p[CONF_PASSENGERS]))
+            passengers=int(p[CONF_PASSENGERS]),
+            max_stops=int(p[CONF_MAX_STOPS]))
         return normalize_results(raw,cabin=p[CONF_CABIN],
             passengers=int(p[CONF_PASSENGERS]),max_points=0,
             deal_threshold_points=0,origins=set(origins),
-            destinations=set(destinations),start=start,end=end)
+            destinations=set(destinations),start=start,end=end,
+            max_stops=int(p[CONF_MAX_STOPS]))
 
     def _enrich(self,flight:dict)->dict:
         p=self.preferences
@@ -193,7 +195,8 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                 outbound=parse_export(raw_rows,origins=set(origins),
                         destinations=set(destinations),start=start,end=end,
                         cabin=p[CONF_CABIN],passengers=int(p[CONF_PASSENGERS]),
-                        program=p["fare_program"])
+                        program=p["fare_program"],
+                        max_stops=int(p[CONF_MAX_STOPS]))
             else:
                 client=SeatsMCPClient(async_get_clientsession(self.hass))
                 outbound=await self._fetch(client,origins,destinations,start,end)
@@ -207,7 +210,8 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                                 destinations=set(origins),
                                 start=return_start,end=return_end,
                                 cabin=p[CONF_CABIN],passengers=int(p[CONF_PASSENGERS]),
-                                program=p["fare_program"])
+                                program=p["fare_program"],
+                                max_stops=int(p[CONF_MAX_STOPS]))
                 else:
                     inbound=await self._fetch(client,destinations,origins,
                                               return_start,return_end)

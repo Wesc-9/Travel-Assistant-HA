@@ -25,6 +25,11 @@ def pair_round_trips(outbounds:list[dict],returns:list[dict],
                 "return_flight_number":inbound.get("flight_number"),
                 "return_departure_time":inbound.get("departure_time"),
                 "return_seats":inbound.get("seats"),
+                "outbound_stops":outgoing.get("stops"),
+                "return_stops":inbound.get("stops"),
+                # "stops" remains the outbound leg for compatibility,
+                # but never imply the return leg has the same stop count.
+                "return_layover_details":inbound.get("layover_details"),
                 "trip_type":"round_trip","itinerary_key":key,
             })
     output.sort(key=lambda x:(x["points"] is None,x["points"] or 0,x["date"]))

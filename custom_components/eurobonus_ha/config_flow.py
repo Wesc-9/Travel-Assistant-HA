@@ -25,7 +25,7 @@ from .const import (
     CONF_ONLY_DEALS, CONF_ORIGINS, CONF_PARTNER_DESTINATION_ZONE,
     CONF_PARTNER_ORIGIN_ZONE, CONF_PASSENGERS, CONF_REFERENCE_POINTS,
     CONF_SAS_CATEGORY, CONF_STANDARD_MODE, CONF_START_DATE, CONF_TAXES_NOK,
-    CONF_TRIP_TYPE, CONF_VOUCHER, DEFAULTS, DOMAIN, MAX_SEARCH_DAYS,
+    CONF_TRIP_TYPE, CONF_MAX_STOPS, CONF_VOUCHER, DEFAULTS, DOMAIN, MAX_SEARCH_DAYS,
 )
 
 # All optional fields stay in the saved configuration, but the user only sees
@@ -79,6 +79,13 @@ def validate(values: dict) -> dict:
         raise ValueError("passengers")
     if result[CONF_TRIP_TYPE] not in ("one_way", "round_trip"):
         raise ValueError("trip")
+    try:
+        stops = int(result[CONF_MAX_STOPS])
+    except (ValueError, TypeError) as err:
+        raise ValueError("stops") from err
+    if stops not in (0, 1, 2):
+        raise ValueError("stops")
+    result[CONF_MAX_STOPS] = stops
     if int(result[CONF_MIN_POINTS]) and int(result[CONF_MAX_POINTS]):
         if int(result[CONF_MIN_POINTS]) > int(result[CONF_MAX_POINTS]):
             raise ValueError("point_range")
@@ -143,6 +150,11 @@ def route_schema(defaults: dict) -> vol.Schema:
             number_box(1, 9),
         vol.Required(CONF_TRIP_TYPE, default=defaults[CONF_TRIP_TYPE]): dropdown([
             ("one_way", "Én vei"), ("round_trip", "Tur-retur"),
+        ]),
+        vol.Required(CONF_MAX_STOPS, default=str(defaults[CONF_MAX_STOPS])): dropdown([
+            ("0", "Kun direktefly"),
+            ("1", "Maks én mellomlanding"),
+            ("2", "Maks to mellomlandinger"),
         ]),
         vol.Required(CONF_LOOKAHEAD, default=str(defaults[CONF_LOOKAHEAD])): dropdown([
             ("7", "Neste 7 dager"), ("14", "Neste 14 dager"),

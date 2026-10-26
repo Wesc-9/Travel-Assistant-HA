@@ -47,7 +47,7 @@ def read_export(file_path:Path)->list[dict]:
 
 def parse_export(rows:list[dict],*,origins:set[str],destinations:set[str],
                  start:date,end:date,cabin:str,passengers:int,
-                 program:str)->list[dict]:
+                 program:str,max_stops:int=2)->list[dict]:
     """Convert externally produced CSV observations to our independent format."""
     found=[]
     seen=set()
@@ -78,6 +78,20 @@ def parse_export(rows:list[dict],*,origins:set[str],destinations:set[str],
             continue
         if seats<passengers:
             continue
+        # Upstream stores layovers as semicolon-separated airport|minutes rows.
+        # An empty field means a nonstop flight, but an absent column is
+        # unknown and cannot be claimed as nonstop when filtering strictly.
+        stops_raw=row.get("stops")
+        if stops_raw is None:
+            stops_count=None
+        elif str(stops_raw).strip()=="":
+            stops_count=0
+        else:
+            stops_count=len([v for v in str(stops_raw).split(";") if v.strip()])
+        if stops_count is not None and stops_count>max_stops:
+            continue
+        if stops_count is None and max_stops<2:
+            continue
         try:
             points=int(float(row["points"])) if row.get("points") else None
         except (TypeError,ValueError):
@@ -98,6 +112,8 @@ def parse_export(rows:list[dict],*,origins:set[str],destinations:set[str],
             "flight_number":None,
             "operating_carrier":row.get("operating_carriers") or None,
             "itinerary_segments":row.get("segments") or None,
+            "stops":stops_count,
+            "layover_details":stops_raw or None,
             "trip_type":"one_way",
             "source":"awardflights CSV export (user-supplied; may be stale)",
             "program":"EuroBonus",

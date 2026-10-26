@@ -26,6 +26,7 @@ CONF_INTERVAL = "interval_hours"
 CONF_DATA_SOURCE = "data_source"
 CONF_AUTO_ZONE = "auto_zone"
 CONF_TRIP_TYPE = "trip_type"
+CONF_MAX_STOPS = "max_stops"
 CONF_MIN_NIGHTS = "min_nights"
 CONF_MAX_NIGHTS = "max_nights"
 CONF_VOUCHER = "amex_2for1"
@@ -62,6 +63,7 @@ DEFAULTS = {
     CONF_DATA_SOURCE: "seats_mcp",
     CONF_AUTO_ZONE: True,
     CONF_TRIP_TYPE: "one_way",
+    CONF_MAX_STOPS: 1,
     CONF_MIN_NIGHTS: 1,
     CONF_MAX_NIGHTS: 59,
     CONF_VOUCHER: False,

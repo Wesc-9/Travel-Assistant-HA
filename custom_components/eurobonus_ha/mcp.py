@@ -83,6 +83,7 @@ class SeatsMCPClient:
     async def search(
         self, *, origins: list[str], destinations: list[str],
         start: date, end: date, cabin: str, passengers: int,
+        max_stops: int = 2,
     ) -> list[Any]:
         initialized = await self._call("initialize", {
             "protocolVersion": self.protocol_version,
@@ -123,6 +124,7 @@ class SeatsMCPClient:
                     variants.extend(_build_arguments(
                         tool.get("inputSchema", {}), [origin], [destination],
                         start, end, cabin, passengers,
+                        max_stops=max_stops,
                     ))
                     if len(variants) > MAX_SEARCH_CALLS:
                         raise MCPError(
@@ -183,6 +185,7 @@ MAX_SEARCH_CALLS = 100
 def _build_arguments(
     schema: dict, origins: list[str], destinations: list[str],
     start: date, end: date, cabin: str, passengers: int,
+    max_stops: int = 2,
 ) -> list[dict]:
     """Build bounded calls using fields exposed by a discovered MCP tool.
 
@@ -302,11 +305,10 @@ def _build_arguments(
             maximum = spec.get("maximum")
             args[key] = min(50, int(maximum)) if isinstance(maximum, (int, float)) else 50
         elif normalized in ("maxstops", "maximumstops", "maxconnections"):
-            # Official get_flights defaults to zero stops (direct flights only).
-            # User did not request direct-only; permit reasonable connections.
-            args[key] = 2
+            # Respect the user's configured maximum connections.
+            args[key] = max_stops
         elif normalized in ("onlydirect", "onlydirectflights"):
-            args[key] = False
+            args[key] = max_stops == 0
 
     has_origin = any(
         re.sub(r"[^a-z]", "", k.lower()) in (
@@ -449,6 +451,7 @@ def normalize_results(
     reference_points: int = 15000, only_deals: bool = False,
     standards: dict[str, dict] | None = None,
     only_below_standard: bool = False,
+    max_stops: int = 2,
 ) -> list[dict]:
     """Normalize only structured, evidenced availability, never synthesize flights."""
     candidates = _extract(payload)
@@ -516,6 +519,12 @@ def normalize_results(
                 continue
             if only_deals and (points is None or points > deal_threshold_points):
                 continue
+            stops = _number(_get(row, "stops", "connections"))
+            if stops is not None and (stops < 0 or stops > max_stops):
+                continue
+            # Do not assert direct/one-stop status when a provider omits it.
+            if stops is None and max_stops < 2:
+                continue
             flight_no = str(_get(row, "flightNumber", "flight", "flightNo", "flights") or "")
             dep_time = str(_get(row, "departureTime", "departureDateTime", "departs_at") or "")
             effective_reference = (standard_points if standards is not None else reference_points)
@@ -529,7 +538,7 @@ def normalize_results(
                 "flight_number": flight_no or None,
                 "departure_time": dep_time or None,
                 "arrival_time": _get(row, "arrives_at", "arrivalTime"),
-                "stops": _number(_get(row, "stops")),
+                "stops": stops,
                 "operating_carriers": _get(row, "operating_carriers", "operatingCarriers"),
                 "provider_flight_ref": _get(row, "flight_ref", "flightRef"),
                 "provider_minutes_old": _number(_get(row, "minutes_old", "minutesOld")),
