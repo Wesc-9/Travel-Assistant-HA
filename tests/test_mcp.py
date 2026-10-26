@@ -51,6 +51,33 @@ class TestMCP(unittest.TestCase):
         self.assertEqual([v["destination"] for v in seen],["ALC","AGP","BCN"])
         self.assertTrue(all(v["origin"] == "TRD" and v["source"] == "eurobonus" for v in seen))
 
+    def test_official_public_get_flights_schema(self):
+        """Replicates actual get_flights fields inspected on 2026-10-26."""
+        schema={"properties":{
+            "origins":{"type":"array","items":{"type":"string"}},
+            "destinations":{"type":"array","items":{"type":"string"}},
+            "start_date":{"type":"string"},
+            "end_date":{"type":"string"},
+            "cabin":{"type":["string","null"],"enum":["economy","premium","business","first"]},
+            "programs":{"type":["array","null"],"items":{"enum":["eurobonus","aeroplan"],"type":"string"}},
+            "min_seats":{"type":["integer","null"]},
+            "max_results":{"type":["integer","null"],"minimum":0,"maximum":50},
+        },"required":["origins","destinations","start_date","end_date"]}
+        calls=_build_arguments(
+            schema,["TRD"],["ALC"],date(2026,11,1),
+            date(2026,11,30),"economy",2
+        )
+        self.assertEqual(len(calls),1)
+        args=calls[0]
+        self.assertEqual(args["origins"],["TRD"])
+        self.assertEqual(args["destinations"],["ALC"])
+        self.assertEqual(args["programs"],["eurobonus"])
+        self.assertEqual(args["min_seats"],2)
+        self.assertEqual(args["max_results"],50)
+        self.assertEqual(args["cabin"],"economy")
+        self.assertEqual(args["start_date"],"2026-11-01")
+        self.assertEqual(args["end_date"],"2026-11-30")
+
     def test_range_schema(self):
         schema = {"properties": {
             "origins": {"type": "array"}, "destinations": {"type": "array"},
