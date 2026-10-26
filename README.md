@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.8 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.9 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -82,7 +82,7 @@ The prior error "no award-search tool compatible with configured route/date filt
 
 **This is not a guarantee of compatible anonymous award inventory.** The official public MCP interface is intended for AI assistants and may not publish cached search tools that support Home Assistant polling on arbitrary routes, or flights on the selected route. Some routes simply are not present in the cache. The integration remains loaded and the mobile test button works during provider errors; the error now describes the unsupported tool/schema more precisely. You can instead use a local **awardflights CSV** export when allowed. No private SAS APIs or licensed Seats.aero Partner API are called without credentials.
 
-## When the search sensors show **Unavailable** (v0.4.8)
+## When the search sensors show **Unavailable** (v0.4.9)
 
 **Unavailable does NOT mean that SAS has no bonus seats.** It means that no
 successful search result has been received from the selected provider. We
@@ -123,6 +123,37 @@ alternative remains **awardflights CSV import**, documented
 [here](docs/awardflights_compat.md). It requires separately generating
 the CSV from the original project; it is not an automated SAS lookup.
 Neither API credentials nor SAS login cookies are embedded in EuroBonus HA.
+
+### Verified public MCP tool and result mapping (26 October 2026)
+
+A bounded live probe through GitHub Actions established that the anonymous
+Seats.aero MCP server **does expose** a public `get_flights` tool. Its
+arguments include `origins`, `destinations`, `start_date`, `end_date`,
+`programs`, `min_seats`, `max_stops` and `max_results`.
+
+The previous adapter had several real bugs:
+
+- It sent `sas` rather than the correct program identifier `eurobonus`.
+- It sent `programs` as a string instead of a JSON array.
+- It requested **100** rows even though the public tool caps results at **50**.
+- It omitted `min_seats`, and by omitting `max_stops` defaulted to
+  **nonstop flights only**; searches now allow at most two stops.
+- It did not recognize real output fields such as `departs_at`,
+  `remaining_seats`, `miles_price`, `mileage_program` and `flights`.
+
+All these have been corrected and tested with the server's actual public
+input schema and sample response shape. A live search for **CPH → JFK**
+returned award availability through the public MCP interface. A live
+cached search for **TRD → ALC** returned `no_availability` over a
+50-day window, even with stops allowed. This is **not evidence that SAS has
+no bookable awards**; it only means Seats.aero had no indexed qualifying
+matches. The public service indexes selected routes, and connecting
+itineraries may not be present.
+
+The `Søkestatus` sensor and `Sjekk søk nå` button make this distinction
+visible directly in Home Assistant. If TRD–ALC is missing, consider
+searching larger SAS hub routes, check directly with SAS, or import a
+separately generated awardflights CSV. Do not report invented availability.
 
 ## Search options
 
