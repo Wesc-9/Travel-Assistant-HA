@@ -7,12 +7,12 @@ SAS terms and the upstream project's security considerations.
 
 ## 1. Install the app
 
-1. In Home Assistant, open **Innstillinger → Apper** (formerly Add-ons).
+1. Open **[Legg til SAS Award Finder i Home Assistant](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FWesc-9%2FEurobonus_HA)** and choose your HA instance. This pre-fills the app repository URL. It is not a HACS installation.
 2. In the app store menu **⋮ → Repositories**, add this custom repository:
    `https://github.com/Wesc-9/Eurobonus_HA`.
    This Git repository contains both the HACS integration and an app
    repository file; install the scanner from **Apps**, not from HACS.
-3. Choose **EuroBonus – SAS Award Finder (test)**.
+3. Refresh the store and look under **EuroBonus HA – separate Home Assistant OS apps**, then choose **EuroBonus – SAS Award Finder (test)**. If absent, open **Innstillinger → System → Logger → Supervisor**, and ensure HA OS mini-PC uses amd64 architecture.
 4. In its **Configuration**, set a unique **auth_password** (12+ characters).
    It is the scanner dashboard password, **not your SAS password**.
 5. Set **home_airports** to `TRD` or e.g. `TRD,OSL`.

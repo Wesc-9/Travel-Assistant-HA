@@ -16,3 +16,5 @@ memory. Upstream doesn't publish a source LICENSE. This app repository adds
 only a startup/config wrapper; it does **not** copy upstream source or binaries.
 
 Open the **Documentation** tab for installation and security guidance.
+
+To install from Home Assistant OS rather than HACS, [add the app repository](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FWesc-9%2FEurobonus_HA) and install this app from **Innstillinger → Apper**.

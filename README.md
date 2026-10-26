@@ -10,6 +10,29 @@ This integration helps you compare award flights against published reference pri
 
 **Important:** The free anonymous Seats.aero MCP provider is **not yet verified end-to-end** on an actual Home Assistant installation. Results may be cached or missing, and its schema may change. Never treat matches as confirmed bookable flights.
 
+## Install SAS Award Finder on Home Assistant OS (app store, not HACS)
+
+[**Open Home Assistant and add SAS Award Finder app repository**](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FWesc-9%2FEurobonus_HA)
+
+This opens **Settings → Apps → App store → Repositories** with the correct
+GitHub URL. Confirm **Add**, refresh the store, and find the third-party
+repository **EuroBonus HA – separate Home Assistant OS apps**. Install
+**EuroBonus – SAS Award Finder (test)** and set a unique 12+ character
+password in Configuration before attempting to start it.
+
+**A HACS update does not install an app.** The app store and HACS are
+independent. If you cannot see the app, verify the repository was added
+to the *app store* (not HACS), refresh the app store, and check
+**Settings → System → Logs → Supervisor**. A rejected repository's
+schema error should be visible there. The scanner is offered only
+on **amd64** Home Assistant OS mini-PCs.
+
+This repo's CI has started the container, but **no app was installed on
+your mini-PC remotely** and no live bonus seat availability from Trondheim
+has been confirmed. Before enabling automatic searches, manually scan
+a route in the app UI. Select the new data source in EuroBonus HA
+only after the independent scanner has completed a successful scan.
+
 ## Branding
 
 The image above is the chosen independent EuroBonus HA community-project logo. Home Assistant 2026.3+ loads local branding from `custom_components/eurobonus_ha/brand/`: a square `icon.png` without the small wordmark and `logo.png` with the complete selected symbol and wording. Local branding is supported in HA, but HACS may still display a generic placeholder in some versions. **Do not present this integration as an official SAS product.**
