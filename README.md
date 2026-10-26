@@ -1,82 +1,70 @@
-# EuroBonus HA – SAS Award Finder only
+# EuroBonus HA — SAS Award Finder only
 
-**EuroBonus HA now uses only the locally installed SAS Award Finder HA OS app.**
-Seats.aero MCP, awardflights CSV, Bonussøk web comparisons and legacy external
-scanner controls are not used for any new searches. Existing saved route, date,
-point and phone settings are preserved. Legacy provider selections automatically
-resolve to the local SAS Finder source.
+**EuroBonus HA v0.6.0** is a local Home Assistant integration that reads **only**
+the independently installed [SAS Award Finder](https://github.com/kcb064/SAS-Award-Finder)
+app's observed SAS award-seat inventory. It no longer calls Seats.aero,
+awardflights CSV or another flight provider. Older saved provider choices are
+ignored without destroying your search, travel preferences or mobile targets.
 
-## Installation
+## Install / update
 
-1. In Home Assistant OS → **Innstillinger → Apper**, install or update
-   **EuroBonus – SAS Award Finder (test)** from the custom app repository
-   `https://github.com/Wesc-9/Eurobonus_HA`. It is a *separate* HA OS
-   app, **not** an app installed by HACS. Requires amd64 mini-PC.
-2. Keep **auth_username** and your independently chosen **auth_password**
-   (at least 12 characters) under the app's own **Konfigurasjon** screen.
-   HACS never reads or updates the password.
-3. In **HACS**, update the **EuroBonus HA integration** to v0.5.7.
-   Restart Home Assistant.
-4. Go to **Innstillinger → Enheter og tjenester → EuroBonus HA → Konfigurer**:
-   - **Reise og flyplasser** – choose TRD, ALC or multiple destinations,
-     Economy/Business, number of seats and search horizon up to 365 days.
-   - **Poenggrense** – choose estimated minimum/maximum points per traveler.
-   - **Mobilvarsler** – choose your registered Home Assistant Companion phone.
-   - **SAS Award Finder – app og tidsplan** – **select the installed HA OS
-     app** and configure daily start/stop window, refresh intervals, and
-     request budget. **Save**.
-5. The integration writes **only non-secret scanner settings** to
-   `/share/eurobonus/scanner_settings.json`. The installed app reads them
-   **on its next start** (or manual app restart). Do not enter SAS login,
-   session cookies, or passwords in the shared settings.
-6. When enabling the daily window, disable the app's own **Start ved oppstart**
-   and **Overvåker (Watchdog)** toggles, or they could interfere with the
-   deliberate app shutdown. Example daily schedule: **02:00–04:00 local
-   Home Assistant time**. HA OS uses its supported
-   `hassio.app_start`/`hassio.app_stop` actions automatically.
-   The wrapper makes one bounded route scan after launch and can refresh
-   watched routes while the container is running; the Home Assistant
-   integration still reads saved observations when the app is off.
-7. On the EuroBonus device, press **Sjekk søk nå** to read its local
-   SQLite results and inspect sensor attributes. This **does not** query
-   SAS live if the scanner is stopped.
+1. Update **EuroBonus HA** in HACS to **0.6.0**, and restart Home Assistant.
+2. Under **Innstillinger → Apper**, update **EuroBonus – SAS Award Finder
+   (test)** separately to app **0.2.1**. Keep the existing app username and
+   password (password at least 12 characters).
+3. Go to **Innstillinger → Enheter og tjenester → EuroBonus HA → Konfigurer**.
+   Select **Reise og flyplasser**, **Datoer**, or **Poeng** to set TRD,
+   ALC and other selected airports, cabin, seats, travel dates (up to 365
+   days ahead) and minimum / maximum points.
+4. Select **SAS Award Finder – app og tidsplan**. In the built-in HA OS app
+   selector choose your installed SAS Finder app. Optionally turn on a daily
+   schedule (e.g. **02:00–04:00 local time**) and set scan frequency and
+   daily request budget. Changes to scanning options take effect on the
+   **next SAS Finder app startup**; existing app operation is preserved until
+   an app is explicitly selected here.
 
-## Understanding prices and alerts
+HACS manages the search and scanner's **non-secret configuration**. The HA OS
+app is still installed, updated, and authenticated separately; HACS cannot
+install the Docker container or manage its secret password.
 
-The upstream [SAS Award Finder](https://github.com/kcb064/SAS-Award-Finder)
-independently fetches SAS award **seat availability** into
-`/share/eurobonus/sas_finder/award_finder.db`. EuroBonus HA reads the
-database read-only, requires observations younger than 48 hours and reports
-route scans separately from missing results. It does not invent live prices,
-connections, booking confirmations or availability.
+## How HACS manages the app
 
-**Poengpriser are estimates from a fare chart**, not actual live SAS
-quotes. The points ceiling is therefore an **estimated-price filter**.
-For example, TRD → ALC Economy usually has a 15,000-point chart
-reference for one-way SAS-operated awards, but this is not a guaranteed
-ticket price; verify current prices, taxes, fare rules and whether your
-connection can be booked as one itinerary with SAS.
+After you select the installed scanner app, the integration writes a
+whitelisted JSON configuration file atomically at:
 
-Optional mobile alerts can announce **new observed seats** and link to
-SAS's official search, but clearly mark points as estimated. They never
-claim verified discounted awards or quote genuine points-price drops.
-First successful import establishes a baseline to prevent a push storm;
-repeated reads of the same observations do not resend them.
+`/share/eurobonus/scanner_settings.json`
 
-## Limitations
+The SAS Finder app reads it when it **starts**, overriding only these
+non-secret settings: departures/destinations, initial route scanning,
+internal refresh cadence, and maximum number of requests each day.
+The app's `auth_username` and `auth_password` remain **only** in
+the Supervisor app configuration.
 
-- HACS **cannot install or reconfigure the Supervisor app password**.
-  Manage install/update and authentication under Home Assistant **Apper**.
-  The options menu in the HACS integration controls **non-secret scanner
-  settings and the Home Assistant app runtime schedule**, via a shared file.
-- New scanner settings take effect **on the next app start**, not instantly
-  in an already running browser process.
-- There is no guarantee SAS will return the same results continuously; the
-  independently operated browser scanner can be blocked or change.
-- If you have more than one EuroBonus HA search entry, avoid giving different
-  conflicting control windows to the same installed app. One installed app
-  controls the scanning schedule.
-- Shared files may be accessible to other local HA apps with /share access.
-  Credentials are deliberately excluded.
+With the **optional daily schedule**, the HACS integration invokes Home
+Assistant's documented `hassio.app_start` and `hassio.app_stop` app actions
+at the selected local times. The entire app is stopped outside the window,
+and its web UI on port 8617 is unavailable while it is stopped.
+An initial bounded scan of up to **8 airport pairs** starts after the
+container is ready. Avoid setting the app's standalone **Start ved
+oppstart** or **Overvåker** switches because they can interfere with the
+window. The schedule is **off by default**, and the integration does not
+stop an existing running scanner until you choose an app and enable it.
 
-Full app setup: [SAS Finder documentation](sas_finder/DOCS.md).
+## Data and points limitations
+
+SAS Award Finder's SQLite tables store **seat observations**, but **not
+a live SAS EuroBonus point quote**. The Home Assistant integration computes
+a clearly marked estimated fare from a published comparison chart. Limits
+such as **max 15,000 points** compare against the estimate, not a verified
+low-price offer. The independent scanner's own points page uses its own
+editable local estimate chart, which can show a different reference number.
+
+The reader correctly distinguishes `outbound` and `inbound` rows of a
+single route before pairing journeys, requires scans observed in the past
+48 hours, and does not invent empty-route searches or confirmed bookings.
+The mobile **Send testvarsel** control remains. Because seat snapshots
+lack verified flight IDs and live points prices, **price-drop pushes are
+not emitted** from these estimates.
+
+Read: [Home Assistant OS scanner setup](sas_finder/DOCS.md) ·
+[Release notes](RELEASE_NOTES.md).
