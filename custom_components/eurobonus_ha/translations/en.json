@@ -19,6 +19,13 @@
           "passengers": "The number of award seats you need (also used for passenger cost estimates).",
           "trip_type": "Round trips automatically pair available outbound/return seats within the date window."
         }
+      },
+      "mobile": {
+        "title": "Notify your phone",
+        "description": "Choose a phone already registered with Home Assistant Companion. Or select no phone and enable it later under Configure → Alerts. Send a test from the button entity.",
+        "data": {
+          "mobile_target": "Select phone for award notifications"
+        }
       }
     },
     "error": {
@@ -33,7 +40,8 @@
       "trip": "Choose one way or round trip.",
       "voucher": "2-for-1 estimate requires exactly two travelers.",
       "source": "Unsupported data source.",
-      "cabin": "Invalid cabin."
+      "cabin": "Invalid cabin.",
+      "mobile": "This phone has no registered Home Assistant notification service."
     },
     "abort": {
       "already_configured": "This search is already configured."
@@ -103,12 +111,19 @@
       },
       "alerts": {
         "title": "Alerts",
-        "description": "Control notifications and refresh intervals.",
+        "description": "Select a registered phone and what should trigger a notification. Previously seen results are not resent on refresh.",
         "data": {
           "notify": "Notify for new matches",
           "notify_only_deals": "Notify only on bargains",
           "notify_price_drops": "Notify on points price drops",
-          "interval_hours": "Hours between scans (min 6)"
+          "interval_hours": "Hours between scans (min 6)",
+          "mobile_target": "Send mobile push notifications to"
+        },
+        "data_description": {
+          "mobile_target": "Shows phones with a registered notify.mobile_app service. Check Companion app registration and notification permissions if yours is missing.",
+          "notify": "Alerts on newly matching flights. The first scan establishes a baseline without notifying for existing results.",
+          "notify_only_deals": "Only notify below the published standard or configured bargain ceiling. Turn off for all new matching results.",
+          "notify_price_drops": "Alert when a previously seen itinerary drops in points price; no repeated notifications if the price is unchanged."
         }
       },
       "source": {
@@ -144,7 +159,8 @@
       "trip": "Choose one way or round trip.",
       "voucher": "2-for-1 estimate requires exactly two travelers.",
       "source": "Unsupported data source.",
-      "cabin": "Invalid cabin."
+      "cabin": "Invalid cabin.",
+      "mobile": "This phone has no registered Home Assistant notification service."
     }
   },
   "entity": {
@@ -194,6 +210,9 @@
     "button": {
       "search_below_standard": {
         "name": "Search flights below standard"
+      },
+      "test_notification": {
+        "name": "Send test notification"
       }
     }
   }

@@ -19,6 +19,13 @@
           "passengers": "Velg for eksempel 2 når dere trenger minst to ledige bonusseter. Brukes også i prisberegning.",
           "trip_type": "Tur-retur finner mulige utreiser og hjemreiser innen valgt periode. Antall netter trenger du ikke velge."
         }
+      },
+      "mobile": {
+        "title": "Varsler til mobilen din",
+        "description": "Velg en mobil som allerede er koblet til Home Assistant Companion. Du kan velge «Ingen mobil» og aktivere dette senere via Konfigurer → Varsler. Test varsler med knappen under enheten.",
+        "data": {
+          "mobile_target": "Velg mobil for EuroBonus-varsler"
+        }
       }
     },
     "error": {
@@ -33,7 +40,8 @@
       "trip": "Velg én vei eller tur-retur.",
       "voucher": "2-for-1-estimat krever nøyaktig 2 reisende.",
       "source": "Ugyldig datakilde.",
-      "cabin": "Ugyldig reiseklasse."
+      "cabin": "Ugyldig reiseklasse.",
+      "mobile": "Denne mobilen er ikke registrert for varsling i Home Assistant."
     },
     "abort": {
       "already_configured": "Dette søket er allerede konfigurert."
@@ -103,12 +111,19 @@
       },
       "alerts": {
         "title": "Varsler",
-        "description": "Bestem hva du ønsker varsler om.",
+        "description": "Velg en registrert mobil og hvilke nye treff som skal gi varsel. Eksisterende treff sendes ikke på nytt ved hver oppdatering.",
         "data": {
           "notify": "Varsle ved nye treff",
           "notify_only_deals": "Varsle bare når det er gunstig",
           "notify_price_drops": "Varsle ved poengprisfall",
-          "interval_hours": "Timer mellom søk (minst 6)"
+          "interval_hours": "Timer mellom søk (minst 6)",
+          "mobile_target": "Send push-varsler til mobil"
+        },
+        "data_description": {
+          "mobile_target": "Listen viser mobiltelefoner med en registrert notify.mobile_app-tjeneste. Hvis telefonen ikke vises, kontroller Companion-appen og varslingstillatelser.",
+          "notify": "Varsler ved nye treff som oppfyller filtrene. Første oppdatering oppretter en referanse og sender ikke gamle treff.",
+          "notify_only_deals": "Begrenser nye treff til under standardpris eller egen tilbudsgrense. Slå av for alle nye treff innenfor søkefiltrene.",
+          "notify_price_drops": "Varsler når en tidligere observert flyreise får lavere poengpris. Ingen gjentatte varsler hvis prisen er uendret."
         }
       },
       "source": {
@@ -144,7 +159,8 @@
       "trip": "Velg én vei eller tur-retur.",
       "voucher": "2-for-1-estimat krever nøyaktig 2 reisende.",
       "source": "Ugyldig datakilde.",
-      "cabin": "Ugyldig reiseklasse."
+      "cabin": "Ugyldig reiseklasse.",
+      "mobile": "Denne mobilen er ikke registrert for varsling i Home Assistant."
     }
   },
   "entity": {
@@ -194,6 +210,9 @@
     "button": {
       "search_below_standard": {
         "name": "Finn reiser under standard"
+      },
+      "test_notification": {
+        "name": "Send testvarsel"
       }
     }
   }

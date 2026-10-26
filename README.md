@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.3 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.4 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -32,6 +32,47 @@ The initial Home Assistant form now has only six fields: two **searchable airpor
 
 All other choices live under integration **Configure** options, grouped into smaller pages: Trip, Exact dates, Points, Cash costs, Alerts, Data source, and Fare reference. No night-count sliders are shown. Outbound/return legs are paired within the selected travel window without manual night selection. Existing stored watches and custom point filters are preserved.
 
+## Mobile notifications and direct booking access (v0.4.4)
+
+After selecting the route, Home Assistant shows a **small optional second
+screen** listing smartphones already registered for push notifications with
+the Home Assistant Companion app (`notify.mobile_app_*` services). Choose one
+phone, or choose no phone and set it later under **Configure → Varsler**.
+Only existing registered notification targets are selectable; the integration
+never asks for your Apple/Google account, push token or SAS login.
+
+The integration creates a separate **Send test notification / Send testvarsel**
+button on each EuroBonus HA device in Home Assistant's Entities list. Press it
+to send one test push to the selected phone. The test **does not run a flight
+search and does not reset notification history**.
+
+### What triggers a mobile push?
+
+- A **new itinerary matching your filters** on a successful scan, not a repeat
+  of all seats reported every six hours. The initial scan is used as a baseline
+  to avoid a flood of older results.
+- An **actual points-price drop** for a previously observed itinerary, if
+  price-drop notifications are enabled.
+- Each push describes **that newly found flight**, including route, date,
+  cabin and points. At most five new-flight pushes are sent per refresh to
+  avoid notification storms. Other matches remain in the HA sensor attributes.
+- History is persisted across restarts. If a matching flight has already
+  been seen at that price, refreshing does not send it again.
+
+### Tap the notification to continue to booking
+
+On both iOS and Android, tap a push or the **Åpne hos SAS** action to open its
+HTTPS booking/search URL. The integration prefers a booking link from the
+provider **only when it points to an allowed official SAS HTTPS domain**.
+Otherwise it sends you to SAS's official EuroBonus award booking search
+page and you must re-enter the journey. The public provider normally does
+**not** guarantee a one-click checkout for the exact seat. We do not invent
+deep links or pretend the availability is confirmed.
+
+Home Assistant's in-app notifications and existing events are retained.
+If your phone was renamed and the registered mobile service no longer exists,
+edit the target under **Configure → Varsler** and run the test button again.
+
 ## Search options
 
 - **Data source:** public anonymous Seats.aero MCP; alternatively import a separately generated [awardflights results.csv](docs/awardflights_compat.md).
@@ -56,7 +97,7 @@ Events:
 `eurobonus_ha_new_availability`, `eurobonus_ha_deal_found`,
 `eurobonus_ha_price_drop`, and `eurobonus_ha_below_standard_results`.
 
-For a manual scan, use Developer Tools → Actions → `eurobonus_ha.search_now`. To get push notifications, create a Home Assistant automation that listens to these events and calls your `notify.mobile_app_*` service. In-app persistent notifications are provided for found opportunities.
+For a manual scan, use Developer Tools → Actions → `eurobonus_ha.search_now`. Mobile push notifications are now built in: select a registered phone under **Configure → Varsler** and press the **Send testvarsel** button to verify delivery. Home Assistant persistent notifications and events remain available for additional custom automations.
 
 ### Example
 
