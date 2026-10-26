@@ -63,6 +63,9 @@ jobs:
                   props=schema.get("properties",{})
                   print("TOOL",tool.get("name","?"),"fields=",sorted(props),
                         "required=",schema.get("required",[]))
+                  if tool.get("name") == "get_flights":
+                      # Published input schema, not personal or authenticated data.
+                      print("PUBLIC_GET_FLIGHTS_SCHEMA",json.dumps(schema,ensure_ascii=False)[:7000])
           except (HTTPError,URLError,ValueError,TimeoutError,OSError,KeyError) as exc:
               print("Public MCP discovery unavailable:",type(exc).__name__,str(exc)[:250])
               # A real service can reject GitHub IPs; never block HACS release.
