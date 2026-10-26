@@ -85,10 +85,9 @@
           "points": "Poeng og lavprissøk",
           "costs": "Avgifter og kostnader",
           "alerts": "Varsler",
-          "source": "Datakilde",
           "chart": "Standardpriser og regioner",
           "comfort": "Reisetid og komfort",
-          "scanner": "Ekstern awardflights-skanner"
+          "finder": "SAS Award Finder – skanner og tidsstyring"
         }
       },
       "route": {
@@ -171,16 +170,16 @@
         }
       },
       "finder": {
-        "title": "SAS Award Finder – app og tidsplan",
-        "description": "SAS Award Finder er eneste kilde. Her velger du den installerte Home Assistant OS-appen, automatisk kjørevindu og skanneintervaller. Flyplassvalg settes under Reise og flyplasser. Endringer tas i bruk når skanneren starter neste gang. Passordet blir i selve appen.",
+        "title": "SAS Award Finder – innstillinger",
+        "description": "Eneste søkekilde er SAS Award Finder. Velg installert Home Assistant-app, klokkeslett og søkegrenser. Flyplassene hentes fra søket. Passord må fortsatt lagres i appen. Endringer tas i bruk neste gang skannerappen starter.",
         "data": {
-          "finder_app": "Velg SAS Award Finder-app",
-          "finder_schedule_enabled": "Bruk daglig start og stopp",
-          "finder_start_time": "Start klokken",
-          "finder_stop_time": "Stopp klokken",
+          "finder_app": "Velg installert SAS Award Finder-app",
+          "finder_schedule_enabled": "Start og stopp appen til faste tider",
+          "finder_start_time": "Starttid (lokal tid)",
+          "finder_stop_time": "Stopptid (lokal tid)",
           "finder_network_refresh_hours": "Nettverksoppdatering (timer)",
-          "finder_watch_refresh_minutes": "Ruteovervåking (minutter)",
-          "finder_daily_request_budget": "Maks søk per dag"
+          "finder_watch_refresh_minutes": "Overvåkingsintervall (minutter)",
+          "finder_daily_request_budget": "Maks søkeforespørsler per døgn"
         }
       }
     },
@@ -202,10 +201,10 @@
       "layover_time": "Velg ingen grense, 2, 3, 5 eller 8 timer.",
       "departure_window": "Velg en gyldig avgangsperiode.",
       "scanner_address": "Bruk en privat IP-adresse med port, uten brukernavn, passord eller ekstra sti. Eksempel: http://192.168.1.100:4000.",
-      "finder_app": "Velg den installerte SAS Award Finder-appen.",
-      "finder_schedule": "Velg ulike, gyldige start- og stopptider.",
-      "finder_interval": "Ugyldige skanneintervaller.",
-      "too_many_airports": "Maks åtte flyplasspar i automatisk skanning."
+      "finder_app": "Velg installert SAS Award Finder-app for tidsstyring.",
+      "finder_schedule": "Start og stopp må ha forskjellige tider.",
+      "finder_interval": "Kontroller intervaller og dagsgrense.",
+      "too_many_airports": "Maksimalt åtte flyplasspar."
     }
   },
   "entity": {
