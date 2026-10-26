@@ -89,6 +89,24 @@ jobs:
                   print("GET_FLIGHTS_STRUCTURED_KEYS",
                         list(sample["structuredContent"].keys())[:12]
                         if isinstance(sample["structuredContent"],dict) else "-")
+              # A connecting journey may need explicit max_stops (>0).
+              # One bounded 50-day call each for a seasonal route and a major hub.
+              for origin, destination in (("TRD","ALC"),("CPH","JFK")):
+                  expanded={
+                      **args,"origins":[origin],"destinations":[destination],
+                      "end_date":(today+timedelta(days=50)).isoformat(),
+                      "max_stops":2,
+                  }
+                  response=call("tools/call",{"name":"get_flights","arguments":expanded})
+                  structured=response.get("structuredContent",{})
+                  flights=structured.get("flights",[]) if isinstance(structured,dict) else []
+                  print("EXPANDED_ROUTE",origin,destination,
+                        "isError",response.get("isError",False),
+                        "status",structured.get("status") if isinstance(structured,dict) else None,
+                        "count",len(flights),"warnings",str(structured.get("warnings",[]))[:180])
+                  if flights:
+                      print("FIRST_FLIGHT_KEYS",sorted(flights[0].keys()))
+                      print("FIRST_FLIGHT_SAMPLE",json.dumps(flights[0],ensure_ascii=False)[:1600])
           except (HTTPError,URLError,ValueError,TimeoutError,OSError,KeyError) as exc:
               print("Public MCP discovery unavailable:",type(exc).__name__,str(exc)[:250])
               # A real service can reject GitHub IPs; never block HACS release.
