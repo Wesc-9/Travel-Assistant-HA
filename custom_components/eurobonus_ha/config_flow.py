@@ -7,7 +7,8 @@ import re
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.selector import (
-    DateSelector, NumberSelector, NumberSelectorConfig, NumberSelectorMode,
+    AppSelector, DateSelector, NumberSelector, NumberSelectorConfig, NumberSelectorMode,
+    TimeSelector,
     SelectSelector, SelectSelectorConfig, SelectSelectorMode, SelectOptionDict,
 )
 
@@ -28,6 +29,8 @@ from .const import (
     CONF_SAS_CATEGORY, CONF_STANDARD_MODE, CONF_START_DATE, CONF_TAXES_NOK,
     CONF_TRIP_TYPE, CONF_MAX_STOPS, CONF_MAX_LAYOVER, CONF_DEPARTURE_WINDOW,
     CONF_VOUCHER, DEFAULTS, DOMAIN, MAX_SEARCH_DAYS,
+    CONF_FINDER_APP, CONF_FINDER_SCHEDULE, CONF_FINDER_START, CONF_FINDER_STOP,
+    CONF_FINDER_REFRESH, CONF_FINDER_WATCH, CONF_FINDER_BUDGET,
 )
 
 # All optional fields stay in the saved configuration, but the user only sees
@@ -104,11 +107,29 @@ def validate(values: dict) -> dict:
     if (result[CONF_PARTNER_ORIGIN_ZONE] not in PARTNER_ZONES
             or result[CONF_PARTNER_DESTINATION_ZONE] not in PARTNER_ZONES):
         raise ValueError("standard")
-    if result[CONF_DATA_SOURCE] not in (
-        "seats_mcp", "awardflights_csv", "both", "sas_finder_sqlite",
-        "seats_and_finder", "all_three",
-    ):
-        raise ValueError("source")
+    # Migrate silently: previous source choices are no longer used.
+    result[CONF_DATA_SOURCE] = "sas_finder_sqlite"
+    result[CONF_FINDER_SCHEDULE] = bool(result[CONF_FINDER_SCHEDULE])
+    if not isinstance(result[CONF_FINDER_APP], str) or len(result[CONF_FINDER_APP]) > 120:
+        raise ValueError("finder_app")
+    for field in (CONF_FINDER_START, CONF_FINDER_STOP):
+        try:
+            from datetime import time
+            time.fromisoformat(str(result[field]))
+        except ValueError as err:
+            raise ValueError("finder_schedule") from err
+    if str(result[CONF_FINDER_START]) == str(result[CONF_FINDER_STOP]):
+        raise ValueError("finder_schedule")
+    if result[CONF_FINDER_SCHEDULE] and not result[CONF_FINDER_APP]:
+        raise ValueError("finder_app")
+    if not 1 <= int(result[CONF_FINDER_REFRESH]) <= 24:
+        raise ValueError("finder_interval")
+    if not 15 <= int(result[CONF_FINDER_WATCH]) <= 240:
+        raise ValueError("finder_interval")
+    if not 20 <= int(result[CONF_FINDER_BUDGET]) <= 500:
+        raise ValueError("finder_interval")
+    if len(result[CONF_ORIGINS].split(",")) * len(result[CONF_DESTINATIONS].split(",")) > 8:
+        raise ValueError("too_many_airports")
     try:
         result[CONF_SCANNER_URL] = validate_scanner_url(result[CONF_SCANNER_URL])
     except ValueError as err:
@@ -323,25 +344,21 @@ def comfort_schema(d: dict) -> vol.Schema:
     })
 
 
-def source_schema(d: dict) -> vol.Schema:
-    return vol.Schema({
-        vol.Required(CONF_DATA_SOURCE, default=d[CONF_DATA_SOURCE]): dropdown([
-            ("seats_mcp", "Seats.aero – offentlig MCP"),
-            ("awardflights_csv", "awardflights – lokal CSV-import"),
-            ("both", "Seats.aero + awardflights CSV"),
-            ("sas_finder_sqlite", "SAS Award Finder – lokal database"),
-            ("seats_and_finder", "Seats.aero + SAS Award Finder"),
-            ("all_three", "Alle tre – Seats.aero + awardflights + SAS Finder"),
-        ]),
-    })
-
-
-def scanner_schema(d: dict) -> vol.Schema:
-    """Optional independent original awardflights application on the LAN."""
-    return vol.Schema({
-        vol.Optional(CONF_SCANNER_URL, default=d[CONF_SCANNER_URL]):
-            str,
-    })
+def finder_schema(d: dict) -> vol.Schema:
+    """Manage only non-secret HA OS app settings from HACS."""
+    result = {
+        vol.Optional(CONF_FINDER_APP, default=d[CONF_FINDER_APP]): AppSelector(),
+        vol.Required(CONF_FINDER_SCHEDULE, default=d[CONF_FINDER_SCHEDULE]): bool,
+        vol.Required(CONF_FINDER_START, default=d[CONF_FINDER_START]): TimeSelector(),
+        vol.Required(CONF_FINDER_STOP, default=d[CONF_FINDER_STOP]): TimeSelector(),
+        vol.Required(CONF_FINDER_REFRESH, default=d[CONF_FINDER_REFRESH]):
+            number_box(1, 24),
+        vol.Required(CONF_FINDER_WATCH, default=d[CONF_FINDER_WATCH]):
+            number_box(15, 240),
+        vol.Required(CONF_FINDER_BUDGET, default=d[CONF_FINDER_BUDGET]):
+            number_box(20, 500),
+    }
+    return vol.Schema(result)
 
 
 def chart_schema(d: dict) -> vol.Schema:
@@ -461,7 +478,7 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         return self.async_show_menu(
             step_id="init",
-            menu_options=["route", "dates", "points", "comfort", "costs", "alerts", "source", "scanner", "chart"],
+            menu_options=["route", "dates", "points", "comfort", "costs", "alerts", "finder"],
         )
 
     def _prefs(self):
@@ -513,11 +530,5 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
     async def async_step_comfort(self, user_input=None):
         return await self._edit("comfort", user_input, comfort_schema)
 
-    async def async_step_source(self, user_input=None):
-        return await self._edit("source", user_input, source_schema)
-
-    async def async_step_scanner(self, user_input=None):
-        return await self._edit("scanner", user_input, scanner_schema)
-
-    async def async_step_chart(self, user_input=None):
-        return await self._edit("chart", user_input, chart_schema)
+    async def async_step_finder(self, user_input=None):
+        return await self._edit("finder", user_input, finder_schema)

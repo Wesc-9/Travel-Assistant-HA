@@ -24,6 +24,13 @@ CONF_NOTIFY_ONLY_DEALS = "notify_only_deals"
 CONF_NOTIFY = "notify"
 CONF_INTERVAL = "interval_hours"
 CONF_DATA_SOURCE = "data_source"
+CONF_FINDER_APP = "finder_app"
+CONF_FINDER_SCHEDULE = "finder_schedule_enabled"
+CONF_FINDER_START = "finder_start_time"
+CONF_FINDER_STOP = "finder_stop_time"
+CONF_FINDER_REFRESH = "finder_network_refresh_hours"
+CONF_FINDER_WATCH = "finder_watch_refresh_minutes"
+CONF_FINDER_BUDGET = "finder_daily_request_budget"
 CONF_SCANNER_URL = "scanner_url"
 CONF_AUTO_ZONE = "auto_zone"
 CONF_TRIP_TYPE = "trip_type"
@@ -63,7 +70,14 @@ DEFAULTS = {
     CONF_NOTIFY: True,
     CONF_MOBILE_TARGET: "none",
     CONF_INTERVAL: 6,
-    CONF_DATA_SOURCE: "seats_mcp",
+    CONF_DATA_SOURCE: "sas_finder_sqlite",
+    CONF_FINDER_APP: "",
+    CONF_FINDER_SCHEDULE: False,
+    CONF_FINDER_START: "02:00:00",
+    CONF_FINDER_STOP: "04:00:00",
+    CONF_FINDER_REFRESH: 2,
+    CONF_FINDER_WATCH: 30,
+    CONF_FINDER_BUDGET: 100,
     CONF_SCANNER_URL: "",
     CONF_AUTO_ZONE: True,
     CONF_TRIP_TYPE: "one_way",
@@ -83,7 +97,7 @@ CABINS = ("any", "economy", "premium_economy", "business", "first")
 PLATFORMS = ("sensor", "binary_sensor", "button")
 MCP_ENDPOINT = "https://seats.aero/mcp"
 MIN_POLL_INTERVAL = timedelta(hours=6)
-MAX_SEARCH_DAYS = 60
+MAX_SEARCH_DAYS = 365
 EVENT_NEW_AWARDS = "eurobonus_ha_new_availability"
 EVENT_DEALS = "eurobonus_ha_deal_found"
 EVENT_BELOW_STANDARD = "eurobonus_ha_below_standard_results"
