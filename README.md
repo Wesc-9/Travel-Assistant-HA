@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.5 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.6 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -72,6 +72,18 @@ deep links or pretend the availability is confirmed.
 Home Assistant's in-app notifications and existing events are retained.
 If your phone was renamed and the registered mobile service no longer exists,
 edit the target under **Configure → Varsler** and run the test button again.
+
+## Published fare reference and your own points limit (v0.4.6)
+
+On the first page you can select **multiple destination airports** from the searchable city/IATA dropdown (e.g. Alicante, Málaga, Barcelona) and/or multiple origins. The integration persists the full selection and, depending on the public provider's advertised search schema, either sends comma-separated airport lists or breaks the request into separate origin/destination pairs.
+
+The next **points** page displays a **published standard comparison for every selected route**, calculated from manually curated airport-to-country mappings and SAS/partner fare charts. Example: **Trondheim (TRD) → Alicante (ALC), SAS Economy: 15,000 points per person, one way**. You may set **any maximum points price**, e.g. 10,000, or **0 for unlimited**. Independently, enable **Only below standard**. Current watches can adjust this in **Configure → Points and bargain search** without recreating the search.
+
+### Seats.aero public-provider restrictions
+
+The prior error "no award-search tool compatible with configured route/date filters" could be caused by our overly strict tool-name detection, lack of multiple-airport handling, or tool-specific single-date limitations. The adapter now recognizes additional cached/public flight-search tool names and builds bounded searches against only fields the server explicitly advertises. It uses Seats.aero's **SAS** source label where supported, not an invented "eurobonus" source. To prevent free-tier quota abuse, it never runs more than 100 provider calls per scan.
+
+**This is not a guarantee of compatible anonymous award inventory.** The official public MCP interface is intended for AI assistants and may not publish cached search tools that support Home Assistant polling on arbitrary routes, or flights on the selected route. Some routes simply are not present in the cache. The integration remains loaded and the mobile test button works during provider errors; the error now describes the unsupported tool/schema more precisely. You can instead use a local **awardflights CSV** export when allowed. No private SAS APIs or licensed Seats.aero Partner API are called without credentials.
 
 ## Search options
 

@@ -60,6 +60,17 @@ jobs:
               menu = await EurobonusOptionsFlow().async_step_init()
               assert menu["type"] == "menu", menu
               assert "points" in menu["menu_options"] and "dates" in menu["menu_options"]
+              from custom_components.eurobonus_ha.config_flow import route_reference_summary
+              route = validate({"origins":["TRD"],"destinations":["ALC","AGP"],
+                                "cabin":"economy","lookahead_days":30})
+              summary = route_reference_summary(route)
+              assert "TRD → ALC: 15 000 poeng" in summary, summary
+              assert "TRD → AGP: 15 000 poeng" in summary, summary
+              flow._pending = route
+              budget = await flow.async_step_budget()
+              assert budget["type"] == "form" and budget["step_id"] == "budget", budget
+              assert len(budget["data_schema"].schema) == 2, budget
+              assert "15 000" in budget["description_placeholders"]["standard_description"]
               class FakeServices:
                   def async_services(self):
                       return {"notify": {"mobile_app_iphone_18": object(), "notify": object()}}

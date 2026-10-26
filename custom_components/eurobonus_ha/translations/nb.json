@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Finn bonusreiser",
-        "description": "Velg avreise, reisemål og antall bonusseter. Poenggrenser, datoer, avgifter og varsler kan stilles inn senere.",
+        "description": "Velg avreise og ett eller flere reisemål. I neste steg ser du SAS sin normale poengpris og kan velge din egen maksimalpris.",
         "data": {
           "origins": "Fra – flyplass eller by",
           "destinations": "Til – flyplass eller by",
@@ -15,7 +15,7 @@
         },
         "data_description": {
           "origins": "Søk etter by eller flyplass. Velg flere etter behov, eller skriv inn en IATA-kode som mangler.",
-          "destinations": "Søk etter by eller flyplass. Velg flere etter behov, eller skriv inn en IATA-kode som mangler.",
+          "destinations": "Velg én eller flere destinasjoner fra listen, for eksempel Alicante, Málaga og Barcelona. Alle blir tatt med i samme søk.",
           "passengers": "Velg for eksempel 2 når dere trenger minst to ledige bonusseter. Brukes også i prisberegning.",
           "trip_type": "Tur-retur finner mulige utreiser og hjemreiser innen valgt periode. Antall netter trenger du ikke velge."
         }
@@ -25,6 +25,18 @@
         "description": "Velg en mobil som allerede er koblet til Home Assistant Companion. Du kan velge «Ingen mobil» og aktivere dette senere via Konfigurer → Varsler. Test varsler med knappen under enheten.",
         "data": {
           "mobile_target": "Velg mobil for EuroBonus-varsler"
+        }
+      },
+      "budget": {
+        "title": "Poenggrense for reisen",
+        "description": "Offisiell referanse for valgte strekninger (per person, valgt reisetype): {standard_description}. Velg selv hvor mange poeng du maksimalt vil betale. Sett 0 for ubegrenset søk. Referansen er ikke en bekreftet pris eller et garantert tilbud.",
+        "data": {
+          "max_points": "Maks poeng per person (0 = ingen grense)",
+          "only_below_standard": "Vis bare reiser under standardpris"
+        },
+        "data_description": {
+          "max_points": "Hvis vanlig pris er 15 000 poeng, kan du eksempelvis sette 10 000 for å finne rimeligere reiser.",
+          "only_below_standard": "Bruk SAS sin offisielle prisreferanse som filter, uavhengig av den egendefinerte maksgrensen."
         }
       }
     },
@@ -74,7 +86,7 @@
         },
         "data_description": {
           "origins": "Søk etter by eller flyplass. Velg flere etter behov, eller skriv inn en IATA-kode som mangler.",
-          "destinations": "Søk etter by eller flyplass. Velg flere etter behov, eller skriv inn en IATA-kode som mangler.",
+          "destinations": "Velg én eller flere destinasjoner fra listen, for eksempel Alicante, Málaga og Barcelona. Alle blir tatt med i samme søk.",
           "passengers": "Velg for eksempel 2 når dere trenger minst to ledige bonusseter. Brukes også i prisberegning.",
           "trip_type": "Tur-retur finner mulige utreiser og hjemreiser innen valgt periode. Antall netter trenger du ikke velge."
         }
@@ -89,7 +101,7 @@
       },
       "points": {
         "title": "Poeng og lavprissøk",
-        "description": "Legg inn egne poenggrenser og finn reiser under standardpris.",
+        "description": "Vanlige poengpriser for valgte ruter: {standard_description}. Endre maksimalpris og andre filtre. 0 betyr ingen grense.",
         "data": {
           "min_points": "Minste poengpris (0 = ingen)",
           "max_points": "Høyeste poengpris (0 = ingen)",

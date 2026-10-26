@@ -1,10 +1,11 @@
-# EuroBonus HA v0.4.5 – mobilvarsler og robust oppstart
+# EuroBonus HA v0.4.6 – poenggrense og flere destinasjoner
 
-- Velg en allerede registrert Home Assistant Companion-mobil under oppsett eller **Konfigurer → Varsler**.
-- Nytt **Send testvarsel**-knapp under enheten i Home Assistant. Testen kjører ikke flysøk og endrer ikke historikk.
-- En mobilvarsling sendes bare ved ny bonusreise som oppfyller søkefiltrene, eller ved registrert poengprisfall. Den samme reisen sendes ikke på nytt på hver oppdatering.
-- Trykk varselet eller handlingsknappen **Åpne hos SAS** på iOS og Android. Gyldig, original SAS-bestillingslenke prioriteres hvis tilgjengelig; ellers åpnes offisielt SAS bonusreisesøk, og reisedetaljer må velges der.
-- Varsler begrenses til fem per skanning for å unngå varslingsstormer; øvrige resultater vises i sensorene.
-- Viktig robusthetsretting: **integrasjonen og testknappen lastes selv om Seats.aero/CSV-søket feiler**. Søkesensorene vises utilgjengelige til kilden lykkes, og søk prøves igjen automatisk.
+- **Trondheim → Alicante, SAS Economy:** viser automatisk ordinær referanse **15 000 poeng per person én vei** når riktig prisområde er kjent.
+- Nytt kort poengsteg etter flyplassvalgene. Du kan velge en **egen maksimalpris** (for eksempel 10 000 poeng) eller 0 for ubegrenset søk, samt om søket bare skal vise reiser under standardpris.
+- Viser standardprisen per valgt flyplasspar, også når flere destinasjoner er valgt.
+- Støtter flere destinasjonsflyplasser i ett søk. Søkemotoren bruker dokumenterte lister når kilden støtter dem, ellers atskilte søk med en fast sikkerhetsgrense for antall API-kall.
+- Retter at Seats.aero-søkeren var for streng på verktøynavn, feltkombinasjoner og lange datoperioder. Bruker riktig `sas`-kildeidentifikator.
+- Bedre feilmelding dersom det offentlige MCP-endepunktet faktisk ikke tilbyr kompatible anonymt tilgjengelige søkeverktøy.
+- Eksisterende søk kan endres via **Konfigurer → Poeng og lavprissøk**; ingen fjerning av tidligere innstillinger.
 
-**Datakilden er fortsatt eksperimentell.** Ledighet, poengpris og eventuelle avgifter må bekreftes hos SAS.
+**Viktig:** Vi har testet logikken og konfigurasjonsskjemaene lokalt i GitHub, men kan ennå ikke bekrefte at det offentlige Seats.aero MCP tilbyr et fungerende, komplett søk for akkurat din rute. Offentlige cachedata er ikke sanntidsbekreftet bonusinventar.

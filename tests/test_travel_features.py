@@ -19,6 +19,12 @@ class Features(unittest.TestCase):
         self.assertEqual(x["points"],42000)
         self.assertIsNone(fare_reference({"fare_program":"sas","auto_zone":True},"ZZZ","BCN","economy")["points"])
 
+    def test_trondheim_alicante_economy_standard_is_15000(self):
+        price=fare_reference({"fare_program":"sas","auto_zone":True},
+                             "TRD","ALC","economy")
+        self.assertEqual(price["points"], 15000)
+        self.assertEqual(price["fare_program"], "sas")
+
     def test_manual_override(self):
         p={"fare_program":"sas","auto_zone":False,"sas_category":"nordic_plus"}
         self.assertEqual(fare_reference(p,"ZZZ","YYY","economy")["points"],10000)

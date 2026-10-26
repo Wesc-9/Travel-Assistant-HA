@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Find award flights",
-        "description": "Choose your route and required seats. Configure points, dates and other filters later under integration options.",
+        "description": "Choose origins and one or more destinations. On the next page, see the published points reference and enter your own maximum.",
         "data": {
           "origins": "From – airports or cities",
           "destinations": "To – airports or cities",
@@ -15,7 +15,7 @@
         },
         "data_description": {
           "origins": "Search by city or airport name. You may select several and enter missing IATA codes.",
-          "destinations": "Search by city or airport name. You may select several and enter missing IATA codes.",
+          "destinations": "Select one or multiple destinations, for example Alicante, Málaga and Barcelona. All destinations are searched.",
           "passengers": "The number of award seats you need (also used for passenger cost estimates).",
           "trip_type": "Round trips automatically pair available outbound/return seats within the date window."
         }
@@ -25,6 +25,18 @@
         "description": "Choose a phone already registered with Home Assistant Companion. Or select no phone and enable it later under Configure → Alerts. Send a test from the button entity.",
         "data": {
           "mobile_target": "Select phone for award notifications"
+        }
+      },
+      "budget": {
+        "title": "Set your points limit",
+        "description": "Published one-way/itinerary reference for selected routes: {standard_description}. Choose any maximum points price, or set 0 to search without a limit. These are comparison amounts, not guaranteed offers.",
+        "data": {
+          "max_points": "Max points per traveler (0 = unlimited)",
+          "only_below_standard": "Only show flights below standard fare"
+        },
+        "data_description": {
+          "max_points": "For example, if the published comparison is 15,000 points, set 10,000 to look for cheaper award seats.",
+          "only_below_standard": "Independently compare against the official published fare even if you choose your own points ceiling."
         }
       }
     },
@@ -74,7 +86,7 @@
         },
         "data_description": {
           "origins": "Search by city or airport name. You may select several and enter missing IATA codes.",
-          "destinations": "Search by city or airport name. You may select several and enter missing IATA codes.",
+          "destinations": "Select one or multiple destinations, for example Alicante, Málaga and Barcelona. All destinations are searched.",
           "passengers": "The number of award seats you need (also used for passenger cost estimates).",
           "trip_type": "Round trips automatically pair available outbound/return seats within the date window."
         }
@@ -89,7 +101,7 @@
       },
       "points": {
         "title": "Points and bargain search",
-        "description": "Set optional point bounds or filter flights below standard.",
+        "description": "Published reference for selected routes: {standard_description}. Adjust maximum points and other filters; 0 means unlimited.",
         "data": {
           "min_points": "Minimum points (0 = none)",
           "max_points": "Maximum points (0 = none)",
