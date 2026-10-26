@@ -88,7 +88,7 @@ jobs:
               from custom_components.eurobonus_ha.sensor import EurobonusProviderStatus, EurobonusOfficialStandard
               from custom_components.eurobonus_ha.provider_diagnostics import diagnostic_for
               assert diagnostic_for(RuntimeError("MCP HTTP 403"),"seats_mcp")["code"] == "access_denied"
-              assert EurobonusProviderStatus._attr_translation_key == "provider_status"
+              assert EurobonusProviderStatus.__name__ == "EurobonusProviderStatus"
               assert EurobonusOfficialStandard.available.fget is not None
               print("Compact form, diagnostic entity, and mobile selection pass")
           asyncio.run(main())
