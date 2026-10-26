@@ -1,0 +1,56 @@
+name: Verify SAS Finder Home Assistant OS app
+on:
+  push:
+    branches: [release]
+    paths:
+      - repository.yaml
+      - sas_finder/**
+      - .github/workflows/verify-sas-finder-app.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify_app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check add-on manifest and independent bootstrap
+        run: |
+          python -m pip install pyyaml
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+          a = yaml.safe_load(Path("sas_finder/config.yaml").read_text())
+          repo = yaml.safe_load(Path("repository.yaml").read_text())
+          assert a["slug"] == "sas_finder" and a["arch"] == ["amd64"]
+          assert "share:rw" in a["map"]
+          assert repo["url"].endswith("Wesc-9/Eurobonus_HA")
+          print("Home Assistant OS app repository/manifest: valid")
+          PY
+      - name: Check upstream prebuilt container availability
+        run: docker manifest inspect ghcr.io/kcb064/sas-award-finder:latest >/dev/null
+      - name: Build local-only HA app wrapper against upstream image
+        run: docker build --pull --progress=plain --tag eurobonus/sas-finder-ha:test sas_finder
+      - name: Verify wrapper can start a protected container without SAS access
+        run: |
+          mkdir -p /tmp/ha-addon-options
+          printf '%s\n' '{"home_airports":"TRD","auth_username":"eurobonus","auth_password":"test-secret-password-123","scheduler_enabled":false,"network_refresh_hours":12,"daily_request_budget":100}' >/tmp/ha-addon-options/options.json
+          docker run --rm -d --name eurobonus-addon-smoke --shm-size=1g \
+            -v /tmp/ha-addon-options:/data \
+            -v /tmp/ha-addon-options/share:/share \
+            -p 127.0.0.1:18617:8617 eurobonus/sas-finder-ha:test
+          trap 'docker logs eurobonus-addon-smoke; docker rm -f eurobonus-addon-smoke || true' EXIT
+          for i in $(seq 1 35); do
+            if curl -fsS --max-time 2 http://127.0.0.1:18617/health >/dev/null; then
+              echo 'Upstream scanner service started with HA options.'
+              break
+            fi
+            sleep 4
+          done
+          curl -fsS --max-time 5 http://127.0.0.1:18617/health >/dev/null
+          code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:18617/search)"
+          test "$code" = '401'
+          echo 'Web UI requires basic authentication.'
