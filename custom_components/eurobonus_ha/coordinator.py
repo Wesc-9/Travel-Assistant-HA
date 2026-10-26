@@ -4,7 +4,7 @@ Remote award data is neither real-time nor confirmed bookable.
 """
 from __future__ import annotations
 
-from datetime import date,timedelta
+from datetime import date,timedelta,datetime,timezone
 import hashlib
 import json
 import logging
@@ -40,7 +40,7 @@ from .awardflights_csv import read_export, parse_export, CSVImportError
 from pathlib import Path
 from .history import update_history
 from .provider_diagnostics import diagnostic_for, safe_error
-from .external_scanner import scan_payload, scanner_call, ScannerBridgeError
+from .external_scanner import scan_jobs, scanner_call, ScannerBridgeError
 from .itineraries import pair_round_trips
 from .itinerary_details import (
     enrich_itinerary_details, passes_comfort_filters, merge_provider_matches,
@@ -60,6 +60,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         self.store=Store(hass,1,f"{DOMAIN}.{entry.entry_id}")
         self._history:dict|None=None
         self._external_scanner_status:dict = {"connected": False, "scanning": False}
+        self._scanner_plan_state:dict = {}
         self.standards=all_published_standards(self.preferences)
         super().__init__(
             hass,_LOGGER,name=f"EuroBonus {entry.title}",
@@ -68,6 +69,8 @@ class EurobonusCoordinator(DataUpdateCoordinator):
 
     async def async_initialize(self)->None:
         saved=await self.store.async_load()
+        if isinstance(saved,dict) and isinstance(saved.get("scanner_plan"),dict):
+            self._scanner_plan_state=saved["scanner_plan"]
         if isinstance(saved,dict) and isinstance(saved.get("history"),dict):
             self._history=saved["history"]
         elif isinstance(saved,dict) and isinstance(saved.get("prices"),dict):
@@ -265,12 +268,18 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         first_success=self._history is None
         # Opposite prices for the same flight from different sources are
         # disputed observations, not genuine drops; do not push alerts.
-        undisputed = [f for f in all_flights if not f.get("price_conflict")]
+        # Undated/unverifiable CSV rows may be shown for investigation, but
+        # must not enter the alert baseline or trigger new/promotion pushes.
+        undisputed = [
+            f for f in all_flights
+            if not f.get("price_conflict") and f.get("notification_eligible",True)
+        ]
         updated,_,drops=update_history(self._history or {},undisputed,
                                         self._fingerprint)
         pending_pushes = []
         if not first_success and p[CONF_NOTIFY]:
             fresh=[f for f in matches if not f.get("price_conflict")
+                   and f.get("notification_eligible",True)
                    and self._fingerprint(f) not in self._history]
             if p[CONF_NOTIFY_ONLY_DEALS]:
                 fresh=[f for f in fresh if f["is_deal"] or f["is_below_standard"]]
@@ -285,7 +294,9 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                     pending_pushes.append((reduced, True))
         self._history=updated
         # Commit history first: repeated refreshes do not resend existing results.
-        await self.store.async_save({"history":updated})
+        await self.store.async_save({
+            "history":updated, "scanner_plan":self._scanner_plan_state
+        })
         for new_flights, is_drop in pending_pushes:
             try:
                 await async_push_findings(
@@ -337,61 +348,158 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             title=f"EuroBonus: {title}",
             notification_id=f"{DOMAIN}_{event}_{self.entry.entry_id}")
 
+    async def _save_scanner_progress(self) -> None:
+        await self.store.async_save({
+            "history": self._history,
+            "scanner_plan": self._scanner_plan_state,
+        })
+
+    def _scanner_plan_key(self) -> str:
+        """Only flight-selection settings determine the active scan queue."""
+        p=self.preferences
+        fields=(
+            CONF_ORIGINS,CONF_DESTINATIONS,CONF_TRIP_TYPE,
+            CONF_START_DATE,CONF_END_DATE,CONF_LOOKAHEAD,
+        )
+        return hashlib.sha256(
+            json.dumps([p.get(f) for f in fields], separators=(",",":")).encode()
+        ).hexdigest()
+
+    def _scanner_queue_status(self) -> dict:
+        state=self._scanner_plan_state
+        jobs=state.get("jobs",[])
+        next_index=state.get("next",0)
+        return {
+            "completed_jobs":max(0,next_index-(1 if state.get("awaiting") else 0)),
+            "submitted_jobs":next_index,
+            "total_jobs":len(jobs),
+            "remaining_jobs":max(0,len(jobs)-next_index),
+            "last_submitted":state.get("last_started"),
+            "last_route":state.get("last_route"),
+            "awaiting_export":bool(state.get("awaiting")),
+            "manual_next_step_required":True,
+        }
+
     async def async_external_scanner_status(self) -> dict:
         """Read upstream progress; this never triggers a SAS request."""
-        address = self.preferences.get(CONF_SCANNER_URL, "")
+        address=self.preferences.get(CONF_SCANNER_URL,"")
         try:
-            info = await scanner_call(
+            info=await scanner_call(
                 async_get_clientsession(self.hass), address, method="GET"
             )
         except ScannerBridgeError as err:
-            self._external_scanner_status = {
-                "connected": False, "scanning": False,
-                "message": str(err),
+            self._external_scanner_status={
+                "connected":False,"scanning":False,
+                "message":str(err),**self._scanner_queue_status(),
             }
             self.async_update_listeners()
             raise HomeAssistantError(str(err)) from err
-        self._external_scanner_status = {
-            "connected": True,
-            "scanning": bool(info.get("scanning", False)),
-            "completed": info.get("completed"),
-            "total": info.get("total"),
-            "results_count": info.get("results_count"),
-            "errors_count": info.get("errors_count"),
-            "skipped_count": info.get("skipped_count"),
-            "message": "Kjører" if info.get("scanning") else "Klar",
+        scanning=bool(info.get("scanning",False))
+        message=("Kjører" if scanning else
+                 "Ferdig – kopier eksport og start neste jobb manuelt"
+                 if self._scanner_plan_state.get("awaiting") else "Klar")
+        self._external_scanner_status={
+            "connected":True,"scanning":scanning,
+            "completed":info.get("completed"),
+            "total":info.get("total"),
+            "results_count":info.get("results_count"),
+            "errors_count":info.get("errors_count"),
+            "skipped_count":info.get("skipped_count"),
+            "message":message,
+            **self._scanner_queue_status(),
         }
         self.async_update_listeners()
         return info
 
     async def async_start_external_scanner(self) -> None:
-        """Explicit manual-only start of independently installed upstream app."""
-        try:
-            payload = scan_payload(self.preferences, dt_util.now().date())
-            result = await scanner_call(
-                async_get_clientsession(self.hass),
-                self.preferences.get(CONF_SCANNER_URL, ""),
-                method="POST", payload=payload,
+        """Submit ONLY one planned route/date job after explicit user action.
+
+        The queue and progress persist across Home Assistant restarts. There
+        is intentionally NO background auto-start: additional jobs can send
+        SAS requests and must be initiated by the user.
+        """
+        address=self.preferences.get(CONF_SCANNER_URL,"")
+        if not address:
+            raise HomeAssistantError(
+                "Velg lokal skanneradresse under Konfigurer først."
             )
-        except (ScannerBridgeError, ValueError) as err:
+        today=dt_util.now().date()
+        key=self._scanner_plan_key()
+        state=self._scanner_plan_state
+        try:
+            if (not state or state.get("key")!=key or
+                    (state.get("jobs") and
+                     state["jobs"][0]["end_date"]<today.isoformat())):
+                state={
+                    "key":key, "jobs":scan_jobs(self.preferences,today),
+                    "next":0, "awaiting":False,
+                }
+                self._scanner_plan_state=state
+            # Check scanner BEFORE starting any new job.
+            info=await scanner_call(
+                async_get_clientsession(self.hass),address,method="GET"
+            )
+            if info.get("scanning"):
+                raise ScannerBridgeError(
+                    "Skanneren kjører allerede. Vent til forrige jobb er ferdig."
+                )
+            if state.get("awaiting"):
+                if int(info.get("results_count") or 0)>0:
+                    # Each job may overwrite/cycle the upstream export.
+                    # Require that the user has synchronized the previous job
+                    # before allowing another job to replace it.
+                    file=Path(self.hass.config.path("eurobonus","results.csv"))
+                    started=float(state.get("last_started_epoch") or 0)
+                    if (not file.is_file() or
+                            file.stat().st_mtime < started - 120):
+                        raise ScannerBridgeError(
+                            "Forrige søk fant reiser. Synkroniser ny results.csv "
+                            "til Home Assistant før du starter neste jobb, "
+                            "ellers kan resultatene overskrives."
+                        )
+                state["awaiting"]=False
+            if state.get("next",0)>=len(state.get("jobs",[])):
+                await self._save_scanner_progress()
+                raise ScannerBridgeError(
+                    "Alle planlagte skannejobber er sendt. Endre rute/dato for "
+                    "å opprette ny søkekø; automatiske gjentakelser er av."
+                )
+            payload=state["jobs"][state["next"]]
+            # Retain queue index until upstream explicitly accepts the job.
+            result=await scanner_call(
+                async_get_clientsession(self.hass),address,
+                method="POST",payload=payload,
+            )
+            if result.get("status")!="started":
+                raise ScannerBridgeError(
+                    "Skanneren bekreftet ikke at jobben ble startet."
+                )
+        except (ScannerBridgeError,ValueError,OSError) as err:
             raise HomeAssistantError(str(err)) from err
-        self._external_scanner_status = {
-            "connected": True, "scanning": True,
-            "message": "Søk startet – originalprogrammet kjører separat",
-            "configuration": result.get("config", {}),
+        state["next"]+=1
+        state["awaiting"]=True
+        state["last_started"]=dt_util.utcnow().isoformat()
+        state["last_started_epoch"]=datetime.now(timezone.utc).timestamp()
+        state["last_route"]=(
+            f"{payload['origins'][0]} → {payload['destinations'][0]} "
+            f"{payload['start_date']} – {payload['end_date']}"
+        )
+        await self._save_scanner_progress()
+        self._external_scanner_status={
+            "connected":True,"scanning":True,
+            "message":"Søk startet (manuell kø)",
+            **self._scanner_queue_status(),
         }
         self.async_update_listeners()
         persistent_notification.async_create(
             self.hass,
-            "Det uavhengige awardflights-programmet har mottatt et søk "
-            f"for {', '.join(payload['origins'])} til "
-            f"{', '.join(payload['destinations'])}, "
-            f"{payload['start_date']} – {payload['end_date']}. "
-            "Maks én samtidig forespørsel og 14 dagers hoppeperiode er valgt. "
-            "Dette kan føre til forespørsler mot SAS under din sesjon. "
-            "Når originalprogrammet har skrevet results.csv, må filen "
-            "synkroniseres til Home Assistant før treffene kan vises.",
-            title="EuroBonus – ekstern awardflights-skanning startet",
+            f"Jobb **{state['next']} av {len(state['jobs'])}** er startet: "
+            f"{state['last_route']}. "
+            "Dette er én gyldig rute og høyst sju reisedager. "
+            "Etter fullføring: synkroniser originalprogrammets results.csv "
+            "til Home Assistant og trykk Start awardflights-søk igjen "
+            "for neste jobb. Ingen ytterligere SAS-søk startes automatisk.",
+            title="EuroBonus – awardflights-søk startet",
             notification_id=f"{DOMAIN}_scanner_{self.entry.entry_id}",
         )
 
