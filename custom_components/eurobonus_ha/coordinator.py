@@ -87,8 +87,15 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         fields=("origin","destination","date","return_date","cabin",
                 "flight_number","return_flight_number","departure_time",
                 "return_departure_time")
+        identity=[f.get(x) for x in fields]
+        if not f.get("flight_number"):
+            # Original awardflights CSV often omits a top-level flight number.
+            # Two different connecting itineraries can depart at the same
+            # time. Include the actual segments instead of collapsing them.
+            identity.append(f.get("itinerary_segments") or f.get("segments"))
+            identity.append(f.get("return_segments"))
         return hashlib.sha256(
-            json.dumps([f.get(x) for x in fields],sort_keys=False).encode()
+            json.dumps(identity,sort_keys=False,default=str).encode()
         ).hexdigest()
 
     async def _fetch(self,client,origins:list[str],destinations:list[str],
