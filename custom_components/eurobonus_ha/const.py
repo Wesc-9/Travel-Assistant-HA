@@ -34,6 +34,7 @@ CONF_EXTRA_CASH_NOK = "extra_cash_nok"
 CONF_MAX_CASH_NOK = "max_cash_nok"
 CONF_MIN_SAVING_PERCENT = "min_saving_percent"
 CONF_NOTIFY_PRICE_DROPS = "notify_price_drops"
+CONF_MOBILE_TARGET = "mobile_target"
 
 DEFAULTS = {
     CONF_ORIGINS: "OSL",
@@ -54,8 +55,9 @@ DEFAULTS = {
     CONF_STANDARD_MODE: "official",
     CONF_ONLY_BELOW_STANDARD: False,
     CONF_ONLY_DEALS: False,
-    CONF_NOTIFY_ONLY_DEALS: True,
+    CONF_NOTIFY_ONLY_DEALS: False,
     CONF_NOTIFY: True,
+    CONF_MOBILE_TARGET: "none",
     CONF_INTERVAL: 6,
     CONF_DATA_SOURCE: "seats_mcp",
     CONF_AUTO_ZONE: True,

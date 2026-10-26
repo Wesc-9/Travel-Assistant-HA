@@ -12,13 +12,15 @@ from homeassistant.helpers.selector import (
 )
 
 from .airport_choices import airport_choices
+from .mobile_notifications import available_mobiles, NO_MOBILE
 from .standards import SAS_CATEGORIES, SAS_CATEGORY_LABELS, PARTNER_ZONES
 from .const import (
     CABINS, CONF_AUTO_ZONE, CONF_CABIN, CONF_DATA_SOURCE, CONF_DEAL_THRESHOLD,
     CONF_DESTINATIONS, CONF_END_DATE, CONF_EXTRA_CASH_NOK,
     CONF_FARE_PROGRAM, CONF_INTERVAL, CONF_LOOKAHEAD, CONF_MAX_CASH_NOK,
     CONF_MAX_POINTS, CONF_MIN_POINTS, CONF_MIN_SAVING_PERCENT, CONF_NOTIFY,
-    CONF_NOTIFY_ONLY_DEALS, CONF_NOTIFY_PRICE_DROPS, CONF_ONLY_BELOW_STANDARD,
+    CONF_NOTIFY_ONLY_DEALS, CONF_NOTIFY_PRICE_DROPS, CONF_MOBILE_TARGET,
+    CONF_ONLY_BELOW_STANDARD,
     CONF_ONLY_DEALS, CONF_ORIGINS, CONF_PARTNER_DESTINATION_ZONE,
     CONF_PARTNER_ORIGIN_ZONE, CONF_PASSENGERS, CONF_REFERENCE_POINTS,
     CONF_SAS_CATEGORY, CONF_STANDARD_MODE, CONF_START_DATE, CONF_TAXES_NOK,
@@ -96,6 +98,12 @@ def validate(values: dict) -> dict:
         raise ValueError("source")
     if result[CONF_VOUCHER] and int(result[CONF_PASSENGERS]) != 2:
         raise ValueError("voucher")
+    target = result[CONF_MOBILE_TARGET]
+    if target != NO_MOBILE and not (
+        isinstance(target, str)
+        and re.fullmatch(r"mobile_app_[a-z0-9_]{1,96}", target)
+    ):
+        raise ValueError("mobile")
     if not 6 <= int(result[CONF_INTERVAL]) <= 48:
         raise ValueError("interval")
     return result
@@ -186,13 +194,37 @@ def costs_schema(d: dict) -> vol.Schema:
     })
 
 
-def alerts_schema(d: dict) -> vol.Schema:
+def mobile_choices(hass, chosen: str = NO_MOBILE):
+    """Dynamic selector from registered Companion app notification services."""
+    available = available_mobiles(hass)
+    if chosen not in (NO_MOBILE, "", None) and chosen not in dict(available):
+        # The phone may have been renamed; allow deselecting a stale target.
+        available.append((chosen, f"{chosen} (ikke lenger tilgjengelig)"))
+    return dropdown(
+        [(NO_MOBILE, "Ingen mobil – bare Home Assistant-varsler")] +
+        available
+    )
+
+
+def mobile_schema(hass, chosen: str = NO_MOBILE) -> vol.Schema:
     return vol.Schema({
+        vol.Required(CONF_MOBILE_TARGET, default=chosen):
+            mobile_choices(hass, chosen),
+    })
+
+
+def alerts_schema(d: dict, hass=None) -> vol.Schema:
+    form = {
         vol.Required(CONF_NOTIFY, default=d[CONF_NOTIFY]): bool,
         vol.Required(CONF_NOTIFY_ONLY_DEALS, default=d[CONF_NOTIFY_ONLY_DEALS]): bool,
         vol.Required(CONF_NOTIFY_PRICE_DROPS, default=d[CONF_NOTIFY_PRICE_DROPS]): bool,
         vol.Required(CONF_INTERVAL, default=d[CONF_INTERVAL]): number_box(6, 48),
-    })
+    }
+    if hass is not None:
+        form[vol.Required(CONF_MOBILE_TARGET, default=d[CONF_MOBILE_TARGET])] = mobile_choices(
+            hass, d[CONF_MOBILE_TARGET]
+        )
+    return vol.Schema(form)
 
 
 def source_schema(d: dict) -> vol.Schema:
@@ -237,17 +269,40 @@ class EurobonusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except ValueError as err:
                 errors["base"] = str(err)
             else:
-                await self.async_set_unique_id("|".join(str(prefs[k]) for k in (
-                    CONF_ORIGINS, CONF_DESTINATIONS, CONF_CABIN,
-                    CONF_START_DATE, CONF_END_DATE, CONF_TRIP_TYPE,
-                )))
-                self._abort_if_unique_id_configured()
-                title = (f"{prefs[CONF_ORIGINS]} → {prefs[CONF_DESTINATIONS]} "
-                         f"({prefs[CONF_CABIN]}, {prefs[CONF_PASSENGERS]} seter)")
-                return self.async_create_entry(title=title, data=prefs)
+                self._pending = prefs
+                return await self.async_step_mobile()
         return self.async_show_form(
             step_id="user", data_schema=route_schema(DEFAULTS), errors=errors,
         )
+
+    async def async_step_mobile(self, user_input=None):
+        """Optional second step for selecting an already-registered HA phone."""
+        phones = available_mobiles(self.hass)
+        if not phones:
+            # Users without a Companion app can still configure notifications later.
+            return await self._finish()
+        errors = {}
+        if user_input is not None:
+            target = user_input.get(CONF_MOBILE_TARGET, NO_MOBILE)
+            if target != NO_MOBILE and target not in dict(phones):
+                errors["base"] = "mobile"
+            else:
+                self._pending[CONF_MOBILE_TARGET] = target
+                return await self._finish()
+        return self.async_show_form(
+            step_id="mobile", data_schema=mobile_schema(self.hass), errors=errors,
+        )
+
+    async def _finish(self):
+        prefs = self._pending
+        await self.async_set_unique_id("|".join(str(prefs[k]) for k in (
+            CONF_ORIGINS, CONF_DESTINATIONS, CONF_CABIN,
+            CONF_START_DATE, CONF_END_DATE, CONF_TRIP_TYPE,
+        )))
+        self._abort_if_unique_id_configured()
+        title = (f"{prefs[CONF_ORIGINS]} → {prefs[CONF_DESTINATIONS]} "
+                 f"({prefs[CONF_CABIN]}, {prefs[CONF_PASSENGERS]} seter)")
+        return self.async_create_entry(title=title, data=prefs)
 
     @staticmethod
     def async_get_options_flow(config_entry):
@@ -299,7 +354,10 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
         return await self._edit("costs", user_input, costs_schema)
 
     async def async_step_alerts(self, user_input=None):
-        return await self._edit("alerts", user_input, alerts_schema)
+        # The mobile dropdown is rebuilt from services registered right now.
+        return await self._edit(
+            "alerts", user_input, lambda d: alerts_schema(d, self.hass)
+        )
 
     async def async_step_source(self, user_input=None):
         return await self._edit("source", user_input, source_schema)
