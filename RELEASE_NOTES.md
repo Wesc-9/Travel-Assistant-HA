@@ -1,14 +1,13 @@
-# EuroBonus HA v0.5.0 – flere kilder og bedre reiseforslag
+# EuroBonus HA v0.5.1 – flere søkekilder, komfort og trygge varsler
 
-- Nytt valg **«Begge – Seats.aero + awardflights CSV»** under Konfigurer → Datakilde.
-- Søker begge kildene uavhengig. Én kilde kan feile mens den andre leverer, med separate status- og feilattributter.
-- Sammenligner resultater og slår kun sammen *sikkert identifiserte* reiser med identisk dato, flygning, tidspunkt, reiseklasse og poengpris. Ulike priser beholdes, fremfor å påstå at en billigere pris er bekreftet.
-- Ny **Beste reiseforslag**-sensor med faktiske flysegmenter, mellomlandingsflyplass, oppgitte ventetider, total reisetid, seter, poeng, originalt avgiftsformat og kilder – når informasjonen finnes.
-- Ny innstillingsside **Reisetid og komfort** med valgfritt maksimalt 2/3/5/8 timers opphold per mellomlanding og avgangstid som natt/morgen/ettermiddag/kveld. Standard er ingen tidsbegrensning.
-- Ved tur-retur gjelder tids- og komfortfiltrene separat for begge reiseretninger.
-- Nytt uavhengig verktøy `scripts/sync_awardflights.py` som validerer og kopierer en eksport fra `ericmj/awardflights` atomisk inn i Home Assistant. Originalprosjektet er kreditert, og sesjonsinformasjon for SAS holdes utenfor HA.
-- Oppdatert dokumentasjon for hvordan ekstern skanner og planlagt filsynchronisering kan settes opp.
-- Filtre gjelder observerte **EuroBonus-bonusreiser**, ikke Cash+Points-billetter.
-- Den eksisterende mobilvarslings- og Testvarsel-funksjonen videreføres.
+- Kombiner Seats.aero sitt offentlige MCP-søk med eksisterende `awardflights` CSV-import via **Konfigurer → Datakilde → Begge**.
+- Et teknisk problem med én kilde blokkerer ikke resultatene fra den andre. Status og feilmeldinger vises i sensorattributtene.
+- Ny **Beste reiseforslag**-sensor med dokumenterte flysegmenter, mellomlandingsflyplass, ventetid, avgang/ankomst, samlet reisetid, poeng, seter, originalt skatteformat og kildeinformasjon.
+- Valgfrie komfortfiltre under **Konfigurer → Reisetid og komfort**: maks 2/3/5/8 timers mellomlanding og natt/morgen/ettermiddag/kveld for avgang. Hver retning kontrolleres separat.
+- Selvstendig filsynkroniseringsskript som trygt kopierer `awardflights/results.csv` atomisk til Home Assistant når originalprogrammet har produsert en eksport.
+- **Viktig retting fra v0.5.0:** Ulike poengpriser fra forskjellige kilder på samme identifiserte flygning gir ikke falske varsel om nye reiser eller prisfall. De uenige prisene beholdes synlige.
+- Eksisterende mobilvalg og **Send testvarsel** er bevart. Alle kilder er uoffisielle/mellomlagrede, og bestilling må verifiseres hos SAS.
 
-**Begrensninger:** awardflights må installeres og kjøres separat med gyldig autorisert SAS-sesjon, og eksporten må kopieres eller synkroniseres. Bonussøk/AwardFares er ikke koblet til uten dokumentert, godkjent API. Alle priser og seter må verifiseres hos SAS før booking.
+**Dette krever separat oppsett:** Originalprogrammet `ericmj/awardflights` må kjøre på egen maskin med godkjent SAS-sesjon og levere eksportfilen til Home Assistant. EuroBonus HA lagrer ikke sesjonen og kjører ikke SAS-skanneren selv. Bonussøk og AwardFares krever en avtalt og dokumentert integrasjon før de kan tilbys som kilder.
+
+**Oppdatering:** Installer v0.5.1 fra HACS, start Home Assistant på nytt, velg eventuelt **Begge** under Datakilde.

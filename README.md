@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.5.0 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.5.1 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -176,7 +176,7 @@ be combined at the reference award fare. No itineraries are invented by
 pairing independently priced segment flights. Final fares and connection
 rules must be checked with SAS; different carriers may have different rules.
 
-## Multiple data sources, full travel details and comfort settings (v0.5.0)
+## Multiple data sources, full travel details and comfort settings (v0.5.1)
 
 In **Configure → Datakilde**, select:
 
@@ -210,7 +210,7 @@ The integration re-reads the local CSV on each scan and preserves source
 errors and status even in partially successful combined searches. It never
 merges different source prices into a fictitious guaranteed cheapest booking.
 We cannot automatically trigger upstream SAS scans without separately
-setting up that project's authorized scanner.
+setting up that project's authorized scanner. Two conflicting quotes for the same identified flight remain visible but cannot create bogus new-availability or price-drop push alerts.
 
 **Bonussøk** and **AwardFares** are potential future *approved* sources, not
 selectable yet. We will add them only when an authorized API is available.
