@@ -48,6 +48,11 @@ def install_schedule(hass, entry, prefs) -> None:
 
     async def _stop(now) -> None:
         await _change_app(hass, slug, "app_stop")
+        # A stopped scanner leaves its last cached snapshot available.
+        # Refresh dashboard sensors after the scheduled search window ends.
+        coordinator = hass.data.get("eurobonus_ha", {}).get(entry.entry_id)
+        if coordinator is not None:
+            await coordinator.async_request_refresh()
 
     unsub_start = async_track_time_change(
         hass, _start, hour=start.hour, minute=start.minute, second=start.second

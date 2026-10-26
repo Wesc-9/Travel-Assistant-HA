@@ -10,11 +10,8 @@ from .entity import EurobonusEntity
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities([
-        EurobonusSearchBelowStandard(coordinator),
         EurobonusTestNotification(coordinator),
         EurobonusCheckSearch(coordinator),
-        EurobonusStartExternalScanner(coordinator),
-        EurobonusCheckExternalScanner(coordinator),
      ])
 
 

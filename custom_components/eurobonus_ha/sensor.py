@@ -13,18 +13,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([
         EurobonusMatches(coordinator),
         EurobonusLowestPoints(coordinator),
-        EurobonusDealCount(coordinator),
-        EurobonusCheapestDeal(coordinator),
-        EurobonusBestSavings(coordinator),
         EurobonusOfficialStandard(coordinator),
         EurobonusProviderStatus(coordinator),
         EurobonusBestItinerary(coordinator),
-        EurobonusExternalScannerStatus(coordinator),
-        EurobonusBelowStandardCount(coordinator),
-        EurobonusCashEstimate(coordinator),
-        EurobonusKnownBookingFees(coordinator),
         EurobonusEstimatedTotalPoints(coordinator),
-        EurobonusHistoryCount(coordinator),
         EurobonusLastChecked(coordinator),
     ])
 

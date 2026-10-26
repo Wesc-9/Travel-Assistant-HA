@@ -139,9 +139,11 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                     p,row["destination"],row["origin"],row["cabin"])
                 standard=(standard+other["points"]
                           if standard is not None and other.get("points") is not None else None)
-        is_below=(standard is not None and price is not None and price<standard)
+        # A SAS Finder estimate cannot establish a discount or a price drop.
+        # The user's max_points is merely an estimate-based budget filter.
+        is_below=False
         threshold=int(p[CONF_DEAL_THRESHOLD])
-        is_deal=price is not None and threshold>0 and price<=threshold
+        is_deal=False
         booking_link, booking_is_prefilled = safe_booking_link(row, p)
         row.update({
             "standard_points":standard,
@@ -152,9 +154,8 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             "points_below_standard":(standard-price) if is_below else None,
             "percent_below_standard":round((standard-price)*100/standard,1) if is_below else None,
             "is_deal":is_deal,
-            "points_saved":max(0,standard-price) if standard and price is not None else None,
-            "saving_percent":round(max(0,standard-price)*100/standard,1)
-                             if standard and price is not None else None,
+            "points_saved":None,
+            "saving_percent":None,
             "booking_url":booking_link,
             "data_source":row.get("source", p[CONF_DATA_SOURCE]),
             "fare_type":(
@@ -181,17 +182,14 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         out=[]
         for row in flights:
             pts=row.get("points")
+            # Legacy discount filters are not meaningful with estimated
+            # SAS chart points; they must not hide observed available seats.
+
             if p[CONF_MIN_POINTS] and (pts is None or pts<int(p[CONF_MIN_POINTS])):
                 continue
             if p[CONF_MAX_POINTS] and (pts is None or pts>int(p[CONF_MAX_POINTS])):
                 continue
-            if p[CONF_ONLY_DEALS] and not row["is_deal"]:
-                continue
-            if p[CONF_ONLY_BELOW_STANDARD] and not row["is_below_standard"]:
-                continue
-            saving=row.get("percent_below_standard")
-            if p[CONF_MIN_SAVING_PERCENT] and (saving is None or saving<int(p[CONF_MIN_SAVING_PERCENT])):
-                continue
+            # No discount / savings filters on non-quoted prices.
             estimated=row.get("estimated_total_cash_nok")
             if p[CONF_MAX_CASH_NOK] and (estimated is None or estimated>int(p[CONF_MAX_CASH_NOK])):
                 continue

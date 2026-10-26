@@ -200,6 +200,8 @@ def route_schema(defaults: dict) -> vol.Schema:
         vol.Required(CONF_LOOKAHEAD, default=str(defaults[CONF_LOOKAHEAD])): dropdown([
             ("7", "Neste 7 dager"), ("14", "Neste 14 dager"),
             ("30", "Neste 30 dager"), ("60", "Neste 60 dager"),
+            ("180", "Neste 180 dager"),
+            ("365", "Neste 365 dager"),
         ]),
     })
 
