@@ -43,7 +43,7 @@ def _fresh(iso: str | None, now: datetime) -> bool:
 def read_sas_finder(
     path: Path, *, origins: set[str], destinations: set[str],
     start: date, end: date, cabin: str, passengers: int,
-    now: datetime | None = None,
+    now: datetime | None = None, direction: str = "outbound",
 ) -> list[dict]:
     """Read latest observed award seats. No automatic scanner invocation.
 
@@ -52,13 +52,15 @@ def read_sas_finder(
     """
     if not path.is_file():
         raise SASFinderSourceError(
-            "Mangler sas_award_finder.db. Installer SAS Award Finder separat og "
-            "monter databasen under <HA config>/eurobonus/sas_award_finder.db."
+            "SAS Award Finder har ingen database ennå. Installer og kjør "
+            "Home Assistant-appen, og kontroller /share/eurobonus/sas_finder/award_finder.db."
         )
     if not origins or not destinations or any(
         not IATA.fullmatch(code) for code in origins | destinations
     ):
         raise SASFinderSourceError("Ugyldige IATA-flyplasskoder.")
+    if direction not in ("outbound", "inbound"):
+        raise SASFinderSourceError("Ukjent flyretning.")
     if not 1 <= passengers <= 9:
         raise SASFinderSourceError("Ugyldig antall passasjerer.")
     if end < start:
@@ -115,7 +117,12 @@ def read_sas_finder(
         output = []
         seen = set()
         for row in records:
+            # Upstream stores BOTH directions against the search route
+            # (TRD -> ALC). An inbound award_current row's origin and
+            # destination are STILL TRD and ALC, not reversed.
             origin, destination = row["origin"], row["destination"]
+            if row["direction"] != direction:
+                continue
             if origin not in origins or destination not in destinations:
                 continue
             if row["cabin"] not in selected or row["seats"] < passengers:
@@ -134,12 +141,17 @@ def read_sas_finder(
             )
             if not supported:
                 continue
-            key=(origin,destination,row["flight_date"],row["cabin"])
+            actual_origin, actual_destination = (
+                (origin, destination) if direction == "outbound"
+                else (destination, origin)
+            )
+            key=(actual_origin,actual_destination,row["flight_date"],row["cabin"])
             if key in seen:
                 continue
             seen.add(key)
             output.append({
-                "origin":origin,"destination":destination,
+                "origin":actual_origin,"destination":actual_destination,
+                "upstream_direction": direction,
                 "date":row["flight_date"],
                 "cabin":CABIN_FROM_SAS[row["cabin"]],
                 "seats":int(row["seats"]),
