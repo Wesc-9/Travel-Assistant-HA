@@ -358,6 +358,8 @@ class EurobonusBestItinerary(EurobonusEntity, SensorEntity):
             "return_duration_minutes", "source", "sources",
             "provider_minutes_old", "provider_taxes_raw", "provider_warnings",
             "fare_type", "cash_plus_points_quote", "standard_points",
+            "source_observed_at", "observation_freshness",
+            "notification_eligible", "price_conflict",
             "estimated_total_cash_nok", "total_points", "booking_url",
             "booking_url_is_prefilled", "booking_status",
             "itinerary_verified_as_single_booking", "joint_roundtrip_booking_unverified",

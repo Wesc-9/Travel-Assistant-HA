@@ -94,6 +94,11 @@ class DetailsTests(unittest.TestCase):
         self.assertEqual(len(merged),1)
         self.assertEqual(len(merged[0]["sources"]),2)
         self.assertEqual(merged[0]["segments"],[{"origin":"TRD"}])
+        joined=merge_provider_matches([
+            {**a,"notification_eligible":False},
+            {**b,"notification_eligible":True},
+        ])
+        self.assertTrue(joined[0]["notification_eligible"])
         changed=merge_provider_matches([a,{**b,"points":17000}])
         self.assertEqual(len(changed),2)
         self.assertTrue(all(row["price_conflict"] for row in changed))

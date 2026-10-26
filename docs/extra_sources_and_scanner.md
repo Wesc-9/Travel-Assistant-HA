@@ -121,3 +121,54 @@ There is no LICENSE file in the upstream GitHub repo as inspected on
 26 October 2026; we do not copy or vendor any upstream code. A direct port
 or modification of the upstream SAS clients would require a license/permission
 review plus an explicit assessment of SAS access terms and data security.
+
+
+## External awardflights stabilization (v0.5.3)
+
+The original scanner creates a **Cartesian product** of the submitted
+airport lists. A return journey must not submit all airports in both lists:
+that would also request TRD → TRD, ALC → ALC and unrelated routes.
+
+**EuroBonus HA now queues one real origin/destination pair per job**, in
+both directions where a round-trip search was selected. The full chosen
+travel horizon (up to 60 days) is split into seven-day windows. A 30-day
+TRD ↔ ALC search becomes ten explicit jobs (five weeks × two directions);
+a 60-day one becomes eighteen. The **Start awardflights-søk** button starts
+**exactly one** job per press, and never initiates another scan on a timer.
+The queue and its progress are saved across Home Assistant restarts.
+Use **Sjekk awardflights-status** to inspect progress and read the external
+scanner status sensor's `remaining_jobs`, `last_route` and
+`awaiting_export` attributes.
+
+**Before starting the next job**, finish and synchronize the external
+scanner's latest CSV output when it found results. Otherwise the next
+job may overwrite or replace the previous export. The button refuses to
+advance if the prior job reported results and Home Assistant has not yet
+received a new CSV file after that job started. Searches that yielded no
+results can advance without a newly copied file. At most 200 planned
+jobs are allowed (choose fewer routes/dates for broader selections).
+An upstream scan already running also prevents another start.
+
+### Why fresh file timestamps alone are not enough
+
+The upstream writer keeps rows belonging to other routes and dates in
+`results.csv` even if the file was recently rewritten. It includes a
+per-row `timestamp`. EuroBonus HA v0.5.3 now rejects rows with timestamps
+older than **48 hours**, malformed timestamps or timestamps clearly in the
+future. The entire file is also rejected if it is older than 48 hours. An
+older file cannot become fresh just because it is copied again: the
+atomic sync helper retains the original modification time.
+
+Legacy CSV rows without a verifiable timestamp are labeled
+`observation_freshness: unverified` and cannot generate **new-flight
+or price-drop push notifications**; they remain visible for manual review
+when the export file itself is recent. Results confirmed by fresh sources
+can still notify normally.
+
+The original app's HTTP API **does not authenticate requests**.
+Only explicit RFC1918 LAN, loopback or IPv6 unique-local IPs with a port
+are accepted. Access to the original scanner must be protected by a
+firewall or private network; do not publish the upstream scanner to the
+Internet. The integrated button uses the upstream's normal rate-limit
+handling with concurrency one.
+

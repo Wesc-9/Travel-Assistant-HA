@@ -73,6 +73,9 @@ class ExternalScannerTests(unittest.TestCase):
             "http://192.168.1.100:4000/?url=x",
             "ftp://192.168.1.100:4000",
             "http://192.168.1.100",
+            "http://100.64.0.1:4000",
+            "http://192.0.0.10:4000",
+            "http://198.18.0.1:4000",
         ]
         for url in blocked:
             with self.subTest(url=url):

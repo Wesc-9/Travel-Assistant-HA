@@ -1,12 +1,13 @@
-# EuroBonus HA v0.5.2 – styr original awardflights direkte fra Home Assistant
+# EuroBonus HA v0.5.3 – stabilisering av eksterne søk og varslingskvalitet
 
-- Undersøkt `ericmj/awardflights` og bekreftet at originalprogrammet allerede har API for `POST /api/scan` og `GET /api/scan/status`.
-- Egen side **Konfigurer → Ekstern awardflights-skanner** for lokal IP-adresse og port til en separat installert awardflights-instans.
-- Nye entiteter **Start awardflights-søk**, **Sjekk awardflights-status** og **Ekstern awardflights – status**.
-- Søk startes eksplisitt av brukeren. Automatisk oppdatering av EuroBonus HA utløser **ikke** nye skann mot SAS.
-- Konservativ grense: maks sju reisedager, maks 28 rutekombinasjoner × dager, én samtidig forespørsel, 14 dagers hoppe-/bufferinnstilling i originalskanneren.
-- Sikkerhetskrav: kun lokal/privat IP med port, aldri vilkårlige nettsteder; HTTP-videresending avvises. Originalt `awardflights`-API mangler selv autentisering, så skanneren må skjermes fra internett.
-- Ingen kopiering av originalkode, ingen SAS-cookies eller passord inne i Home Assistant; full kreditering til `ericmj/awardflights`.
-- Eksisterende kombinert søk, komfortfiltre, varsler og atomisk synkronisering av originalprogrammenes CSV-eksport videreføres.
+- **Riktige tur-retur-ruter:** Originalprogrammet `awardflights` danner automatisk alle kombinasjoner av avreise- og destinasjonslister. Vi sender derfor nå kun **ett faktisk flyplasspar per jobb**, for eksempel TRD → ALC og ALC → TRD, aldri TRD → TRD, ALC → ALC eller utilsiktede krysskombinasjoner.
+- **Hele søkeperioden beholdes:** Valgte 7, 14, 30 eller 60 reisedager deles inn i maksimalt 7-dagersjobber. Ingen datoer skjules eller avkortes uten forklaring. Hver deljobb startes **manuelt** ved trykk på «Start awardflights-søk», og nye SAS-forespørsler starter ikke automatisk.
+- **Lagrer søkekø:** Antall planlagte og gjennomførte jobber, siste rute og fremdrift lagres slik at en Home Assistant-omstart ikke mister søkekøen.
+- **Beskyttelse mot overskriving:** Hvis forrige søk fant reiser, krever knappen at oppdatert `results.csv` er synkronisert til Home Assistant før neste søk kan starte. Maks 200 planlagte deljobber, én samtidig skanning, og venting hvis originalskanneren fortsatt kjører.
+- **Gamle eksportdata ignoreres:** `awardflights`-filer som er eldre enn **48 timer**, og enkeltreiser med eldre kildetidsstempel, behandles ikke som fersk tilgjengelighet. Filer med fremtidige tidsstempler avvises. Eldre reiser som beholdes i en ellers ny CSV-fil filtreres bort.
+- **Ingen falske mobilvarsler:** Eksporter uten et verifiserbart tidsstempel kan vises med merking «uverified», men de får ikke lov å utløse nye treff eller prisfallsvarsler. Kopieringsverktøyet beholder originalfilens endringstid slik at kopiering ikke gjør gamle data «nye».
+- **Bedre sikkerhet:** Bare eksplisitt tillatte lokale IP-områder (RFC1918, loopback, IPv6 ULA) kan brukes som skanneradresse. Ingen videresending til andre domener; SAS-sesjonsdata håndteres fortsatt utelukkende av originalprogrammet.
+- **Bedre visning:** Statussensoren viser fremdrift i den manuelle jobbkøen og beste reiseforslag viser kildetidsstempel og datakvalitet.
+- **Tester:** Utvidede regresjonstester for tur-retur, søkeperioder, gamle CSV-er, filsynkronisering, datakvalitet og skanner-API. I tillegg kjøres en faktisk oppsett-/knappetest mot Home Assistant 2026.10.3 før publisering.
 
-**Viktig:** Skanneren må installeres og konfigureres separat med autorisert SAS-sesjon, og resultatfilen må være tilgjengelig i Home Assistant. Programmet har ingen lisensfil funnet 26.10.2026, og ingen kode er kopiert. Testing er mot simulert lokal API, ikke brukerens SAS-konto eller Home Assistant-installasjon.
+**Viktig:** Skanneren `ericmj/awardflights` må fortsatt installeres separat med autorisert SAS-sesjon og beskyttes på betrodd lokalnett. Resultatfilen må kopieres/mountes/synkroniseres etter hver skannejobb som ga treff, før neste jobb kjøres. Ingen faktisk SAS-bestilling er bekreftet; alle funn krever bekreftelse hos SAS.
