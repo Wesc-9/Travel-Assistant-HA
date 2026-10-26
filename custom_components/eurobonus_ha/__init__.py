@@ -10,24 +10,13 @@ _LOGGER = logging.getLogger(__name__)
 
 from .const import DOMAIN, PLATFORMS
 from .coordinator import EurobonusCoordinator
-from .scanner_control import SCANNER_SETTINGS, write_settings
+from .finder_settings import async_sync_finder_settings
 from .ha_app_schedule import install_schedule
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Initialize one independent award search."""
     coordinator = EurobonusCoordinator(hass, entry)
-    # Only non-secret scanner settings are shared. Supervisor continues to
-    # own the app password, install state, and container authorization.
-    if coordinator.preferences.get("finder_app"):
-        try:
-            await hass.async_add_executor_job(
-                write_settings, SCANNER_SETTINGS, coordinator.preferences
-            )
-        except (ValueError, OSError) as err:
-            _LOGGER.warning(
-                "Could not sync HACS scanner settings to the shared directory: %s", err
-            )
     await coordinator.async_initialize()
     # Initialize data and report provider errors without blocking the mobile
     # test button. Search sensors will correctly be unavailable until a
@@ -39,6 +28,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "will retry scheduled searches. Mobile test button remains usable."
         )
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    # Synchronize HACS settings for ALL configured searches into /share.
+    await async_sync_finder_settings(hass)
     if not hass.services.has_service(DOMAIN, "search_now"):
         async def handle_search_now(call: ServiceCall) -> None:
             await _async_search_now(hass, call)
@@ -71,6 +62,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         hass.data[DOMAIN].pop(entry.entry_id, None)
+        if hass.data[DOMAIN]:
+            await async_sync_finder_settings(hass)
         if not hass.data[DOMAIN]:
             hass.services.async_remove(DOMAIN, "search_now")
     return unloaded
