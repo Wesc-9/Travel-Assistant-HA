@@ -14,9 +14,10 @@ from homeassistant.helpers.selector import (
 from .airport_choices import airport_choices
 from .airports import fare_reference
 from .mobile_notifications import available_mobiles, NO_MOBILE
+from .external_scanner import validate_scanner_url
 from .standards import SAS_CATEGORIES, SAS_CATEGORY_LABELS, PARTNER_ZONES
 from .const import (
-    CABINS, CONF_AUTO_ZONE, CONF_CABIN, CONF_DATA_SOURCE, CONF_DEAL_THRESHOLD,
+    CABINS, CONF_AUTO_ZONE, CONF_CABIN, CONF_DATA_SOURCE, CONF_SCANNER_URL, CONF_DEAL_THRESHOLD,
     CONF_DESTINATIONS, CONF_END_DATE, CONF_EXTRA_CASH_NOK,
     CONF_FARE_PROGRAM, CONF_INTERVAL, CONF_LOOKAHEAD, CONF_MAX_CASH_NOK,
     CONF_MAX_POINTS, CONF_MIN_POINTS, CONF_MIN_SAVING_PERCENT, CONF_NOTIFY,
@@ -105,6 +106,10 @@ def validate(values: dict) -> dict:
         raise ValueError("standard")
     if result[CONF_DATA_SOURCE] not in ("seats_mcp", "awardflights_csv", "both"):
         raise ValueError("source")
+    try:
+        result[CONF_SCANNER_URL] = validate_scanner_url(result[CONF_SCANNER_URL])
+    except ValueError as err:
+        raise ValueError("scanner_address") from err
     if result[CONF_VOUCHER] and int(result[CONF_PASSENGERS]) != 2:
         raise ValueError("voucher")
     target = result[CONF_MOBILE_TARGET]
@@ -325,6 +330,14 @@ def source_schema(d: dict) -> vol.Schema:
     })
 
 
+def scanner_schema(d: dict) -> vol.Schema:
+    """Optional independent original awardflights application on the LAN."""
+    return vol.Schema({
+        vol.Optional(CONF_SCANNER_URL, default=d[CONF_SCANNER_URL]):
+            str,
+    })
+
+
 def chart_schema(d: dict) -> vol.Schema:
     return vol.Schema({
         vol.Required(CONF_FARE_PROGRAM, default=d[CONF_FARE_PROGRAM]): dropdown([
@@ -442,7 +455,7 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         return self.async_show_menu(
             step_id="init",
-            menu_options=["route", "dates", "points", "comfort", "costs", "alerts", "source", "chart"],
+            menu_options=["route", "dates", "points", "comfort", "costs", "alerts", "source", "scanner", "chart"],
         )
 
     def _prefs(self):
@@ -496,6 +509,9 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_source(self, user_input=None):
         return await self._edit("source", user_input, source_schema)
+
+    async def async_step_scanner(self, user_input=None):
+        return await self._edit("scanner", user_input, scanner_schema)
 
     async def async_step_chart(self, user_input=None):
         return await self._edit("chart", user_input, chart_schema)

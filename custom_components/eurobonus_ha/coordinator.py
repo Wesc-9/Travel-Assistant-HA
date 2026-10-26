@@ -31,6 +31,7 @@ from .const import (
     CONF_NOTIFY,CONF_NOTIFY_ONLY_DEALS,CONF_NOTIFY_PRICE_DROPS,CONF_MOBILE_TARGET,
     CONF_MIN_SAVING_PERCENT,CONF_MAX_CASH_NOK,CONF_VOUCHER,
     CONF_TAXES_NOK,CONF_EXTRA_CASH_NOK,CONF_DATA_SOURCE,CONF_FARE_PROGRAM,
+    CONF_SCANNER_URL,
     DOMAIN,DEFAULTS,EVENT_NEW_AWARDS,EVENT_DEALS,EVENT_BELOW_STANDARD,
     EVENT_PRICE_DROP,
 )
@@ -39,6 +40,7 @@ from .awardflights_csv import read_export, parse_export, CSVImportError
 from pathlib import Path
 from .history import update_history
 from .provider_diagnostics import diagnostic_for, safe_error
+from .external_scanner import scan_payload, scanner_call, ScannerBridgeError
 from .itineraries import pair_round_trips
 from .itinerary_details import (
     enrich_itinerary_details, passes_comfort_filters, merge_provider_matches,
@@ -57,6 +59,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         self.preferences={**DEFAULTS,**entry.data,**entry.options}
         self.store=Store(hass,1,f"{DOMAIN}.{entry.entry_id}")
         self._history:dict|None=None
+        self._external_scanner_status:dict = {"connected": False, "scanning": False}
         self.standards=all_published_standards(self.preferences)
         super().__init__(
             hass,_LOGGER,name=f"EuroBonus {entry.title}",
@@ -333,6 +336,64 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             "\n".join(lines)+"\nKontroller pris og tilgjengelighet hos SAS.",
             title=f"EuroBonus: {title}",
             notification_id=f"{DOMAIN}_{event}_{self.entry.entry_id}")
+
+    async def async_external_scanner_status(self) -> dict:
+        """Read upstream progress; this never triggers a SAS request."""
+        address = self.preferences.get(CONF_SCANNER_URL, "")
+        try:
+            info = await scanner_call(
+                async_get_clientsession(self.hass), address, method="GET"
+            )
+        except ScannerBridgeError as err:
+            self._external_scanner_status = {
+                "connected": False, "scanning": False,
+                "message": str(err),
+            }
+            self.async_update_listeners()
+            raise HomeAssistantError(str(err)) from err
+        self._external_scanner_status = {
+            "connected": True,
+            "scanning": bool(info.get("scanning", False)),
+            "completed": info.get("completed"),
+            "total": info.get("total"),
+            "results_count": info.get("results_count"),
+            "errors_count": info.get("errors_count"),
+            "skipped_count": info.get("skipped_count"),
+            "message": "Kjører" if info.get("scanning") else "Klar",
+        }
+        self.async_update_listeners()
+        return info
+
+    async def async_start_external_scanner(self) -> None:
+        """Explicit manual-only start of independently installed upstream app."""
+        try:
+            payload = scan_payload(self.preferences, dt_util.now().date())
+            result = await scanner_call(
+                async_get_clientsession(self.hass),
+                self.preferences.get(CONF_SCANNER_URL, ""),
+                method="POST", payload=payload,
+            )
+        except (ScannerBridgeError, ValueError) as err:
+            raise HomeAssistantError(str(err)) from err
+        self._external_scanner_status = {
+            "connected": True, "scanning": True,
+            "message": "Søk startet – originalprogrammet kjører separat",
+            "configuration": result.get("config", {}),
+        }
+        self.async_update_listeners()
+        persistent_notification.async_create(
+            self.hass,
+            "Det uavhengige awardflights-programmet har mottatt et søk "
+            f"for {', '.join(payload['origins'])} til "
+            f"{', '.join(payload['destinations'])}, "
+            f"{payload['start_date']} – {payload['end_date']}. "
+            "Maks én samtidig forespørsel og 14 dagers hoppeperiode er valgt. "
+            "Dette kan føre til forespørsler mot SAS under din sesjon. "
+            "Når originalprogrammet har skrevet results.csv, må filen "
+            "synkroniseres til Home Assistant før treffene kan vises.",
+            title="EuroBonus – ekstern awardflights-skanning startet",
+            notification_id=f"{DOMAIN}_scanner_{self.entry.entry_id}",
+        )
 
     async def async_send_test_notification(self) -> None:
         """Button handler; sends a push without searching or changing history."""

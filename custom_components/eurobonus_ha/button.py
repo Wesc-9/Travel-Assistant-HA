@@ -13,6 +13,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
         EurobonusSearchBelowStandard(coordinator),
         EurobonusTestNotification(coordinator),
         EurobonusCheckSearch(coordinator),
+        EurobonusStartExternalScanner(coordinator),
+        EurobonusCheckExternalScanner(coordinator),
     ])
 
 
@@ -62,3 +64,37 @@ class EurobonusCheckSearch(EurobonusEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.coordinator.async_check_search_status()
+
+
+class EurobonusStartExternalScanner(EurobonusEntity, ButtonEntity):
+    """Explicitly start the independent local awardflights server."""
+
+    _attr_translation_key = "start_external_scanner"
+    _attr_icon = "mdi:airplane-plus"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "start_external_scanner")
+
+    @property
+    def available(self) -> bool:
+        return bool(self.coordinator.preferences.get("scanner_url"))
+
+    async def async_press(self) -> None:
+        await self.coordinator.async_start_external_scanner()
+
+
+class EurobonusCheckExternalScanner(EurobonusEntity, ButtonEntity):
+    """Fetch status without triggering scans or consuming SAS API quota."""
+
+    _attr_translation_key = "check_external_scanner"
+    _attr_icon = "mdi:airplane-clock"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "check_external_scanner")
+
+    @property
+    def available(self) -> bool:
+        return bool(self.coordinator.preferences.get("scanner_url"))
+
+    async def async_press(self) -> None:
+        await self.coordinator.async_external_scanner_status()

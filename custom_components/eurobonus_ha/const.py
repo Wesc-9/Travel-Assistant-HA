@@ -24,6 +24,7 @@ CONF_NOTIFY_ONLY_DEALS = "notify_only_deals"
 CONF_NOTIFY = "notify"
 CONF_INTERVAL = "interval_hours"
 CONF_DATA_SOURCE = "data_source"
+CONF_SCANNER_URL = "scanner_url"
 CONF_AUTO_ZONE = "auto_zone"
 CONF_TRIP_TYPE = "trip_type"
 CONF_MAX_STOPS = "max_stops"
@@ -63,6 +64,7 @@ DEFAULTS = {
     CONF_MOBILE_TARGET: "none",
     CONF_INTERVAL: 6,
     CONF_DATA_SOURCE: "seats_mcp",
+    CONF_SCANNER_URL: "",
     CONF_AUTO_ZONE: True,
     CONF_TRIP_TYPE: "one_way",
     CONF_MAX_STOPS: 1,

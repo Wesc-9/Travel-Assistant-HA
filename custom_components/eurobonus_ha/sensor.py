@@ -19,6 +19,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         EurobonusOfficialStandard(coordinator),
         EurobonusProviderStatus(coordinator),
         EurobonusBestItinerary(coordinator),
+        EurobonusExternalScannerStatus(coordinator),
         EurobonusBelowStandardCount(coordinator),
         EurobonusCashEstimate(coordinator),
         EurobonusKnownBookingFees(coordinator),
@@ -408,3 +409,38 @@ class EurobonusProviderStatus(EurobonusEntity, SensorEntity):
             "matches_are_unverified": True,
             "important": "Søkefeil er ikke det samme som null ledige bonusseter.",
         }
+
+
+class EurobonusExternalScannerStatus(EurobonusEntity, SensorEntity):
+    """Last observed external scanner status (no credential exposure)."""
+
+    _attr_translation_key = "external_scanner_status"
+    _attr_icon = "mdi:server-network"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "external_scanner_status")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self):
+        if not self.coordinator.preferences.get("scanner_url"):
+            return "ikke_konfigurert"
+        state = self.coordinator._external_scanner_status
+        if not state.get("connected"):
+            return "ikke_kontrollert"
+        return "søker" if state.get("scanning") else "klar"
+
+    @property
+    def extra_state_attributes(self):
+        state = self.coordinator._external_scanner_status
+        return {
+            k: state.get(k) for k in (
+                "connected", "scanning", "completed", "total",
+                "results_count", "errors_count", "skipped_count", "message",
+            )
+        } | {"api_unprotected_upstream": True,
+             "scanner_must_run_independently": True,
+             "no_sas_credentials_stored_in_home_assistant": True}
