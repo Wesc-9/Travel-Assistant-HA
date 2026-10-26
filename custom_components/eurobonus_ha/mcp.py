@@ -202,6 +202,10 @@ def _build_arguments(
         spec = raw_spec if isinstance(raw_spec, dict) else {}
         normalized = re.sub(r"[^a-z]", "", key.lower())
         field_type = spec.get("type", "string")
+        # JSON Schema nullable types are often ["array", "null"].
+        is_array = field_type == "array" or (
+            isinstance(field_type, list) and "array" in field_type
+        )
         plural = normalized in (
             "origins", "originairports", "departureairports", "fromairports",
             "destinations", "destinationairports", "arrivalairports", "toairports",
@@ -222,13 +226,13 @@ def _build_arguments(
             # comma-separated string despite its singular spelling.
             description = str(spec.get("description", "")).lower()
             supports_list = (
-                plural or field_type == "array" or
+                plural or is_array or
                 any(x in description for x in (
                     "comma", "multiple airports", "airport codes", "list of",
                 ))
             )
             if supports_list:
-                args[key] = choices if field_type == "array" else ",".join(choices)
+                args[key] = choices if is_array else ",".join(choices)
             else:
                 args[key] = choices[0]
                 route_keys.append((key, choices, False))
@@ -270,14 +274,20 @@ def _build_arguments(
                     continue
             else:
                 chosen = cabin
-            args[key] = [chosen] if field_type == "array" else chosen
-        elif normalized in ("passengers", "adults", "seatcount", "seats", "numberofpassengers"):
+            args[key] = [chosen] if is_array else chosen
+        elif normalized in (
+            "passengers", "adults", "seatcount", "seats",
+            "numberofpassengers", "minseats", "minimumseats",
+        ):
             args[key] = passengers
         elif normalized in ("program", "programs", "source", "sources", "loyaltyprogram", "mileageprogram"):
             # Official Seats.aero source ID is 'eurobonus', not 'sas'.
             # See https://developers.seats.aero/reference/concepts-copy
             # Do not silently search unrelated mileage programs.
-            enum = spec.get("enum", [])
+            enum = spec.get("enum") or (
+                spec.get("items", {}).get("enum", [])
+                if isinstance(spec.get("items"), dict) else []
+            )
             if enum:
                 value = next(
                     (x for x in enum if str(x).lower() == "eurobonus"), None
@@ -286,9 +296,11 @@ def _build_arguments(
                     raise MCPError("Seats.aero search tool does not list EuroBonus as an available source.")
             else:
                 value = "eurobonus"
-            args[key] = [value] if field_type == "array" else value
+            args[key] = [value] if is_array else value
         elif normalized in ("limit", "maxresults", "pagesize", "take"):
-            args[key] = 100
+            # Official public get_flights accepts at most 50, not 100.
+            maximum = spec.get("maximum")
+            args[key] = min(50, int(maximum)) if isinstance(maximum, (int, float)) else 50
         elif normalized in ("onlydirect", "onlydirectflights"):
             # Do not constrain connecting routes for the selected airports.
             args[key] = False
