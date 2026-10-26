@@ -312,6 +312,8 @@ def normalize_results(
     origins: set[str], destinations: set[str], start: date, end: date,
     min_points: int = 0, deal_threshold_points: int = 8000,
     reference_points: int = 15000, only_deals: bool = False,
+    standards: dict[str, dict] | None = None,
+    only_below_standard: bool = False,
 ) -> list[dict]:
     """Normalize only structured, evidenced availability, never synthesize flights."""
     candidates = _extract(payload)
@@ -356,6 +358,14 @@ def normalize_results(
                 continue
             if passengers > 1 and seats is None:
                 continue  # Never claim multiple award seats when count is unknown.
+            standard = (standards or {}).get(cabin_name, {})
+            standard_points = standard.get("points")
+            below_standard = (
+                standard_points is not None and points is not None
+                and points < standard_points
+            )
+            if only_below_standard and not below_standard:
+                continue
             if max_points and (points is None or points > max_points):
                 continue
             if min_points and (points is None or points < min_points):
@@ -371,6 +381,16 @@ def normalize_results(
                 "flight_number": flight_no or None,
                 "departure_time": dep_time or None,
                 "source": "Seats.aero (cached)", "program": "EuroBonus",
+                "standard_points": standard_points,
+                "standard_label": standard.get("label"),
+                "standard_basis": standard.get("basis"),
+                "standard_return_points": standard.get("return_points"),
+                "standard_source_url": standard.get("source_url"),
+                "is_below_standard": below_standard,
+                "points_below_standard": standard_points - points if below_standard else None,
+                "percent_below_standard": round(
+                    (standard_points - points) * 100 / standard_points, 1
+                ) if below_standard else None,
                 "is_deal": points is not None and points <= deal_threshold_points,
                 "points_saved": max(0, effective_reference - points)
                                 if points is not None and effective_reference else None,
