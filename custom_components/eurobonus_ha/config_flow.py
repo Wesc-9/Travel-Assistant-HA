@@ -7,7 +7,7 @@ import re
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.selector import (
-    NumberSelector, NumberSelectorConfig, NumberSelectorMode,
+    DateSelector, NumberSelector, NumberSelectorConfig, NumberSelectorMode,
     SelectSelector, SelectSelectorConfig, SelectSelectorMode, SelectOptionDict,
 )
 
@@ -147,6 +147,18 @@ def schema(defaults: dict) -> vol.Schema:
     return route_schema(defaults)
 
 
+def dates_schema(d: dict) -> vol.Schema:
+    """Optional fixed dates. Leave both blank for a rolling search window."""
+    # No default is supplied for empty DateSelector values; the absence of a
+    # date field on submission means "rolling period".
+    form = {}
+    for key in (CONF_START_DATE, CONF_END_DATE):
+        existing = d.get(key)
+        marker = vol.Optional(key, default=existing) if existing else vol.Optional(key)
+        form[marker] = DateSelector()
+    return vol.Schema(form)
+
+
 def points_schema(d: dict) -> vol.Schema:
     """Optional point ceilings and actual below-standard filters."""
     return vol.Schema({
@@ -248,7 +260,7 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         return self.async_show_menu(
             step_id="init",
-            menu_options=["route", "points", "costs", "alerts", "source", "chart"],
+            menu_options=["route", "dates", "points", "costs", "alerts", "source", "chart"],
         )
 
     def _prefs(self):
@@ -270,6 +282,15 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_route(self, user_input=None):
         return await self._edit("route", user_input, route_schema)
+
+    async def async_step_dates(self, user_input=None):
+        # Clearing both date pickers should explicitly remove a fixed window.
+        if user_input is not None:
+            user_input = {
+                CONF_START_DATE: user_input.get(CONF_START_DATE, ""),
+                CONF_END_DATE: user_input.get(CONF_END_DATE, ""),
+            }
+        return await self._edit("dates", user_input, dates_schema)
 
     async def async_step_points(self, user_input=None):
         return await self._edit("points", user_input, points_schema)

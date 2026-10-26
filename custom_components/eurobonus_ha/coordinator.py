@@ -192,9 +192,10 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                 client=SeatsMCPClient(async_get_clientsession(self.hass))
                 outbound=await self._fetch(client,origins,destinations,start,end)
             if p[CONF_TRIP_TYPE]=="round_trip":
-                return_start=start+timedelta(days=int(p[CONF_MIN_NIGHTS]))
-                return_end=min(end+timedelta(days=int(p[CONF_MAX_NIGHTS])),
-                               today+timedelta(days=59))
+                # Pair available outward and return flights anywhere in the
+                # chosen date window. No fixed 3–7-night UI requirement.
+                return_start=start+timedelta(days=1)
+                return_end=end
                 if p[CONF_DATA_SOURCE]=="awardflights_csv":
                     inbound=parse_export(raw_rows,origins=set(destinations),
                                 destinations=set(origins),
@@ -204,8 +205,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                 else:
                     inbound=await self._fetch(client,destinations,origins,
                                               return_start,return_end)
-                all_flights=pair_round_trips(outbound,inbound,
-                           int(p[CONF_MIN_NIGHTS]),int(p[CONF_MAX_NIGHTS]))
+                all_flights=pair_round_trips(outbound,inbound,1,59)
             else:
                 all_flights=[{**f,"trip_type":"one_way","return_date":None} for f in outbound]
             all_flights=[self._enrich(f) for f in all_flights]
