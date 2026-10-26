@@ -440,6 +440,9 @@ class EurobonusExternalScannerStatus(EurobonusEntity, SensorEntity):
             k: state.get(k) for k in (
                 "connected", "scanning", "completed", "total",
                 "results_count", "errors_count", "skipped_count", "message",
+                "completed_jobs", "submitted_jobs", "total_jobs",
+                "remaining_jobs", "last_submitted", "last_route",
+                "awaiting_export", "manual_next_step_required",
             )
         } | {"api_unprotected_upstream": True,
              "scanner_must_run_independently": True,

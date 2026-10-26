@@ -429,7 +429,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         try:
             if (not state or state.get("key")!=key or
                     (state.get("jobs") and
-                     state["jobs"][0]["end_date"]<today.isoformat())):
+                     state["jobs"][-1]["end_date"]<today.isoformat())):
                 state={
                     "key":key, "jobs":scan_jobs(self.preferences,today),
                     "next":0, "awaiting":False,

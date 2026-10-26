@@ -166,6 +166,12 @@ def merge_provider_matches(records: list[dict]) -> list[dict]:
             existing = results[by_key[price_key]]
             if source not in existing["sources"]:
                 existing["sources"].append(source)
+            # A fresh confirmed source makes this combined observation safe
+            # even when the first matching row lacked a CSV timestamp.
+            existing["notification_eligible"] = (
+                existing.get("notification_eligible", True)
+                or flight.get("notification_eligible", True)
+            )
             # Prefer the source providing the most complete itinerary fields.
             if not existing.get("segments") and flight.get("segments"):
                 existing["segments"] = flight["segments"]

@@ -10,7 +10,7 @@ UNAUTHENTICATED upstream. Do not expose the server to the public Internet.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from ipaddress import ip_address
+from ipaddress import ip_address, ip_network
 from urllib.parse import urlsplit
 
 import aiohttp
@@ -37,10 +37,18 @@ def validate_scanner_url(value: str) -> str:
         port = parts.port
     except (ValueError, TypeError) as exc:
         raise ValueError("Scanner URL must use a private IP address.") from exc
+    # ip.is_private includes reserved and non-LAN networks. Only explicit
+    # RFC1918, loopback and IPv6 unique-local addresses may be contacted.
+    allowed_networks = (
+        "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
+        "127.0.0.0/8", "fc00::/7", "::1/128",
+    )
+    permitted = bool(ip and any(
+        ip in ip_network(network) for network in allowed_networks
+    ))
     if (
         parts.scheme not in ("http", "https")
-        or not ip
-        or not (ip.is_private or ip.is_loopback)
+        or not permitted
         or ip.is_link_local or ip.is_multicast or ip.is_unspecified
         or parts.username is not None or parts.password is not None
         or parts.path not in ("", "/") or parts.query or parts.fragment
