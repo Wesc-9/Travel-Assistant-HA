@@ -64,7 +64,8 @@
       "mobile_required": "Select a phone or turn off Enable mobile alerts.",
       "stops": "Select nonstop, one stop or two stops.",
       "layover_time": "Choose unlimited, 2, 3, 5 or 8 hours.",
-      "departure_window": "Choose a valid departure period."
+      "departure_window": "Choose a valid departure period.",
+      "scanner_address": "Use a private IP URL with a port, no username, password or additional path."
     },
     "abort": {
       "already_configured": "This search is already configured."
@@ -82,7 +83,8 @@
           "alerts": "Alerts",
           "source": "Data source",
           "chart": "Fare reference",
-          "comfort": "Travel time and comfort"
+          "comfort": "Travel time and comfort",
+          "scanner": "Independent awardflights scanner"
         }
       },
       "route": {
@@ -183,6 +185,16 @@
           "max_layover_minutes": "0 means no limit. Choose 2, 3, 5 or 8 hours to require a source-reported layover length.",
           "departure_window": "Uses the local departure clock reported by the source for both directions. Unknown departure times cannot satisfy a time filter."
         }
+      },
+      "scanner": {
+        "title": "Connect original awardflights scanner",
+        "description": "Optional: enter the original upstream scanner's private LAN IP and port, e.g. http://192.168.1.100:4000. No SAS credentials are stored here. Upstream HTTP endpoints have no API authentication: never expose this server publicly. Scans start only when you press the button.",
+        "data": {
+          "scanner_url": "Scanner private network URL (IP:port)"
+        },
+        "data_description": {
+          "scanner_url": "Leave empty if you haven't installed the original. Enter a private-IP URL reachable from Home Assistant. DNS hostnames and public network targets are not allowed."
+        }
       }
     },
     "error": {
@@ -201,7 +213,8 @@
       "mobile": "This phone has no registered Home Assistant notification service.",
       "stops": "Select nonstop, one stop or two stops.",
       "layover_time": "Choose unlimited, 2, 3, 5 or 8 hours.",
-      "departure_window": "Choose a valid departure period."
+      "departure_window": "Choose a valid departure period.",
+      "scanner_address": "Use a private IP URL with a port, no username, password or additional path."
     }
   },
   "entity": {
@@ -247,6 +260,9 @@
       },
       "best_itinerary": {
         "name": "Best award itinerary"
+      },
+      "external_scanner_status": {
+        "name": "Independent awardflights scanner status"
       }
     },
     "binary_sensor": {
@@ -263,6 +279,12 @@
       },
       "check_search": {
         "name": "Check award search now"
+      },
+      "start_external_scanner": {
+        "name": "Start independent awardflights scan"
+      },
+      "check_external_scanner": {
+        "name": "Check independent scanner status"
       }
     }
   }

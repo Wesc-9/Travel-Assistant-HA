@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.5.1 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.5.2 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -214,6 +214,58 @@ setting up that project's authorized scanner. Two conflicting quotes for the sam
 
 **Bonussøk** and **AwardFares** are potential future *approved* sources, not
 selectable yet. We will add them only when an authorized API is available.
+
+## Remote control of the independent awardflights app (v0.5.2)
+
+We inspected [ericmj/awardflights](https://github.com/ericmj/awardflights)
+and confirmed that the upstream Phoenix app already implements:
+
+- `POST /api/scan`: start an authorized scan with airport/date parameters
+- `GET /api/scan/status`: retrieve job progress and result/error counts
+- Its own `results.csv` export file, supported by our existing CSV adapter.
+
+**No source code is copied or vendored** from upstream. We have not found a
+LICENSE in that repository; a publicly readable GitHub repo does not by
+itself authorize redistribution of its code. All credits remain with
+upstream creator Eric M. (GitHub @ericmj).
+
+### Optional setup
+
+1. Install and run the **original** awardflights app on a private machine
+   using its own README. Authenticate with SAS *inside the upstream app only*,
+   on a trusted machine. Its credential store persists raw cookies/tokens in
+   a local 0600 CSV file; secure that host and directory.
+2. Make its HTTP server accessible to Home Assistant over **private LAN only**
+   (example `http://192.168.1.100:4000`). **WARNING:** upstream's scan API
+   has no API authentication or origin access protection. Do **not** expose
+   port 4000 to the Internet or an untrusted network; use firewall rules,
+   VPN or isolated trusted network access.
+3. In Home Assistant select **EuroBonus HA → Configure → Ekstern
+   awardflights-skanner**, and enter the server's private IP and port.
+   For SSRF safety only private/loopback IP literals with ports are accepted,
+   and redirects are never followed.
+4. The EuroBonus device now has **Start awardflights-søk** and
+   **Sjekk awardflights-status** buttons and an external scanner status sensor.
+   **Starting a search is always a manual button action**; simply updating a
+   sensor never triggers extra SAS requests. Scanner settings are conservative:
+   at most 7 travel days, max 28 actual route-days, concurrency one and a
+   14-day upstream skip interval. Large searches belong in upstream's UI.
+5. The original app writes `results.csv` **on the scanner machine**, not
+   magically in HA. Mount/share the directory or run
+   [our atomic copy helper](scripts/sync_awardflights.py) once the scanner
+   has updated the file. The integration reads the copied file at
+   `<HA config>/eurobonus/results.csv` automatically on next refresh.
+   Choose **Datakilde → Begge** to combine it with Seats.aero.
+
+**Status and start controls are not the same as a direct SAS API
+implementation in Home Assistant.** We use the original app's documented
+interface (with separate, self-managed login, environment, and file output).
+If SAS changes its login/session methods, the upstream scanner may stop
+working; no guarantee of uninterrupted availability or bookings is given.
+The original `awardflights` uses undocumented SAS services and its Direct
+mode describes Cloudflare fingerprint evasion. This integration neither
+copies nor implements those internal methods. Ensure you have authorization
+and comply with SAS access conditions.
 
 ## Search options
 

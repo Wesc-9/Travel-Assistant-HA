@@ -64,7 +64,8 @@
       "mobile_required": "Velg en mobil, eller slå av «Aktiver mobilvarsler».",
       "stops": "Velg direkte, én eller to mellomlandinger.",
       "layover_time": "Velg ingen grense, 2, 3, 5 eller 8 timer.",
-      "departure_window": "Velg en gyldig avgangsperiode."
+      "departure_window": "Velg en gyldig avgangsperiode.",
+      "scanner_address": "Bruk en privat IP-adresse med port, uten brukernavn, passord eller ekstra sti. Eksempel: http://192.168.1.100:4000."
     },
     "abort": {
       "already_configured": "Dette søket er allerede konfigurert."
@@ -82,7 +83,8 @@
           "alerts": "Varsler",
           "source": "Datakilde",
           "chart": "Standardpriser og regioner",
-          "comfort": "Reisetid og komfort"
+          "comfort": "Reisetid og komfort",
+          "scanner": "Ekstern awardflights-skanner"
         }
       },
       "route": {
@@ -183,6 +185,16 @@
           "max_layover_minutes": "0 betyr ingen grense. Velg 2, 3, 5 eller 8 timer for kun å se reiser hvor kilden oppgir ventetid.",
           "departure_window": "Lokale avgangstider slik datakilden oppgir dem, også på hjemreisen. Ukjent tid kan ikke passere et aktivt tidsfilter."
         }
+      },
+      "scanner": {
+        "title": "Koble til original awardflights-skanner",
+        "description": "Valgfritt: Angi lokal IP-adresse og port for originalprogrammet. Eksempel: http://192.168.1.100:4000. Ingen SAS-passord lagres her. Den originale tjenesten har ikke API-innlogging – hold den utilgjengelig fra internett. Søk starter bare når du trykker knappen på EuroBonus-enheten.",
+        "data": {
+          "scanner_url": "Lokal skanneradresse (IP:port)"
+        },
+        "data_description": {
+          "scanner_url": "La stå tomt hvis du ikke har installert originalprogrammet. Krever f.eks. http://192.168.1.100:4000 og at Home Assistant når adressen. Ingen domenenavn eller offentlige adresser tillates."
+        }
       }
     },
     "error": {
@@ -201,7 +213,8 @@
       "mobile": "Denne mobilen er ikke registrert for varsling i Home Assistant.",
       "stops": "Velg direkte, én eller to mellomlandinger.",
       "layover_time": "Velg ingen grense, 2, 3, 5 eller 8 timer.",
-      "departure_window": "Velg en gyldig avgangsperiode."
+      "departure_window": "Velg en gyldig avgangsperiode.",
+      "scanner_address": "Bruk en privat IP-adresse med port, uten brukernavn, passord eller ekstra sti. Eksempel: http://192.168.1.100:4000."
     }
   },
   "entity": {
@@ -247,6 +260,9 @@
       },
       "best_itinerary": {
         "name": "Beste reiseforslag"
+      },
+      "external_scanner_status": {
+        "name": "Ekstern awardflights – status"
       }
     },
     "binary_sensor": {
@@ -263,6 +279,12 @@
       },
       "check_search": {
         "name": "Sjekk søk nå"
+      },
+      "start_external_scanner": {
+        "name": "Start awardflights-søk"
+      },
+      "check_external_scanner": {
+        "name": "Sjekk awardflights-status"
       }
     }
   }

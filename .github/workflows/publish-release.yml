@@ -108,7 +108,17 @@ jobs:
               assert "comfort" in menu["menu_options"]
               from custom_components.eurobonus_ha.sensor import EurobonusBestItinerary
               assert EurobonusBestItinerary.__name__ == "EurobonusBestItinerary"
-              print("Multi-source, comfort filters and Home Assistant setup pass")
+              from custom_components.eurobonus_ha.config_flow import scanner_schema
+              from custom_components.eurobonus_ha.const import CONF_SCANNER_URL
+              from custom_components.eurobonus_ha.external_scanner import validate_scanner_url
+              assert len(scanner_schema(DEFAULTS).schema) == 1
+              valid = validate({"origins":["TRD"],"destinations":["ALC"],
+                                CONF_SCANNER_URL:"http://192.168.1.100:4000/"})
+              assert valid[CONF_SCANNER_URL] == "http://192.168.1.100:4000"
+              assert "scanner" in menu["menu_options"]
+              from custom_components.eurobonus_ha.sensor import EurobonusExternalScannerStatus
+              assert EurobonusExternalScannerStatus.__name__ == "EurobonusExternalScannerStatus"
+              print("Multi-source, comfort filters, external scanner and HA setup pass")
           asyncio.run(main())
           PY
 

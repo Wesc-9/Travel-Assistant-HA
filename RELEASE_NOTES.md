@@ -1,13 +1,12 @@
-# EuroBonus HA v0.5.1 – flere søkekilder, komfort og trygge varsler
+# EuroBonus HA v0.5.2 – styr original awardflights direkte fra Home Assistant
 
-- Kombiner Seats.aero sitt offentlige MCP-søk med eksisterende `awardflights` CSV-import via **Konfigurer → Datakilde → Begge**.
-- Et teknisk problem med én kilde blokkerer ikke resultatene fra den andre. Status og feilmeldinger vises i sensorattributtene.
-- Ny **Beste reiseforslag**-sensor med dokumenterte flysegmenter, mellomlandingsflyplass, ventetid, avgang/ankomst, samlet reisetid, poeng, seter, originalt skatteformat og kildeinformasjon.
-- Valgfrie komfortfiltre under **Konfigurer → Reisetid og komfort**: maks 2/3/5/8 timers mellomlanding og natt/morgen/ettermiddag/kveld for avgang. Hver retning kontrolleres separat.
-- Selvstendig filsynkroniseringsskript som trygt kopierer `awardflights/results.csv` atomisk til Home Assistant når originalprogrammet har produsert en eksport.
-- **Viktig retting fra v0.5.0:** Ulike poengpriser fra forskjellige kilder på samme identifiserte flygning gir ikke falske varsel om nye reiser eller prisfall. De uenige prisene beholdes synlige.
-- Eksisterende mobilvalg og **Send testvarsel** er bevart. Alle kilder er uoffisielle/mellomlagrede, og bestilling må verifiseres hos SAS.
+- Undersøkt `ericmj/awardflights` og bekreftet at originalprogrammet allerede har API for `POST /api/scan` og `GET /api/scan/status`.
+- Egen side **Konfigurer → Ekstern awardflights-skanner** for lokal IP-adresse og port til en separat installert awardflights-instans.
+- Nye entiteter **Start awardflights-søk**, **Sjekk awardflights-status** og **Ekstern awardflights – status**.
+- Søk startes eksplisitt av brukeren. Automatisk oppdatering av EuroBonus HA utløser **ikke** nye skann mot SAS.
+- Konservativ grense: maks sju reisedager, maks 28 rutekombinasjoner × dager, én samtidig forespørsel, 14 dagers hoppe-/bufferinnstilling i originalskanneren.
+- Sikkerhetskrav: kun lokal/privat IP med port, aldri vilkårlige nettsteder; HTTP-videresending avvises. Originalt `awardflights`-API mangler selv autentisering, så skanneren må skjermes fra internett.
+- Ingen kopiering av originalkode, ingen SAS-cookies eller passord inne i Home Assistant; full kreditering til `ericmj/awardflights`.
+- Eksisterende kombinert søk, komfortfiltre, varsler og atomisk synkronisering av originalprogrammenes CSV-eksport videreføres.
 
-**Dette krever separat oppsett:** Originalprogrammet `ericmj/awardflights` må kjøre på egen maskin med godkjent SAS-sesjon og levere eksportfilen til Home Assistant. EuroBonus HA lagrer ikke sesjonen og kjører ikke SAS-skanneren selv. Bonussøk og AwardFares krever en avtalt og dokumentert integrasjon før de kan tilbys som kilder.
-
-**Oppdatering:** Installer v0.5.1 fra HACS, start Home Assistant på nytt, velg eventuelt **Begge** under Datakilde.
+**Viktig:** Skanneren må installeres og konfigureres separat med autorisert SAS-sesjon, og resultatfilen må være tilgjengelig i Home Assistant. Programmet har ingen lisensfil funnet 26.10.2026, og ingen kode er kopiert. Testing er mot simulert lokal API, ikke brukerens SAS-konto eller Home Assistant-installasjon.

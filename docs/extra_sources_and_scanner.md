@@ -101,3 +101,23 @@ observed prices are shown separately rather than inventing which is correct.
 Provider-specific failures are recorded while the other source can succeed.
 Alerts use persisted price history and do not resend existing identical
 itineraries on each scan. All booking links require confirmation with SAS.
+
+
+## Start the independent scanner from Home Assistant (v0.5.2)
+
+With the upstream application installed, open **Configure → Ekstern
+awardflights-skanner**, enter the private-IP `http://IP:4000` and press
+**Start awardflights-søk** on the EuroBonus device. The button calls the
+existing upstream `POST /api/scan` (manual action only, <=7 days and <=28
+route-days). **Sjekk awardflights-status** reads upstream
+`GET /api/scan/status`; neither button obtains or stores SAS secrets.
+
+Upstream credentials must be configured in the original app and its port must
+be protected behind your LAN/firewall. The original API has *no authentication*.
+For the raw results, the scanner still writes `results.csv` on its own
+machine; mount a secure share or use our validated atomic sync script.
+
+There is no LICENSE file in the upstream GitHub repo as inspected on
+26 October 2026; we do not copy or vendor any upstream code. A direct port
+or modification of the upstream SAS clients would require a license/permission
+review plus an explicit assessment of SAS access terms and data security.
