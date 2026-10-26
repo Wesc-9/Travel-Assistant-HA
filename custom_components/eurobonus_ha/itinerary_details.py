@@ -176,6 +176,19 @@ def merge_provider_matches(records: list[dict]) -> list[dict]:
         if price_key is not None:
             by_key[price_key] = len(results)
         results.append(flight)
+    # Conflicting amounts for the same identified itinerary are displayed,
+    # but must never be passed into price-drop/new-match alert history as
+    # alternating "cheaper" observations of one ticket.
+    identity_to_prices = {}
+    for flight in results:
+        key = _fingerprint_for_merge(flight)
+        if key is not None:
+            identity_to_prices.setdefault(key, set()).add(flight.get("points"))
+    for flight in results:
+        key = _fingerprint_for_merge(flight)
+        flight["price_conflict"] = bool(
+            key is not None and len(identity_to_prices.get(key, ())) > 1
+        )
     return sorted(results,key=lambda r:(
         r.get("points") is None, r.get("points") or 0,
         r.get("date") or "", r.get("origin") or ""

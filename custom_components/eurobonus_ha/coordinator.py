@@ -260,11 +260,15 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         matches=self._filter(all_flights)
         below=[f for f in all_flights if f["is_below_standard"]]
         first_success=self._history is None
-        updated,_,drops=update_history(self._history or {},all_flights,
+        # Opposite prices for the same flight from different sources are
+        # disputed observations, not genuine drops; do not push alerts.
+        undisputed = [f for f in all_flights if not f.get("price_conflict")]
+        updated,_,drops=update_history(self._history or {},undisputed,
                                         self._fingerprint)
         pending_pushes = []
         if not first_success and p[CONF_NOTIFY]:
-            fresh=[f for f in matches if self._fingerprint(f) not in self._history]
+            fresh=[f for f in matches if not f.get("price_conflict")
+                   and self._fingerprint(f) not in self._history]
             if p[CONF_NOTIFY_ONLY_DEALS]:
                 fresh=[f for f in fresh if f["is_deal"] or f["is_below_standard"]]
             if fresh:

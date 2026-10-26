@@ -96,6 +96,8 @@ class DetailsTests(unittest.TestCase):
         self.assertEqual(merged[0]["segments"],[{"origin":"TRD"}])
         changed=merge_provider_matches([a,{**b,"points":17000}])
         self.assertEqual(len(changed),2)
+        self.assertTrue(all(row["price_conflict"] for row in changed))
+        self.assertFalse(merged[0]["price_conflict"])
         # No flight ID: could be completely different flight at same time.
         weak=merge_provider_matches([
             {**a,"flight_number":None},{**b,"flight_number":None},
