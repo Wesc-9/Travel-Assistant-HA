@@ -404,7 +404,7 @@ def _extract(obj: Any, depth: int = 0) -> list[dict]:
         return []
     if (_get(obj, "origin", "originAirport", "departureAirport", "from")
             and _get(obj, "destination", "destinationAirport", "arrivalAirport", "to")
-            and _get(obj, "date", "departureDate", "flightDate")):
+            and _get(obj, "date", "departureDate", "flightDate", "departs_at", "departsAt")):
         return [obj]
     rows = []
     for key in ("structuredContent", "content", "text", "results", "flights", "data", "availability", "trips", "items", "awards", "routes"):
@@ -466,7 +466,7 @@ def normalize_results(
     for row in candidates:
         origin = str(_get(row, "origin", "originAirport", "departureAirport", "from") or "").upper()
         destination = str(_get(row, "destination", "destinationAirport", "arrivalAirport", "to") or "").upper()
-        raw_date = _get(row, "date", "departureDate", "flightDate")
+        raw_date = _get(row, "date", "departureDate", "flightDate", "departs_at", "departsAt")
         try:
             when = date.fromisoformat(str(raw_date)[:10])
         except (ValueError, TypeError):
@@ -477,14 +477,23 @@ def normalize_results(
         if program and "eurobonus" not in str(program).lower() and str(program).lower() != "sas":
             continue
         row_cabin = str(_get(row, "cabin", "cabinClass", "travelClass") or "").lower()
+        # Public get_flights calls Premium Economy "premium".
+        if row_cabin == "premium":
+            row_cabin = "premium_economy"
         selected = CABIN_FIELDS if cabin == "any" else {cabin: CABIN_FIELDS[cabin]}
         for cabin_name, (prefix, label) in selected.items():
             if row_cabin and re.sub(r"[^a-z]", "", row_cabin) != re.sub(r"[^a-z]", "", cabin_name):
                 continue
             available = _as_bool(_get(row, f"{prefix}Available", f"{label}Available"))
-            seats = _number(_get(row, f"{prefix}Seats", f"{label}Seats", "availableSeats", "seats"))
-            points = _number(_get(row, f"{prefix}MileageCost", f"{label}MileageCost",
-                                  f"{prefix}Points", f"{label}Points", "points", "miles", "mileageCost"))
+            seats = _number(_get(
+                row, f"{prefix}Seats", f"{label}Seats", "availableSeats",
+                "seats", "remaining_seats", "remainingSeats"
+            ))
+            points = _number(_get(
+                row, f"{prefix}MileageCost", f"{label}MileageCost",
+                f"{prefix}Points", f"{label}Points", "points", "miles",
+                "mileageCost", "miles_price", "milesPrice"
+            ))
             if available is None:
                 available = _as_bool(_get(row, "available", "hasAvailability"))
             if available is False or (seats is not None and seats < passengers):
@@ -507,8 +516,8 @@ def normalize_results(
                 continue
             if only_deals and (points is None or points > deal_threshold_points):
                 continue
-            flight_no = str(_get(row, "flightNumber", "flight", "flightNo") or "")
-            dep_time = str(_get(row, "departureTime", "departureDateTime") or "")
+            flight_no = str(_get(row, "flightNumber", "flight", "flightNo", "flights") or "")
+            dep_time = str(_get(row, "departureTime", "departureDateTime", "departs_at") or "")
             effective_reference = (standard_points if standards is not None else reference_points)
             booking_link = _get(
                 row, "bookingUrl", "bookingLink", "bookingURI", "bookingHref",
@@ -519,6 +528,15 @@ def normalize_results(
                 "cabin": cabin_name, "seats": seats, "points": points,
                 "flight_number": flight_no or None,
                 "departure_time": dep_time or None,
+                "arrival_time": _get(row, "arrives_at", "arrivalTime"),
+                "stops": _number(_get(row, "stops")),
+                "operating_carriers": _get(row, "operating_carriers", "operatingCarriers"),
+                "provider_flight_ref": _get(row, "flight_ref", "flightRef"),
+                "provider_minutes_old": _number(_get(row, "minutes_old", "minutesOld")),
+                # Upstream taxes may be quoted in a foreign currency or marked
+                # unknown; never silently treat this string as Norwegian kroner.
+                "provider_taxes_raw": _get(row, "taxes"),
+                "provider_warnings": _get(row, "warnings"),
                 "source": "Seats.aero (cached)", "program": "EuroBonus",
                 # Untrusted provider links are validated against official SAS
                 # HTTPS hosts before being used in a mobile notification.
