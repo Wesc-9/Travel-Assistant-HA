@@ -1,6 +1,6 @@
 name: "EuroBonus – SAS Award Finder (test)"
 slug: "sas_finder"
-version: "0.1.3"
+version: "0.2.0"
 description: "Separate SAS award-seat observations for EuroBonus HA; experimental"
 url: "https://github.com/Wesc-9/Eurobonus_HA/tree/main/sas_finder"
 arch:
@@ -9,7 +9,7 @@ boot: manual
 init: false
 ports:
   8617/tcp: 8617
-webui: "http://[HOST]:[PORT:8617]/"
+webui: "http://[HOST]:[PORT:8617]/points"
 map:
   - type: share
     read_only: false
@@ -17,12 +17,18 @@ options:
   home_airports: "TRD"
   auth_username: "eurobonus"
   scheduler_enabled: false
-  network_refresh_hours: 12
+  scan_on_start: false
+  auto_destinations: "ALC"
+  network_refresh_hours: 2
+  watch_refresh_minutes: 30
   daily_request_budget: 100
 schema:
   home_airports: str
   auth_username: str
   auth_password: "password(12,)"
   scheduler_enabled: bool
-  network_refresh_hours: "int(6,24)"
+  scan_on_start: bool
+  auto_destinations: str
+  network_refresh_hours: "int(1,24)"
+  watch_refresh_minutes: "int(15,240)"
   daily_request_budget: "int(20,500)"

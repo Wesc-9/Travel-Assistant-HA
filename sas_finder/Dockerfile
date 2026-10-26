@@ -6,4 +6,7 @@
 FROM ghcr.io/kcb064/sas-award-finder:latest
 
 COPY bootstrap.py /usr/local/bin/eurobonus-ha-bootstrap.py
+# Imports the original app and registers a read-only points-filter page.
+# Upstream source stays unchanged; original pages remain at /search, /watches.
+COPY ha_site.py /app/ha_site.py
 ENTRYPOINT ["python", "/usr/local/bin/eurobonus-ha-bootstrap.py"]

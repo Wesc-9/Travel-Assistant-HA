@@ -6,8 +6,10 @@ The prices shown here use its own configurable seeded fare table.
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from datetime import date
 from html import escape
+import asyncio
 import logging
 import os
 import re
@@ -208,3 +210,63 @@ async def points_search(request: Request) -> HTMLResponse:
             _LOGGER.exception("points comparison search failed")
             message = "Klarte ikke hente søkeresultatene; se SAS Award Finder-loggen."
     return HTMLResponse(_render(form, message=message, trips=filtered, source=source))
+
+
+async def _scan_configured_routes(services) -> None:
+    """One bounded initial refresh per allowed route pair, not a polling loop."""
+    # Upstream server is ready after lifespan initialization. Avoid pounding
+    # SAS during app startup or first-run database migration.
+    await asyncio.sleep(15)
+    origins = services.settings.home_airports
+    destinations = [
+        v.strip().upper() for v in os.environ.get("AF_HA_DESTINATIONS", "ALC").split(",")
+        if _IATA.fullmatch(v.strip().upper())
+    ]
+    for origin in origins:
+        for destination in destinations:
+            if origin == destination:
+                continue
+            try:
+                result = await services.search.search(
+                    origin, destination, trip_type="RT", collapse=True
+                )
+                _LOGGER.info(
+                    "Initial planned SAS snapshot %s-%s: %s observed journeys (%s)",
+                    origin, destination, len(result.trips), result.source,
+                )
+            except Exception:
+                # Network/Cloudflare conditions are controlled by upstream.
+                # The app stays up and keeps its previous snapshots.
+                _LOGGER.exception(
+                    "Scheduled startup snapshot failed for %s-%s",
+                    origin, destination,
+                )
+
+
+_original_lifespan = app.router.lifespan_context
+
+
+@asynccontextmanager
+async def _ha_lifespan(instance):
+    async with _original_lifespan(instance):
+        task = None
+        if (
+            os.environ.get("AF_HA_SCAN_ON_START", "false") == "true"
+            and os.environ.get("AF_SCHEDULER_ENABLED", "false") == "true"
+        ):
+            task = asyncio.create_task(
+                _scan_configured_routes(instance.state.services),
+                name="eurobonus_ha_startup_scan",
+            )
+        try:
+            yield
+        finally:
+            if task is not None:
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+
+
+app.router.lifespan_context = _ha_lifespan

@@ -47,15 +47,35 @@ def build_env(options: dict, parent: dict | None = None) -> dict:
             "Sett et passord med minst 12 tegn i appens konfigurasjon "
             "FØR du starter appen. Ikke bruk SAS-passordet."
         )
+    destinations = list(dict.fromkeys(
+        v.strip().upper() for v in str(options.get("auto_destinations", "ALC")).split(",")
+        if v.strip()
+    ))
+    if not 1 <= len(destinations) <= 8 or any(
+        not AIRPORT.fullmatch(airport) for airport in destinations
+    ):
+        raise AddonConfigurationError(
+            "Velg 1–8 ankomstflyplasser, f.eks. ALC eller ALC,AGP."
+        )
+    if len(airports) * len(destinations) > 8:
+        raise AddonConfigurationError(
+            "Maks åtte flyplasspar for automatisk oppstartsskanning."
+        )
     try:
-        refresh = int(options.get("network_refresh_hours", 12))
+        refresh = int(options.get("network_refresh_hours", 2))
+        watch_minutes = int(options.get("watch_refresh_minutes", 30))
         budget = int(options.get("daily_request_budget", 100))
     except (ValueError, TypeError) as exc:
         raise AddonConfigurationError("Ugyldig intervall eller dagsgrense.") from exc
-    if not 6 <= refresh <= 24 or not 20 <= budget <= 500:
-        raise AddonConfigurationError("Intervall må være 6–24 timer; dagsgrense 20–500.")
-    if not isinstance(options.get("scheduler_enabled", False), bool):
-        raise AddonConfigurationError("Automatisk skanner må velges som av/på.")
+    if not 1 <= refresh <= 24 or not 15 <= watch_minutes <= 240 or not 20 <= budget <= 500:
+        raise AddonConfigurationError(
+            "Nettverksintervall 1–24 timer, overvåking 15–240 minutter, "
+            "dagsgrense 20–500."
+        )
+    if not isinstance(options.get("scheduler_enabled", False), bool) or not isinstance(
+        options.get("scan_on_start", False), bool
+    ):
+        raise AddonConfigurationError("Automatisk skanner og skann ved start må være av/på.")
     # Whitelist only our intended AF configuration. Preserve other upstream
     # system variables, but ensure any pre-existing AF_* cannot override HA.
     env = {
@@ -67,6 +87,10 @@ def build_env(options: dict, parent: dict | None = None) -> dict:
         "AF_CONFIG_DIR": str(CONFIG_ROOT),
         "AF_PORT": "8617",
         "AF_HOME_AIRPORTS": ",".join(airports),
+        "AF_HA_DESTINATIONS": ",".join(destinations),
+        "AF_HA_SCAN_ON_START": (
+            "true" if options.get("scan_on_start", False) else "false"
+        ),
         "AF_PROVIDER": "sas_direct",
         "AF_BASIC_AUTH_USER": username,
         "AF_BASIC_AUTH_PASS": password,
@@ -76,7 +100,7 @@ def build_env(options: dict, parent: dict | None = None) -> dict:
             "true" if options.get("scheduler_enabled", False) else "false"
         ),
         "AF_NETWORK_REFRESH_HOURS": str(refresh),
-        "AF_WATCH_REFRESH_MINUTES": "120",
+        "AF_WATCH_REFRESH_MINUTES": str(watch_minutes),
         "AF_DAILY_REQUEST_BUDGET": str(budget),
         "AF_FETCH_MIN_INTERVAL_S": "8",
         "AF_FETCH_MAX_INTERVAL_S": "15",
@@ -119,12 +143,14 @@ def main() -> int:
     print(
         "[EuroBonus HA] Starter SAS Award Finder "
         f"(flyplasser={env['AF_HOME_AIRPORTS']}, "
-        f"automatiske søk={env['AF_SCHEDULER_ENABLED']}). "
+        f"automatiske søk={env['AF_SCHEDULER_ENABLED']}, "
+        f"oppstartsskann={env['AF_HA_SCAN_ON_START']}, "
+        f"destinasjoner={env['AF_HA_DESTINATIONS']}). "
         "Søkeresultatene lagres i /share/eurobonus/sas_finder/award_finder.db.",
         flush=True,
     )
     argv = [
-        ORIGINAL_ENTRYPOINT, "uvicorn", "app.main:app",
+        ORIGINAL_ENTRYPOINT, "uvicorn", "ha_site:app",
         "--host", "0.0.0.0", "--port", "8617",
     ]
     os.execve(ORIGINAL_ENTRYPOINT, argv, env)
