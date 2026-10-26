@@ -5,6 +5,27 @@ Status: **v0.1.0 experimental**. No SAS account, scraping, subscription, or Seat
 
 The initial data source is the **public, anonymous Seats.aero MCP server** at `https://seats.aero/mcp`. Seats.aero documents public award-flight searches within 60 days, with an anonymous IP rate limit. This integration uses runtime MCP tool discovery to avoid hardcoding unofficial SAS API endpoints. It has **not yet been live-tested against the remote MCP server from Home Assistant**; providers can change their tool schemas and restrict clients.
 
+## Install directly in Home Assistant
+
+[![Open in HACS / Installer i Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Wesc-9&repository=Eurobonus_HA&category=integration)
+
+The button opens this repository in HACS in **your own Home Assistant**. You must have HACS installed. Confirm the download, restart Home Assistant, and add **EuroBonus Award Search** in Settings → Devices & services.
+
+## Low-points deal finder
+
+Create a search for an origin, destination, cabin and a flexible or fixed date range. Configure:
+
+- **Minimum points** (0 = no lower limit).
+- **Maximum points** (0 = no upper limit). Set **8,000** to see only award fares at or below 8,000 points, if the provider reports a numeric fare.
+- **Deal price ceiling** (default **8,000**): highlight results at or under this price.
+- **Comparison price** (default **15,000**): calculate the number and percentage of points saved. This is a **user-selected reference**, not a claim that every route should cost 15,000.
+- **Only show deals** to hide flights above your configured deal ceiling.
+- **Notify only about deals** to avoid notifications for regular-price results. Notifications also trigger if a previously seen flight falls to your deal price ceiling.
+
+Example: An 8,000-point flight compared with 15,000 saves 7,000 points (**46.7%**); a 7,000-point flight saves 8,000 (**53.3%**). SAS lists 15,000 points for some **one-way Economy travel between Nordic+ and Europe**, but prices depend on route and cabin. Fees and taxes are not included in the points comparison.
+
+You will see a **Deal matches** count, **Cheapest deal** and **Best saving (%)** sensors. A 0-match result does not guarantee that SAS has no such seats: public data is cached and the provider may not publish all fares, especially discounted ones.
+
 ## Install with HACS (custom repository)
 
 1. HACS → three-dot menu → **Custom repositories**.
@@ -24,10 +45,10 @@ Copy `custom_components/eurobonus_ha/` into `<config>/custom_components/eurobonu
 
 - Multiple origins/destinations **when the public MCP tool exposes compatible parameters**.
 - Rolling date search or a fixed date window, limited to 60 days; up to **7 days** if the current server tool supports only single-date searches.
-- Economy, Premium Economy, Business or First; seat count and optional maximum points filters.
+- Economy, Premium Economy, Business or First; seat count, minimum and maximum points, deal threshold, reference fare, and discounted-only filters.
 - A match-count sensor with details in the `flights` attribute (up to 15 results).
-- A cheapest-points sensor, a last-successful-check sensor, and a binary availability sensor.
-- New-match notifications after the first successful scan, persisted across restarts; HA event `eurobonus_ha_new_availability`.
+- A cheapest-points sensor, deal count, cheapest deal, best percentage saving, last-successful-check sensor, and a binary availability sensor.
+- New-match and qualifying price-drop notifications after the first successful scan, persisted across restarts; HA events `eurobonus_ha_new_availability` and `eurobonus_ha_deal_found`.
 - Poll interval of 6–48 hours, to avoid aggressive requests and respect anonymous usage limits.
 - UI config/Options flow, no login credentials stored.
 - Manual refresh using the `eurobonus_ha.search_now` action in Developer Tools → Actions, optionally passing an `entry_id`.
@@ -70,7 +91,7 @@ Run this sparingly. The action respects the service endpoint but does not enforc
 - When a watched departure date passes, a fixed date-range watch becomes empty until edited.
 - The first successful scan establishes a baseline and does not send a flood of historical notifications.
 - '0 matches' only means the current provider data shows none for the configured filters, not that SAS has no seats.
-- Existing matches with a changed points price are not treated as *new* matches.
+- A drop in the recorded points price is treated as a new deal only if the price is at or below your selected deal ceiling. Existing flights with unknown prices cannot generate price-drop alerts.
 - If an MCP tool supplies no seat counts, searches requiring multiple seats omit such results.
 
 ## Source and licensing

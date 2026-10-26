@@ -58,6 +58,33 @@ class TestMCP(unittest.TestCase):
                       start=date(2026, 11, 1), end=date(2026, 11, 2))
         self.assertEqual(values, [])
 
+    def test_point_price_deals_and_savings(self):
+        sample = [{"data": [
+            {"OriginAirport":"OSL","DestinationAirport":"BCN","Date":"2026-11-01","Source":"eurobonus","YAvailable":True,"YSeats":2,"YMileageCost":8000},
+            {"OriginAirport":"OSL","DestinationAirport":"BCN","Date":"2026-11-02","Source":"eurobonus","YAvailable":True,"YSeats":2,"YMileageCost":7000},
+            {"OriginAirport":"OSL","DestinationAirport":"BCN","Date":"2026-11-03","Source":"eurobonus","YAvailable":True,"YSeats":2,"YMileageCost":15000}
+        ]}]
+        base = dict(cabin="economy", passengers=1, max_points=0,
+                    origins={"OSL"}, destinations={"BCN"},
+                    start=date(2026,11,1), end=date(2026,11,4))
+        matches = normalize_results(sample, deal_threshold_points=8000,
+                                    reference_points=15000, only_deals=True, **base)
+        self.assertEqual([m["points"] for m in matches], [7000,8000])
+        self.assertEqual(matches[0]["saving_percent"], 53.3)
+        self.assertEqual(matches[0]["points_saved"], 8000)
+        self.assertEqual(matches[1]["saving_percent"], 46.7)
+        self.assertTrue(all(m["is_deal"] for m in matches))
+        between = normalize_results(sample, min_points=8000, max_points=15000,
+                        deal_threshold_points=8000, reference_points=15000,
+                        origins=base["origins"], destinations=base["destinations"],
+                        start=base["start"], end=base["end"],
+                        cabin=base["cabin"], passengers=base["passengers"])
+        self.assertEqual([m["points"] for m in between],[8000,15000])
+        under = normalize_results(sample, max_points=8000, origins=base["origins"],
+                           destinations=base["destinations"], start=base["start"],
+                           end=base["end"], cabin=base["cabin"], passengers=1)
+        self.assertEqual(len(under), 2)
+
     def test_text_only_fails_closed(self):
         with self.assertRaises(MCPError):
             normalize_results([{"content": [{"text": "Found 5 great flights"}]}],

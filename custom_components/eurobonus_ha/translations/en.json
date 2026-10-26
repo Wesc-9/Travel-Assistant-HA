@@ -15,7 +15,12 @@
           "end_date": "Fixed end date YYYY-MM-DD (optional)",
           "max_points": "Maximum points (0 = any)",
           "interval_hours": "Refresh interval (hours, minimum 6)",
-          "notify": "Create Home Assistant notifications for new matches"
+          "notify": "Create Home Assistant notifications for new matches",
+          "min_points": "Minimum points (0 = any)",
+          "deal_threshold_points": "Deal price ceiling (default 8,000)",
+          "reference_points": "Comparison fare for savings (default 15,000)",
+          "only_deals": "Show only results at or below deal ceiling",
+          "notify_only_deals": "Notify only about deals and qualifying price drops"
         }
       }
     },
@@ -25,7 +30,8 @@
       "dates": "Enter both start and end dates in YYYY-MM-DD format, or leave both empty.",
       "date_range": "Dates must be between today and 60 days ahead, with the end after the start.",
       "passengers": "Choose 1 to 9 passengers.",
-      "interval": "Refresh must be at least every 6 hours."
+      "interval": "Refresh must be at least every 6 hours.",
+      "point_range": "Minimum points cannot exceed maximum. Deal ceiling and comparison price must exceed zero."
     },
     "abort": {
       "already_configured": "This search is already configured."
@@ -45,7 +51,12 @@
           "end_date": "Fixed end date YYYY-MM-DD (optional)",
           "max_points": "Maximum points (0 = any)",
           "interval_hours": "Refresh interval (hours)",
-          "notify": "Notifications for new matches"
+          "notify": "Notifications for new matches",
+          "min_points": "Minimum points (0 = any)",
+          "deal_threshold_points": "Deal price ceiling (default 8,000)",
+          "reference_points": "Comparison fare for savings (default 15,000)",
+          "only_deals": "Show only results at or below deal ceiling",
+          "notify_only_deals": "Notify only about deals and qualifying price drops"
         }
       }
     },
@@ -55,17 +66,35 @@
       "dates": "Specify both dates or neither.",
       "date_range": "The selected dates must be within 60 days.",
       "passengers": "Choose 1 to 9 passengers.",
-      "interval": "Minimum refresh interval is 6 hours."
+      "interval": "Minimum refresh interval is 6 hours.",
+      "point_range": "Minimum points cannot exceed maximum. Deal ceiling and comparison price must exceed zero."
     }
   },
   "entity": {
     "sensor": {
-      "matches": {"name": "Matching award flights"},
-      "lowest_points": {"name": "Lowest points"},
-      "last_checked": {"name": "Last checked"}
+      "matches": {
+        "name": "Matching award flights"
+      },
+      "lowest_points": {
+        "name": "Lowest points"
+      },
+      "last_checked": {
+        "name": "Last checked"
+      },
+      "deals": {
+        "name": "Deal matches"
+      },
+      "cheapest_deal": {
+        "name": "Cheapest deal"
+      },
+      "best_savings": {
+        "name": "Best saving (%)"
+      }
     },
     "binary_sensor": {
-      "availability": {"name": "Award seats available"}
+      "availability": {
+        "name": "Award seats available"
+      }
     }
   }
 }

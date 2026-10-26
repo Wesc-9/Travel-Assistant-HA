@@ -310,6 +310,8 @@ CABIN_FIELDS = {
 def normalize_results(
     payload: Any, *, cabin: str, passengers: int, max_points: int,
     origins: set[str], destinations: set[str], start: date, end: date,
+    min_points: int = 0, deal_threshold_points: int = 8000,
+    reference_points: int = 15000, only_deals: bool = False,
 ) -> list[dict]:
     """Normalize only structured, evidenced availability, never synthesize flights."""
     candidates = _extract(payload)
@@ -356,6 +358,10 @@ def normalize_results(
                 continue  # Never claim multiple award seats when count is unknown.
             if max_points and (points is None or points > max_points):
                 continue
+            if min_points and (points is None or points < min_points):
+                continue
+            if only_deals and (points is None or points > deal_threshold_points):
+                continue
             flight_no = str(_get(row, "flightNumber", "flight", "flightNo") or "")
             dep_time = str(_get(row, "departureTime", "departureDateTime") or "")
             entry = {
@@ -364,6 +370,10 @@ def normalize_results(
                 "flight_number": flight_no or None,
                 "departure_time": dep_time or None,
                 "source": "Seats.aero (cached)", "program": "EuroBonus",
+                "is_deal": points is not None and points <= deal_threshold_points,
+                "points_saved": max(0, reference_points - points) if points is not None else None,
+                "saving_percent": round(max(0, reference_points - points) * 100 / reference_points, 1)
+                                  if points is not None else None,
             }
             key = (when, origin, destination, cabin_name, flight_no, dep_time)
             if key not in seen:

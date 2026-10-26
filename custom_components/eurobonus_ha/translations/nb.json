@@ -13,9 +13,14 @@
           "lookahead_days": "Søk fremover (dager)",
           "start_date": "Fast startdato ÅÅÅÅ-MM-DD (valgfritt)",
           "end_date": "Fast sluttdato ÅÅÅÅ-MM-DD (valgfritt)",
-          "max_points": "Maksimalt antall poeng (0 = ingen grense)",
+          "max_points": "Maksimum poeng (0 = ingen grense)",
           "interval_hours": "Tid mellom søk (timer, minst 6)",
-          "notify": "Varsle om nye treff"
+          "notify": "Varsle om nye treff",
+          "min_points": "Minimum poeng (0 = ingen grense)",
+          "deal_threshold_points": "Lavprisgrense (standard 8 000 poeng)",
+          "reference_points": "Sammenligningspris (standard 15 000 poeng)",
+          "only_deals": "Vis bare reiser under lavprisgrensen",
+          "notify_only_deals": "Varsle bare om lavpristreff og prisfall"
         }
       }
     },
@@ -25,7 +30,8 @@
       "dates": "Oppgi både start- og sluttdato, eller la begge stå tomme.",
       "date_range": "Datoene må være fra i dag og inntil 60 dager frem, og sluttdatoen kan ikke være før startdatoen.",
       "passengers": "Velg mellom 1 og 9 passasjerer.",
-      "interval": "Det må gå minst 6 timer mellom søkene."
+      "interval": "Det må gå minst 6 timer mellom søkene.",
+      "point_range": "Minimum poeng kan ikke overstige maksimum. Lavpris- og sammenligningsgrense må være større enn null."
     },
     "abort": {
       "already_configured": "Dette søket er allerede konfigurert."
@@ -43,9 +49,14 @@
           "lookahead_days": "Søk fremover (dager)",
           "start_date": "Fast startdato ÅÅÅÅ-MM-DD",
           "end_date": "Fast sluttdato ÅÅÅÅ-MM-DD",
-          "max_points": "Maksimalt antall poeng (0 = ingen grense)",
+          "max_points": "Maksimum poeng (0 = ingen grense)",
           "interval_hours": "Tid mellom søk (timer)",
-          "notify": "Varsle om nye treff"
+          "notify": "Varsle om nye treff",
+          "min_points": "Minimum poeng (0 = ingen grense)",
+          "deal_threshold_points": "Lavprisgrense (standard 8 000 poeng)",
+          "reference_points": "Sammenligningspris (standard 15 000 poeng)",
+          "only_deals": "Vis bare reiser under lavprisgrensen",
+          "notify_only_deals": "Varsle bare om lavpristreff og prisfall"
         }
       }
     },
@@ -55,7 +66,8 @@
       "dates": "Oppgi begge datoene eller ingen.",
       "date_range": "Datoene må være innenfor de neste 60 dagene.",
       "passengers": "Velg mellom 1 og 9 passasjerer.",
-      "interval": "Minst 6 timer mellom søkene."
+      "interval": "Minst 6 timer mellom søkene.",
+      "point_range": "Minimum poeng kan ikke overstige maksimum. Lavpris- og sammenligningsgrense må være større enn null."
     }
   },
   "entity": {
@@ -68,6 +80,15 @@
       },
       "last_checked": {
         "name": "Sist kontrollert"
+      },
+      "deals": {
+        "name": "Lavpristreff"
+      },
+      "cheapest_deal": {
+        "name": "Billigste lavprisreise"
+      },
+      "best_savings": {
+        "name": "Største besparelse (%)"
       }
     },
     "binary_sensor": {

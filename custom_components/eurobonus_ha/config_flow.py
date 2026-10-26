@@ -10,14 +10,16 @@ from homeassistant import config_entries
 
 from .const import (
     CABINS, CONF_CABIN, CONF_DESTINATIONS, CONF_END_DATE, CONF_INTERVAL,
-    CONF_LOOKAHEAD, CONF_MAX_POINTS, CONF_NOTIFY, CONF_ORIGINS,
+    CONF_LOOKAHEAD, CONF_MAX_POINTS, CONF_MIN_POINTS, CONF_DEAL_THRESHOLD,
+    CONF_REFERENCE_POINTS, CONF_ONLY_DEALS, CONF_NOTIFY_ONLY_DEALS,
+    CONF_NOTIFY, CONF_ORIGINS,
     CONF_PASSENGERS, CONF_START_DATE, DEFAULTS, DOMAIN, MAX_SEARCH_DAYS,
 )
 
 
 def validate(values: dict) -> dict:
     """Validate preferences; never request or store airline login details."""
-    result = dict(values)
+    result = {**DEFAULTS, **values}
     for key in (CONF_ORIGINS, CONF_DESTINATIONS):
         parts = [x.strip().upper() for x in str(result[key]).split(",") if x.strip()]
         if not 1 <= len(parts) <= 8 or any(not re.fullmatch(r"[A-Z]{3}", x) for x in parts):
@@ -39,6 +41,10 @@ def validate(values: dict) -> dict:
         raise ValueError("date_range")
     if not (1 <= int(result[CONF_PASSENGERS]) <= 9):
         raise ValueError("passengers")
+    if int(result[CONF_MIN_POINTS]) and int(result[CONF_MAX_POINTS]) and int(result[CONF_MIN_POINTS]) > int(result[CONF_MAX_POINTS]):
+        raise ValueError("point_range")
+    if int(result[CONF_DEAL_THRESHOLD]) < 1 or int(result[CONF_REFERENCE_POINTS]) < 1:
+        raise ValueError("point_range")
     if int(result[CONF_INTERVAL]) < 6:
         raise ValueError("interval")
     return result
@@ -54,7 +60,12 @@ def schema(defaults: dict) -> vol.Schema:
         vol.Required(CONF_LOOKAHEAD, default=defaults[CONF_LOOKAHEAD]): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
         vol.Optional(CONF_START_DATE, default=defaults[CONF_START_DATE]): str,
         vol.Optional(CONF_END_DATE, default=defaults[CONF_END_DATE]): str,
+        vol.Required(CONF_MIN_POINTS, default=defaults[CONF_MIN_POINTS]): vol.All(vol.Coerce(int), vol.Range(min=0)),
         vol.Required(CONF_MAX_POINTS, default=defaults[CONF_MAX_POINTS]): vol.All(vol.Coerce(int), vol.Range(min=0)),
+        vol.Required(CONF_DEAL_THRESHOLD, default=defaults[CONF_DEAL_THRESHOLD]): vol.All(vol.Coerce(int), vol.Range(min=1)),
+        vol.Required(CONF_REFERENCE_POINTS, default=defaults[CONF_REFERENCE_POINTS]): vol.All(vol.Coerce(int), vol.Range(min=1)),
+        vol.Required(CONF_ONLY_DEALS, default=defaults[CONF_ONLY_DEALS]): bool,
+        vol.Required(CONF_NOTIFY_ONLY_DEALS, default=defaults[CONF_NOTIFY_ONLY_DEALS]): bool,
         vol.Required(CONF_INTERVAL, default=defaults[CONF_INTERVAL]): vol.All(vol.Coerce(int), vol.Range(min=6, max=48)),
         vol.Required(CONF_NOTIFY, default=defaults[CONF_NOTIFY]): bool,
     })
