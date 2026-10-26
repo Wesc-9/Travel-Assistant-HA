@@ -1,0 +1,106 @@
+"""Publish scanner's non-secret configuration to a Home Assistant OS shared file.
+
+SAS Award Finder is the only availability source for this integration.
+HACS cannot change a Supervisor app's credential/options schema directly.
+Instead the independent app reads this file on its NEXT container start.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+from pathlib import Path
+import re
+import tempfile
+
+from .const import (
+    CONF_DESTINATIONS, CONF_FINDER_BUDGET, CONF_FINDER_REFRESH,
+    CONF_FINDER_WATCH, CONF_ORIGINS, DOMAIN,
+)
+
+_LOGGER = logging.getLogger(__name__)
+SHARED_SETTINGS = Path("/share/eurobonus/scanner_settings.json")
+IATA = re.compile(r"^[A-Z]{3}$")
+MAX_PAIRS = 8
+
+
+class FinderSettingsError(ValueError):
+    """Too many distinct selected routes to scan safely."""
+
+
+def payload_for_entries(entries: list[dict]) -> dict:
+    """Aggregate HACS route selections; cap calls without inventing routes."""
+    pairs = []
+    seen = set()
+    for prefs in entries:
+        origins = [x.strip().upper() for x in prefs[CONF_ORIGINS].split(",")]
+        destinations = [x.strip().upper() for x in prefs[CONF_DESTINATIONS].split(",")]
+        for origin in origins:
+            for destination in destinations:
+                if not IATA.fullmatch(origin) or not IATA.fullmatch(destination):
+                    raise FinderSettingsError("Ugyldig flyplasskode i HACS-søket.")
+                if origin == destination:
+                    continue
+                pair = f"{origin}:{destination}"
+                if pair not in seen:
+                    seen.add(pair)
+                    pairs.append(pair)
+    if not pairs:
+        raise FinderSettingsError("Ingen gyldige SAS Award Finder-ruter er konfigurert.")
+    if len(pairs) > MAX_PAIRS:
+        raise FinderSettingsError(
+            f"Søket omfatter {len(pairs)} ulike ruter, men SAS Award Finder "
+            f"kan skanne maksimalt {MAX_PAIRS} automatisk per oppstart. "
+            "Del opp eller reduser antall flyplasser."
+        )
+    # Choose deterministic settings from the first entry. All route pairs
+    # are combined; the first configured search owns global refresh cadence.
+    main = entries[0]
+    return {
+        "home_airports": ",".join(dict.fromkeys(pair.split(":")[0] for pair in pairs)),
+        "auto_destinations": ",".join(dict.fromkeys(pair.split(":")[1] for pair in pairs)),
+        "route_pairs": pairs,
+        "scheduler_enabled": bool(main.get("finder_schedule_enabled", False)),
+        "scan_on_start": bool(main.get("finder_schedule_enabled", False)),
+        "network_refresh_hours": int(main[CONF_FINDER_REFRESH]),
+        "watch_refresh_minutes": int(main[CONF_FINDER_WATCH]),
+        "daily_request_budget": int(main[CONF_FINDER_BUDGET]),
+    }
+
+
+def _write_settings(settings: dict, destination: Path) -> None:
+    """Atomic file publication outside Home Assistant's event loop."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    fd, filename = tempfile.mkstemp(
+        prefix=".scanner-settings-", suffix=".json", dir=destination.parent,
+    )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            os.fchmod(stream.fileno(), 0o600)
+            json.dump(settings, stream, ensure_ascii=False, sort_keys=True)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(filename, destination)
+    finally:
+        if os.path.exists(filename):
+            os.unlink(filename)
+
+
+async def async_sync_finder_settings(hass) -> None:
+    """Synchronize all currently loaded searches to the separate app.
+
+    Will not disrupt existing app config if too many routes are selected or
+    Home Assistant lacks access to /share. No passwords ever leave app options.
+    """
+    coordinators = hass.data.get(DOMAIN, {})
+    if not coordinators:
+        return
+    entries = [c.preferences for _, c in sorted(coordinators.items())]
+    try:
+        settings = payload_for_entries(entries)
+        await hass.async_add_executor_job(_write_settings, settings, SHARED_SETTINGS)
+    except (FinderSettingsError, OSError) as exc:
+        _LOGGER.error("Could not sync SAS Finder settings to HA app: %s", exc)
+        # Do not break the integration's sensors/mobile test on configuration
+        # sync failure; the add-on retains its previously saved settings.
