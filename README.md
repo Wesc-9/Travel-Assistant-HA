@@ -1,139 +1,65 @@
 # EuroBonus HA 🛫
 
-**Unofficial Home Assistant integration for EuroBonus award-seat searches.**  
-Status: **v0.3.0 experimental**. No SAS account, scraping, subscription, or Seats.aero Partner API key required.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.0 **experimental**.
 
-The initial data source is the **public, anonymous Seats.aero MCP server** at `https://seats.aero/mcp`. Seats.aero documents public award-flight searches within 60 days, with an anonymous IP rate limit. This integration uses runtime MCP tool discovery to avoid hardcoding unofficial SAS API endpoints. It has **not yet been live-tested against the remote MCP server from Home Assistant**; providers can change their tool schemas and restrict clients.
+[![Open in Home Assistant / HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Wesc-9&repository=Eurobonus_HA&category=integration)
 
-## Install directly in Home Assistant
+This integration helps you compare award flights against published reference prices and find cheaper dates, without needing a paid API key. It is not endorsed by SAS, Seats.aero, or the creators of other open-source projects.
 
-[![Open in HACS / Installer i Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Wesc-9&repository=Eurobonus_HA&category=integration)
+**Important:** The free anonymous Seats.aero MCP provider is **not yet verified end-to-end** on an actual Home Assistant installation. Results may be cached or missing, and its schema may change. Never treat matches as confirmed bookable flights.
 
-The button opens this repository in HACS in **your own Home Assistant**. You must have HACS installed. Confirm the download, restart Home Assistant, and add **EuroBonus Award Search** in Settings → Devices & services.
+## One-click HACS installation
 
-## Søk under SAS' standardpoengpris
+Click the badge above. You must have **HACS** installed. In your own Home Assistant confirm installation, restart Home Assistant, then go to **Settings → Devices & services → Add integration → EuroBonus Award Search**. If HACS cannot resolve it, add `https://github.com/Wesc-9/Eurobonus_HA` as a custom **Integration** repository.
 
-**SAS og partnerflyselskaper har forskjellige pristabeller.** Ved oppsett velger
-du pristabell og riktig område/region manuelt. Integrasjonen gjetter aldri
-region fra flyplasskoden.
+## Search options
 
-Home Assistant viser standardprisen i sensoren **Standardpris per enkeltreise**.
-For en Economy-bonusreise med SAS fra Norden+ til øvrige Europa er denne
-**15 000 poeng én vei**. For partnerbonus mellom regionene Europa og Europa
-er standarden **40 000 poeng tur-retur, eller 24 000 poeng én vei** (60 %).
+- **Data source:** public anonymous Seats.aero MCP; alternatively import a separately generated [awardflights results.csv](docs/awardflights_compat.md).
+- **Origin/destination:** comma-separated three-letter IATA airport codes.
+- **Trip type:** one-way or round-trip; for round-trip choose a minimum and maximum stay length (1–30 nights). Pairs are *suggestions*, not a verified single booking.
+- **Travel window:** date range or rolling search within **60 days**; exact MCP tool restrictions may be narrower.
+- **Cabin and seat count:** Economy, Premium Economy, Business, First or any (as provider supports), 1–9 passengers.
+- **Points:** independent custom minimum / maximum points *per traveler and itinerary*, default **unlimited**. No fixed **8,000** point ceiling.
+- **Savings:** automatic reference against the published SAS/partner bonus table for **known airports**; override region manually for unknown airports; optionally require a minimum percentage below the published reference.
+- **Below standard:** the "Finn reiser under standard" button triggers refresh and a Home Assistant notification; regular search can be configured to show only below-standard matches.
+- **Custom bargain threshold:** optional point ceiling **default 0/off**, independent of the official standard; choose *any* point amount for your own search.
+- **Cash costs:** add optional user-estimated airport taxes per person, extra cash charges, max estimated cash budget. Partner booking fee tier uses SAS' **published May 2026** fee schedule. If tax estimate is absent, the total cash amount is **unknown**, not zero.
+- **Amex 2-for-1:** optional indicative points calculator for exactly **two travelers**. Actual eligible fare, voucher, membership, cabin, and expiry must be verified with SAS; taxes and fees are still per traveler.
+- **Price history:** capped history of first/last/lowest observed points prices, and automatic price-drop events. It is not a complete historic fare archive.
+- **SAS booking page:** official non-prefilled booking-page link provided for each result; you must enter the journey again and verify availability.
 
-**Slik finner du reiser under standard:**
+## Home Assistant entities
 
-1. Trykk **Finn reiser under standard** (en knapp-entitet på EuroBonus-enheten).
-   Det kjøres et manuelt søk. Treff der den rapporterte poengprisen er
-   *strengt lavere* enn riktig standardpris presenteres i en varsling i
-   Home Assistant; også hvis de er over en separat 8 000-poenggrense.
-2. Slå på **Vis bare flygninger under standardprisen** i integrasjonsvalgene
-   for å skjule alle andre treff i den vanlige trefflisten. Sensoren **Reiser
-   under standard** telles fra søket uavhengig av lavprisgrensen.
+Sensors show matching itinerary count, lowest points, under-standard count, published standard, custom deal count, lowest deal, percentage saving, estimated cash (NOK), observed price-history count and last successful scan. Binary sensor shows availability. **Finn reiser under standard** button triggers a search and in-app notification.
 
-Sensoren **Standardpris per enkeltreise** inneholder også alle offisielle
-referansepriser i attributtene for Economy, Premium, Business og First,
-der SAS har publisert en pris. Velg **Egen sammenligningspris** dersom
-referansebeløpet skal overstyres manuelt.
+Events:
+`eurobonus_ha_new_availability`, `eurobonus_ha_deal_found`,
+`eurobonus_ha_price_drop`, and `eurobonus_ha_below_standard_results`.
 
-Hele pristabellen, regionale begrensninger og lenker til offisielle
-SAS-kilder: [Poengpriser og sammenligningsregler](docs/standard_pricing.md).
+For a manual scan, use Developer Tools → Actions → `eurobonus_ha.search_now`. To get push notifications, create a Home Assistant automation that listens to these events and calls your `notify.mobile_app_*` service. In-app persistent notifications are provided for found opportunities.
 
-*Obs:* Sammenligningsbeløpet er et referansetall, ikke et løfte om en
-rabattpris eller en garanti for bestilling. Data fra gratis Seats.aero MCP
-er mellomlagret, og kan mangle spesielt rimelige «Betal med poeng»-tilbud
-som ikke inngår i bonusinventaret. Skatter, gebyrer, eventuelle partnerpriser
-med dobbel poengkostnad og vouchere tas ikke automatisk med.
+### Example
 
-## Low-points deal finder
+Search **OSL → BCN** in Economy with "SAS Bonus", automatic pricing, one traveler, maximum **10,000 points** and "show only below standard" enabled. The chart comparison for the mapped SAS Nordic+ → Europe route is **15,000 points one-way**, but this software does **not** guarantee there are 10,000-point awards.
 
-Create a search for an origin, destination, cabin and a flexible or fixed date range. Configure:
+## Fare references, taxes and provider limitations
 
-- **Minimum points** (0 = no lower limit).
-- **Maximum points** (0 = no upper limit). Set **8,000** to see only award fares at or below 8,000 points, if the provider reports a numeric fare.
-- **Deal price ceiling** (default **8,000**): highlight results at or under this price.
-- **Comparison price** (default **15,000**): calculate the number and percentage of points saved. This is a **user-selected reference**, not a claim that every route should cost 15,000.
-- **Only show deals** to hide flights above your configured deal ceiling.
-- **Notify only about deals** to avoid notifications for regular-price results. Notifications also trigger if a previously seen flight falls to your deal price ceiling.
+- [Official SAS/partner award fare reference charts](docs/standard_pricing.md).
+- [SAS partner award fares](https://www.sas.no/eurobonus/poeng/bruke/partnerbonusreiser/).
+- [SAS partner booking-fee changes, May 2026](https://www.sas.no/eurobonus/partner/): 250 NOK for domestic/intra-European Economy, 950 NOK for intercontinental Business, otherwise 450 NOK **per traveler**, based on manually/internally mapped origin/destination and cabin. Unknown routes may not have a definitive fee tier.
+- [SAS Amex 2-for-1 conditions](https://www.sas.no/eurobonus/betalingskort/amex-kupong): no automatic voucher verification, one voucher per booking and maximum two travelers.
+- **Unknown taxes are never invented.** The user may input a separate planning estimate, which is clearly marked as such.
+- Some partner airlines may require twice the standard points. Partner one-way fares are 60% of the published round-trip points. This integration does not automatically infer carrier-specific exceptions.
+- Mixed cash/points normal tickets, privately targeted offers and live SAS prices are not guaranteed to appear in the public MCP data.
+- The initial scan establishes alert history but intentionally does not notify for existing old results.
+- A data source failure is presented as **unavailable**, not "zero seats".
 
-Example: An 8,000-point flight compared with 15,000 saves 7,000 points (**46.7%**); a 7,000-point flight saves 8,000 (**53.3%**). SAS lists 15,000 points for some **one-way Economy travel between Nordic+ and Europe**, but prices depend on route and cabin. Fees and taxes are not included in the points comparison.
+## Attribution and independent operation
 
-You will see a **Deal matches** count, **Cheapest deal** and **Best saving (%)** sensors. A 0-match result does not guarantee that SAS has no such seats: public data is cached and the provider may not publish all fares, especially discounted ones.
+**Thanks to Eric MJ's [awardflights](https://github.com/ericmj/awardflights)** for the idea of a SAS award scanner and trip correlator. Our CSV adapter can consume the **output data** of that app when supplied by its user, and links directly to the original project. It does not embed, copy or execute its code, or expose/collect SAS cookies. The upstream repository currently publishes **no license**, so please contact the author before any source-code reuse. Its results file must be created by the upstream application independently.
 
-## Install with HACS (custom repository)
+This repository is MIT-licensed. It is a community convenience tool, not a replacement for the original project.
 
-1. HACS → three-dot menu → **Custom repositories**.
-2. Paste `https://github.com/Wesc-9/Eurobonus_HA` and choose **Integration**.
-3. Install **EuroBonus Award Search**, then restart Home Assistant.
-4. Settings → Devices & services → Add integration → **EuroBonus Award Search**.
-5. Configure IATA airports, cabin, passengers, optional fixed dates (YYYY-MM-DD), maximum points and refresh interval.
-6. Add more integrations for additional routes. To edit a watch, use its **Configure** options.
+## Validate and contribute
 
-If HACS cannot detect the integration yet, use the [manual installation](#manual-installation) until the repository is indexed.
-
-### Manual installation
-
-Copy `custom_components/eurobonus_ha/` into `<config>/custom_components/eurobonus_ha/` in Home Assistant and restart.
-
-## What is included
-
-- Multiple origins/destinations **when the public MCP tool exposes compatible parameters**.
-- Rolling date search or a fixed date window, limited to 60 days; up to **7 days** if the current server tool supports only single-date searches.
-- Economy, Premium Economy, Business or First; seat count, minimum and maximum points, deal threshold, reference fare, and discounted-only filters.
-- A match-count sensor with details in the `flights` attribute (up to 15 results).
-- A cheapest-points sensor, deal count, cheapest deal, best percentage saving, last-successful-check sensor, and a binary availability sensor.
-- A standard points sensor, below-standard count and a Home Assistant button for running a below-standard search independently of the 8,000-point deal filter.
-- New-match and qualifying price-drop notifications after the first successful scan, persisted across restarts; HA events `eurobonus_ha_new_availability` and `eurobonus_ha_deal_found`.
-- Poll interval of 6–48 hours, to avoid aggressive requests and respect anonymous usage limits.
-- UI config/Options flow, no login credentials stored.
-- Manual refresh using the `eurobonus_ha.search_now` action in Developer Tools → Actions, optionally passing an `entry_id`.
-
-### Example push notification automation
-
-Edit the notify service to match your phone, e.g. `notify.mobile_app_my_phone`.
-
-```yaml
-alias: EuroBonus - mobile notification for new seats
-triggers:
-  - trigger: event
-    event_type: eurobonus_ha_new_availability
-actions:
-  - action: notify.mobile_app_my_phone
-    data:
-      title: "EuroBonus: new award seats"
-      message: "{{ trigger.event.data.watch }}: {{ trigger.event.data.count }} new matches"
-mode: queued
-```
-
-### Manually refresh a search
-
-Developer Tools → Actions → `eurobonus_ha.search_now`:
-
-```yaml
-action: eurobonus_ha.search_now
-```
-
-Run this sparingly. The action respects the service endpoint but does not enforce the scheduled six-hour interval, and too many manual requests may hit Seats.aero's IP quota.
-
-## Limitations and important notes
-
-- This integration is **experimental**, not endorsed by SAS or Seats.aero. It has not been verified on a real Home Assistant instance.
-- Anonymous MCP results are cached, **not a guarantee** of bookability. Check seats, points and fees on SAS before booking.
-- Do not configure multiple integration instances with frequent polling across very broad dates; the shared IP can be rate-limited.
-- A tool that does not expose sufficient route/date filters will cause a clear integration error rather than fabricated results.
-- A tool returning plain text instead of structured JSON currently causes a clear error. This is deliberate; the integration never invents matches.
-- No direct SAS scraping, no browser cookies, no credentials and **no live real-time SAS queries**.
-- When a watched departure date passes, a fixed date-range watch becomes empty until edited.
-- The first successful scan establishes a baseline and does not send a flood of historical notifications.
-- '0 matches' only means the current provider data shows none for the configured filters, not that SAS has no seats.
-- A drop in the recorded points price is treated as a new deal only if the price is at or below your selected deal ceiling. Existing flights with unknown prices cannot generate price-drop alerts.
-- If an MCP tool supplies no seat counts, searches requiring multiple seats omit such results.
-
-## Source and licensing
-
-- [Seats.aero official MCP documentation](https://developers.seats.aero/reference/mcp-overview)
-- [Seats.aero public MCP](https://seats.aero/mcp)
-- [SAS EuroBonus](https://www.flysas.com/)
-
-MIT license. Not affiliated with or endorsed by SAS, EuroBonus or Seats.aero.
+GitHub Actions runs Python unit tests and Home Assistant hassfest validation on each push. Contributions, issue reports, additional airport mappings and anonymized provider output examples are welcome. **No SAS credentials or personal booking details in issues.**

@@ -13,20 +13,31 @@
           "lookahead_days": "Rolling look-ahead in days",
           "start_date": "Fixed start date YYYY-MM-DD (optional)",
           "end_date": "Fixed end date YYYY-MM-DD (optional)",
-          "max_points": "Maximum points (0 = any)",
+          "max_points": "Max points per person per itinerary (0 = off)",
           "interval_hours": "Refresh interval (hours, minimum 6)",
           "notify": "Create Home Assistant notifications for new matches",
-          "min_points": "Minimum points (0 = any)",
-          "deal_threshold_points": "Deal price ceiling (default 8,000)",
-          "reference_points": "Comparison fare for savings (default 15,000)",
-          "only_deals": "Show only results at or below deal ceiling",
-          "notify_only_deals": "Notify only about deals and qualifying price drops",
+          "min_points": "Min points per person per itinerary (0 = off)",
+          "deal_threshold_points": "Custom deal ceiling (points, 0 = off)",
+          "reference_points": "Custom comparison points",
+          "only_deals": "Only show results under custom deal ceiling",
+          "notify_only_deals": "Notify only when cheaper than deal ceiling or chart",
           "fare_program": "Award chart: SAS or partner",
           "sas_category": "SAS route band (manual selection)",
           "partner_origin_zone": "Partner origin region",
           "partner_destination_zone": "Partner destination region",
           "standard_mode": "Official chart or custom benchmark",
-          "only_below_standard": "Only show results below standard"
+          "only_below_standard": "Only show results below standard",
+          "data_source": "Data source",
+          "auto_zone": "Automatic price zone for known airports",
+          "trip_type": "Trip type (one way or round trip)",
+          "min_nights": "Minimum nights",
+          "max_nights": "Maximum nights",
+          "amex_2for1": "Calculate with Amex 2-for-1 (two travelers)",
+          "taxes_nok_per_person": "Estimated taxes per traveler (NOK; 0 = unknown)",
+          "extra_cash_nok": "Other estimated cash charges per booking (NOK)",
+          "max_cash_nok": "Maximum estimated cash (NOK; 0 = unlimited)",
+          "min_saving_percent": "Minimum saving versus reference (%)",
+          "notify_price_drops": "Notify when tracked points price decreases"
         },
         "data_description": {
           "fare_program": "SAS quotes one-way awards, partners publish round-trip pricing and charge 60% for one-way.",
@@ -34,7 +45,16 @@
           "partner_origin_zone": "For partner awards; route regions are not guessed from IATA codes.",
           "partner_destination_zone": "For partner awards; route regions are not guessed from IATA codes.",
           "only_below_standard": "Show only priced departures strictly under standard, or press the manual search button.",
-          "standard_mode": "Official fares checked 26 October 2026, or set a custom comparison."
+          "standard_mode": "Official fares checked 26 October 2026, or set a custom comparison.",
+          "data_source": "Seats.aero is public cached search. CSV reads a separate awardflights export at <config>/eurobonus/results.csv.",
+          "auto_zone": "Mapped IATA airports only. Unknown airports have no automatic chart reference; use manual category.",
+          "trip_type": "Round-trip pairs two available one-way results by stay length; not a confirmed single booking.",
+          "amex_2for1": "Simulation for exactly two travelers, voucher eligibility unverified; taxes are not discounted.",
+          "taxes_nok_per_person": "Optional user estimate, not supplied by SAS. Set zero to keep total cash unknown.",
+          "max_cash_nok": "Requires a user tax estimate; otherwise cash-filter results are excluded.",
+          "deal_threshold_points": "No fixed 8,000-points cutoff. Set any amount, or zero to disable.",
+          "min_nights": "Round trips only.",
+          "max_nights": "Round trips only."
         }
       }
     },
@@ -45,8 +65,11 @@
       "date_range": "Dates must be between today and 60 days ahead, with the end after the start.",
       "passengers": "Choose 1 to 9 passengers.",
       "interval": "Refresh must be at least every 6 hours.",
-      "point_range": "Minimum points cannot exceed maximum. Deal ceiling and comparison price must exceed zero.",
-      "standard": "Invalid award chart or route zone."
+      "point_range": "Check min/max points and your deal ceiling. Only-deals mode requires a ceiling above zero.",
+      "standard": "Invalid award chart or route zone.",
+      "trip": "Stay length must be 1–30 nights and min cannot exceed max.",
+      "voucher": "2-for-1 estimate requires exactly two travelers.",
+      "source": "Unsupported data source."
     },
     "abort": {
       "already_configured": "This search is already configured."
@@ -64,20 +87,31 @@
           "lookahead_days": "Rolling look-ahead in days",
           "start_date": "Fixed start date YYYY-MM-DD (optional)",
           "end_date": "Fixed end date YYYY-MM-DD (optional)",
-          "max_points": "Maximum points (0 = any)",
+          "max_points": "Max points per person per itinerary (0 = off)",
           "interval_hours": "Refresh interval (hours)",
           "notify": "Notifications for new matches",
-          "min_points": "Minimum points (0 = any)",
-          "deal_threshold_points": "Deal price ceiling (default 8,000)",
-          "reference_points": "Comparison fare for savings (default 15,000)",
-          "only_deals": "Show only results at or below deal ceiling",
-          "notify_only_deals": "Notify only about deals and qualifying price drops",
+          "min_points": "Min points per person per itinerary (0 = off)",
+          "deal_threshold_points": "Custom deal ceiling (points, 0 = off)",
+          "reference_points": "Custom comparison points",
+          "only_deals": "Only show results under custom deal ceiling",
+          "notify_only_deals": "Notify only when cheaper than deal ceiling or chart",
           "fare_program": "Award chart: SAS or partner",
           "sas_category": "SAS route band (manual selection)",
           "partner_origin_zone": "Partner origin region",
           "partner_destination_zone": "Partner destination region",
           "standard_mode": "Official chart or custom benchmark",
-          "only_below_standard": "Only show results below standard"
+          "only_below_standard": "Only show results below standard",
+          "data_source": "Data source",
+          "auto_zone": "Automatic price zone for known airports",
+          "trip_type": "Trip type (one way or round trip)",
+          "min_nights": "Minimum nights",
+          "max_nights": "Maximum nights",
+          "amex_2for1": "Calculate with Amex 2-for-1 (two travelers)",
+          "taxes_nok_per_person": "Estimated taxes per traveler (NOK; 0 = unknown)",
+          "extra_cash_nok": "Other estimated cash charges per booking (NOK)",
+          "max_cash_nok": "Maximum estimated cash (NOK; 0 = unlimited)",
+          "min_saving_percent": "Minimum saving versus reference (%)",
+          "notify_price_drops": "Notify when tracked points price decreases"
         },
         "data_description": {
           "fare_program": "SAS quotes one-way awards, partners publish round-trip pricing and charge 60% for one-way.",
@@ -85,7 +119,16 @@
           "partner_origin_zone": "For partner awards; route regions are not guessed from IATA codes.",
           "partner_destination_zone": "For partner awards; route regions are not guessed from IATA codes.",
           "only_below_standard": "Show only priced departures strictly under standard, or press the manual search button.",
-          "standard_mode": "Official fares checked 26 October 2026, or set a custom comparison."
+          "standard_mode": "Official fares checked 26 October 2026, or set a custom comparison.",
+          "data_source": "Seats.aero is public cached search. CSV reads a separate awardflights export at <config>/eurobonus/results.csv.",
+          "auto_zone": "Mapped IATA airports only. Unknown airports have no automatic chart reference; use manual category.",
+          "trip_type": "Round-trip pairs two available one-way results by stay length; not a confirmed single booking.",
+          "amex_2for1": "Simulation for exactly two travelers, voucher eligibility unverified; taxes are not discounted.",
+          "taxes_nok_per_person": "Optional user estimate, not supplied by SAS. Set zero to keep total cash unknown.",
+          "max_cash_nok": "Requires a user tax estimate; otherwise cash-filter results are excluded.",
+          "deal_threshold_points": "No fixed 8,000-points cutoff. Set any amount, or zero to disable.",
+          "min_nights": "Round trips only.",
+          "max_nights": "Round trips only."
         }
       }
     },
@@ -96,8 +139,11 @@
       "date_range": "The selected dates must be within 60 days.",
       "passengers": "Choose 1 to 9 passengers.",
       "interval": "Minimum refresh interval is 6 hours.",
-      "point_range": "Minimum points cannot exceed maximum. Deal ceiling and comparison price must exceed zero.",
-      "standard": "Invalid award chart or route zone."
+      "point_range": "Check min/max points and your deal ceiling. Only-deals mode requires a ceiling above zero.",
+      "standard": "Invalid award chart or route zone.",
+      "trip": "Stay length must be 1–30 nights and min cannot exceed max.",
+      "voucher": "2-for-1 estimate requires exactly two travelers.",
+      "source": "Unsupported data source."
     }
   },
   "entity": {
@@ -125,6 +171,12 @@
       },
       "below_standard_count": {
         "name": "Flights below standard"
+      },
+      "estimated_cash": {
+        "name": "Estimated cash amount"
+      },
+      "price_history": {
+        "name": "Price history (itineraries)"
       }
     },
     "binary_sensor": {

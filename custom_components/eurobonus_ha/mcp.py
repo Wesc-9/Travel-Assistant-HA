@@ -310,7 +310,7 @@ CABIN_FIELDS = {
 def normalize_results(
     payload: Any, *, cabin: str, passengers: int, max_points: int,
     origins: set[str], destinations: set[str], start: date, end: date,
-    min_points: int = 0, deal_threshold_points: int = 8000,
+    min_points: int = 0, deal_threshold_points: int = 0,
     reference_points: int = 15000, only_deals: bool = False,
     standards: dict[str, dict] | None = None,
     only_below_standard: bool = False,
@@ -391,7 +391,7 @@ def normalize_results(
                 "percent_below_standard": round(
                     (standard_points - points) * 100 / standard_points, 1
                 ) if below_standard else None,
-                "is_deal": points is not None and points <= deal_threshold_points,
+                "is_deal": points is not None and deal_threshold_points > 0 and points <= deal_threshold_points,
                 "points_saved": max(0, effective_reference - points)
                                 if points is not None and effective_reference else None,
                 "saving_percent": round(max(0, effective_reference - points) * 100 / effective_reference, 1)

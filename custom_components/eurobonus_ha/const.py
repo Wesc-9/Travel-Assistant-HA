@@ -23,6 +23,17 @@ CONF_ONLY_DEALS = "only_deals"
 CONF_NOTIFY_ONLY_DEALS = "notify_only_deals"
 CONF_NOTIFY = "notify"
 CONF_INTERVAL = "interval_hours"
+CONF_DATA_SOURCE = "data_source"
+CONF_AUTO_ZONE = "auto_zone"
+CONF_TRIP_TYPE = "trip_type"
+CONF_MIN_NIGHTS = "min_nights"
+CONF_MAX_NIGHTS = "max_nights"
+CONF_VOUCHER = "amex_2for1"
+CONF_TAXES_NOK = "taxes_nok_per_person"
+CONF_EXTRA_CASH_NOK = "extra_cash_nok"
+CONF_MAX_CASH_NOK = "max_cash_nok"
+CONF_MIN_SAVING_PERCENT = "min_saving_percent"
+CONF_NOTIFY_PRICE_DROPS = "notify_price_drops"
 
 DEFAULTS = {
     CONF_ORIGINS: "OSL",
@@ -34,7 +45,7 @@ DEFAULTS = {
     CONF_PASSENGERS: 1,
     CONF_MAX_POINTS: 0,
     CONF_MIN_POINTS: 0,
-    CONF_DEAL_THRESHOLD: 8000,
+    CONF_DEAL_THRESHOLD: 0,
     CONF_REFERENCE_POINTS: 15000,
     CONF_FARE_PROGRAM: "sas",
     CONF_SAS_CATEGORY: "nordic_plus_europe",
@@ -46,6 +57,17 @@ DEFAULTS = {
     CONF_NOTIFY_ONLY_DEALS: True,
     CONF_NOTIFY: True,
     CONF_INTERVAL: 6,
+    CONF_DATA_SOURCE: "seats_mcp",
+    CONF_AUTO_ZONE: True,
+    CONF_TRIP_TYPE: "one_way",
+    CONF_MIN_NIGHTS: 3,
+    CONF_MAX_NIGHTS: 7,
+    CONF_VOUCHER: False,
+    CONF_TAXES_NOK: 0,
+    CONF_EXTRA_CASH_NOK: 0,
+    CONF_MAX_CASH_NOK: 0,
+    CONF_MIN_SAVING_PERCENT: 0,
+    CONF_NOTIFY_PRICE_DROPS: True,
 }
 CABINS = ("any", "economy", "premium_economy", "business", "first")
 PLATFORMS = ("sensor", "binary_sensor", "button")
@@ -55,3 +77,4 @@ MAX_SEARCH_DAYS = 60
 EVENT_NEW_AWARDS = "eurobonus_ha_new_availability"
 EVENT_DEALS = "eurobonus_ha_deal_found"
 EVENT_BELOW_STANDARD = "eurobonus_ha_below_standard_results"
+EVENT_PRICE_DROP = "eurobonus_ha_price_drop"

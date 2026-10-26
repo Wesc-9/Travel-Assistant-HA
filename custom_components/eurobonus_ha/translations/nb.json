@@ -13,20 +13,31 @@
           "lookahead_days": "Søk fremover (dager)",
           "start_date": "Fast startdato ÅÅÅÅ-MM-DD (valgfritt)",
           "end_date": "Fast sluttdato ÅÅÅÅ-MM-DD (valgfritt)",
-          "max_points": "Maksimum poeng (0 = ingen grense)",
+          "max_points": "Maksimum poeng per person for reisen (0 = ingen)",
           "interval_hours": "Tid mellom søk (timer, minst 6)",
           "notify": "Varsle om nye treff",
-          "min_points": "Minimum poeng (0 = ingen grense)",
-          "deal_threshold_points": "Lavprisgrense (standard 8 000 poeng)",
-          "reference_points": "Sammenligningspris (standard 15 000 poeng)",
-          "only_deals": "Vis bare reiser under lavprisgrensen",
-          "notify_only_deals": "Varsle bare om lavpristreff og prisfall",
+          "min_points": "Minimum poeng per person for reisen (0 = ingen)",
+          "deal_threshold_points": "Egendefinert tilbudsgrense (poeng, 0 = av)",
+          "reference_points": "Egendefinert sammenligningspris (poeng)",
+          "only_deals": "Vis bare under egendefinert tilbudsgrense",
+          "notify_only_deals": "Varsle kun om lavpris eller under standard",
           "fare_program": "Pristabell: SAS eller partner",
           "sas_category": "SAS prisområde (velges manuelt)",
           "partner_origin_zone": "Partner avreiseregion",
           "partner_destination_zone": "Partner destinasjonsregion",
           "standard_mode": "Offisiell pristabell eller eget beløp",
-          "only_below_standard": "Vis bare reiser under standardprisen"
+          "only_below_standard": "Vis bare reiser under standardprisen",
+          "data_source": "Datakilde",
+          "auto_zone": "Finn poengsone automatisk (kjente flyplasser)",
+          "trip_type": "Reisetype (én vei eller tur-retur)",
+          "min_nights": "Minimum antall netter",
+          "max_nights": "Maksimum antall netter",
+          "amex_2for1": "Beregn med Amex 2-for-1 (to reisende)",
+          "taxes_nok_per_person": "Anslått skatt og flyplassavgift per person (NOK, 0 = ukjent)",
+          "extra_cash_nok": "Øvrige kontantkostnader per bestilling (NOK)",
+          "max_cash_nok": "Maksimalt anslått kontantbeløp (NOK, 0 = ingen grense)",
+          "min_saving_percent": "Minimum besparelse mot offisiell standard (%)",
+          "notify_price_drops": "Varsle når observert poengpris synker"
         },
         "data_description": {
           "fare_program": "SAS-bonus er oppgitt per én vei; partnerbonus har tur-returpriser med 60 % for én vei. Velg typen du vil sammenligne.",
@@ -34,7 +45,16 @@
           "partner_origin_zone": "Bare for partnerbonus. Regionen gjettes ikke fra flyplasskoden.",
           "partner_destination_zone": "Bare for partnerbonus. Regionen gjettes ikke fra flyplasskoden.",
           "only_below_standard": "Vis kun prissatte flygninger strengt under standard, eller bruk knappen for manuelt søk.",
-          "standard_mode": "Velg offisiell referanse eller sett egen referansepris. Tabell sist kontrollert 26.10.2026."
+          "standard_mode": "Velg offisiell referanse eller sett egen referansepris. Tabell sist kontrollert 26.10.2026.",
+          "data_source": "Seats.aero er et offentlig, mellomlagret søk. CSV importerer bare resultatdata fra ericmj/awardflights og krever egen eksport i <config>/eurobonus/results.csv.",
+          "auto_zone": "Bare flyplasser vi kjenner kartleggingen for. Ukjente flyplasser får ingen automatisk standardpris – bruk manuell sone.",
+          "trip_type": "Tur-retur kombinerer to tilgjengelige enkeltreiser innen valgt antall netter. Dette er ikke en bekreftet felles bestilling.",
+          "amex_2for1": "Kun simulering for nøyaktig to reisende. Krever gyldig kupong og kvalifisert reiseklasse; skatter reduseres ikke.",
+          "taxes_nok_per_person": "Valgfritt budsjettanslag, ikke oppgitt av SAS. Sett 0 for ukjent, da vises ingen samlet kontantpris.",
+          "max_cash_nok": "Krever at du har angitt anslag for skatter; ellers skjules treffet fra dette filteret.",
+          "deal_threshold_points": "Ingen fast 8 000-poenggrense. Skriv ønsket tall, 0 deaktiverer denne funksjonen.",
+          "min_nights": "Bare relevant ved tur-retur.",
+          "max_nights": "Bare relevant ved tur-retur."
         }
       }
     },
@@ -45,8 +65,11 @@
       "date_range": "Datoene må være fra i dag og inntil 60 dager frem, og sluttdatoen kan ikke være før startdatoen.",
       "passengers": "Velg mellom 1 og 9 passasjerer.",
       "interval": "Det må gå minst 6 timer mellom søkene.",
-      "point_range": "Minimum poeng kan ikke overstige maksimum. Lavpris- og sammenligningsgrense må være større enn null.",
-      "standard": "Ugyldig pristabell eller område."
+      "point_range": "Kontroller min/maks poeng og tilbudsgrensen. «Bare tilbud» krever en grense over null.",
+      "standard": "Ugyldig pristabell eller område.",
+      "trip": "Antall netter må være mellom 1 og 30, og minimum kan ikke overstige maksimum.",
+      "voucher": "2-for-1-estimat krever nøyaktig 2 reisende.",
+      "source": "Ugyldig datakilde."
     },
     "abort": {
       "already_configured": "Dette søket er allerede konfigurert."
@@ -64,20 +87,31 @@
           "lookahead_days": "Søk fremover (dager)",
           "start_date": "Fast startdato ÅÅÅÅ-MM-DD",
           "end_date": "Fast sluttdato ÅÅÅÅ-MM-DD",
-          "max_points": "Maksimum poeng (0 = ingen grense)",
+          "max_points": "Maksimum poeng per person for reisen (0 = ingen)",
           "interval_hours": "Tid mellom søk (timer)",
           "notify": "Varsle om nye treff",
-          "min_points": "Minimum poeng (0 = ingen grense)",
-          "deal_threshold_points": "Lavprisgrense (standard 8 000 poeng)",
-          "reference_points": "Sammenligningspris (standard 15 000 poeng)",
-          "only_deals": "Vis bare reiser under lavprisgrensen",
-          "notify_only_deals": "Varsle bare om lavpristreff og prisfall",
+          "min_points": "Minimum poeng per person for reisen (0 = ingen)",
+          "deal_threshold_points": "Egendefinert tilbudsgrense (poeng, 0 = av)",
+          "reference_points": "Egendefinert sammenligningspris (poeng)",
+          "only_deals": "Vis bare under egendefinert tilbudsgrense",
+          "notify_only_deals": "Varsle kun om lavpris eller under standard",
           "fare_program": "Pristabell: SAS eller partner",
           "sas_category": "SAS prisområde (velges manuelt)",
           "partner_origin_zone": "Partner avreiseregion",
           "partner_destination_zone": "Partner destinasjonsregion",
           "standard_mode": "Offisiell pristabell eller eget beløp",
-          "only_below_standard": "Vis bare reiser under standardprisen"
+          "only_below_standard": "Vis bare reiser under standardprisen",
+          "data_source": "Datakilde",
+          "auto_zone": "Finn poengsone automatisk (kjente flyplasser)",
+          "trip_type": "Reisetype (én vei eller tur-retur)",
+          "min_nights": "Minimum antall netter",
+          "max_nights": "Maksimum antall netter",
+          "amex_2for1": "Beregn med Amex 2-for-1 (to reisende)",
+          "taxes_nok_per_person": "Anslått skatt og flyplassavgift per person (NOK, 0 = ukjent)",
+          "extra_cash_nok": "Øvrige kontantkostnader per bestilling (NOK)",
+          "max_cash_nok": "Maksimalt anslått kontantbeløp (NOK, 0 = ingen grense)",
+          "min_saving_percent": "Minimum besparelse mot offisiell standard (%)",
+          "notify_price_drops": "Varsle når observert poengpris synker"
         },
         "data_description": {
           "fare_program": "SAS-bonus er oppgitt per én vei; partnerbonus har tur-returpriser med 60 % for én vei. Velg typen du vil sammenligne.",
@@ -85,7 +119,16 @@
           "partner_origin_zone": "Bare for partnerbonus. Regionen gjettes ikke fra flyplasskoden.",
           "partner_destination_zone": "Bare for partnerbonus. Regionen gjettes ikke fra flyplasskoden.",
           "only_below_standard": "Vis kun prissatte flygninger strengt under standard, eller bruk knappen for manuelt søk.",
-          "standard_mode": "Velg offisiell referanse eller sett egen referansepris. Tabell sist kontrollert 26.10.2026."
+          "standard_mode": "Velg offisiell referanse eller sett egen referansepris. Tabell sist kontrollert 26.10.2026.",
+          "data_source": "Seats.aero er et offentlig, mellomlagret søk. CSV importerer bare resultatdata fra ericmj/awardflights og krever egen eksport i <config>/eurobonus/results.csv.",
+          "auto_zone": "Bare flyplasser vi kjenner kartleggingen for. Ukjente flyplasser får ingen automatisk standardpris – bruk manuell sone.",
+          "trip_type": "Tur-retur kombinerer to tilgjengelige enkeltreiser innen valgt antall netter. Dette er ikke en bekreftet felles bestilling.",
+          "amex_2for1": "Kun simulering for nøyaktig to reisende. Krever gyldig kupong og kvalifisert reiseklasse; skatter reduseres ikke.",
+          "taxes_nok_per_person": "Valgfritt budsjettanslag, ikke oppgitt av SAS. Sett 0 for ukjent, da vises ingen samlet kontantpris.",
+          "max_cash_nok": "Krever at du har angitt anslag for skatter; ellers skjules treffet fra dette filteret.",
+          "deal_threshold_points": "Ingen fast 8 000-poenggrense. Skriv ønsket tall, 0 deaktiverer denne funksjonen.",
+          "min_nights": "Bare relevant ved tur-retur.",
+          "max_nights": "Bare relevant ved tur-retur."
         }
       }
     },
@@ -96,8 +139,11 @@
       "date_range": "Datoene må være innenfor de neste 60 dagene.",
       "passengers": "Velg mellom 1 og 9 passasjerer.",
       "interval": "Minst 6 timer mellom søkene.",
-      "point_range": "Minimum poeng kan ikke overstige maksimum. Lavpris- og sammenligningsgrense må være større enn null.",
-      "standard": "Ugyldig pristabell eller område."
+      "point_range": "Kontroller min/maks poeng og tilbudsgrensen. «Bare tilbud» krever en grense over null.",
+      "standard": "Ugyldig pristabell eller område.",
+      "trip": "Antall netter må være mellom 1 og 30, og minimum kan ikke overstige maksimum.",
+      "voucher": "2-for-1-estimat krever nøyaktig 2 reisende.",
+      "source": "Ugyldig datakilde."
     }
   },
   "entity": {
@@ -125,6 +171,12 @@
       },
       "below_standard_count": {
         "name": "Reiser under standard"
+      },
+      "estimated_cash": {
+        "name": "Estimert kontantbeløp"
+      },
+      "price_history": {
+        "name": "Prishistorikk (reiser)"
       }
     },
     "binary_sensor": {

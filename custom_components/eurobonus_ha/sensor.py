@@ -4,6 +4,7 @@ from homeassistant.core import callback
 
 from .const import DOMAIN
 from .entity import EurobonusEntity
+from .airports import fare_reference
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -16,6 +17,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
         EurobonusBestSavings(coordinator),
         EurobonusOfficialStandard(coordinator),
         EurobonusBelowStandardCount(coordinator),
+        EurobonusCashEstimate(coordinator),
+        EurobonusHistoryCount(coordinator),
         EurobonusLastChecked(coordinator),
     ])
 
@@ -36,7 +39,7 @@ class EurobonusMatches(EurobonusEntity, SensorEntity):
         return {
             "source": self.coordinator.data["source"],
             "cached_results": True,
-            "flights": self.coordinator.data["matches"][:15],
+            "flights": self.coordinator.data["matches"][:8],
             "watch": self.coordinator.entry.title,
             "deal_threshold_points": self.coordinator.preferences["deal_threshold_points"],
             "reference_points": self.coordinator.preferences["reference_points"],
@@ -138,13 +141,34 @@ class EurobonusOfficialStandard(EurobonusEntity, SensorEntity):
     @property
     def native_value(self):
         cabin = self.coordinator.preferences["cabin"]
-        return self.coordinator.standards.get(cabin, {}).get("points")
+        if cabin == "any":
+            return None
+        p=self.coordinator.preferences
+        origins=p["origins"].split(",")
+        destinations=p["destinations"].split(",")
+        if p.get("auto_zone",True):
+            if len(origins)!=1 or len(destinations)!=1:
+                return None
+            reference=fare_reference(p,origins[0],destinations[0],cabin)
+        else:
+            reference=self.coordinator.standards.get(cabin,{})
+        amount=reference.get("points")
+        if amount is None or p["trip_type"]!="round_trip":
+            return amount
+        if p["standard_mode"]=="custom":
+            return int(p["reference_points"])
+        if p["fare_program"]=="partner":
+            return reference.get("return_points")
+        reverse=(fare_reference(p,destinations[0],origins[0],cabin)
+                 if p.get("auto_zone",True) else reference)
+        return amount+reverse["points"] if reverse.get("points") is not None else None
 
     @property
     def extra_state_attributes(self):
         cabin = self.coordinator.preferences["cabin"]
         return {
-            "selected": self.coordinator.standards.get(cabin),
+            "selected_reference_type": self.coordinator.preferences["standard_mode"],
+            "automatic_zone": self.coordinator.preferences.get("auto_zone", True),
             "all_cabins": self.coordinator.standards,
             "comparison_is_per_one_way": True,
             "route_group_is_manually_selected": True,
@@ -167,6 +191,48 @@ class EurobonusBelowStandardCount(EurobonusEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         return {
-            "flights": self.coordinator.data.get("below_standard", [])[:15],
+            "flights": self.coordinator.data.get("below_standard", [])[:8],
             "note": "Only cached provider records; not a bookability guarantee.",
         }
+
+class EurobonusCashEstimate(EurobonusEntity, SensorEntity):
+    """Estimated cash for the cheapest matching bookable-point itinerary."""
+
+    _attr_translation_key="estimated_cash"
+    _attr_native_unit_of_measurement="NOK"
+    _attr_icon="mdi:cash-multiple"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator,"estimated_cash")
+
+    @property
+    def native_value(self):
+        valid=[f["estimated_total_cash_nok"]
+               for f in self.coordinator.data["matches"]
+               if f.get("estimated_total_cash_nok") is not None]
+        return min(valid) if valid else None
+
+    @property
+    def extra_state_attributes(self):
+        return {"not_a_quote":True,"taxes_are_user_estimated":True,
+                "taxes_unknown_when_unconfigured":True,
+                "booking_fee_source":"https://www.sas.no/eurobonus/partner/"}
+
+
+class EurobonusHistoryCount(EurobonusEntity, SensorEntity):
+    """Persistent bounded per-itinerary price samples."""
+
+    _attr_translation_key="price_history"
+    _attr_icon="mdi:chart-line"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator,"price_history")
+
+    @property
+    def native_value(self):
+        return len(self.coordinator._history or {})
+
+    @property
+    def extra_state_attributes(self):
+        return {"latest":self.coordinator.data.get("history",[])[:8],
+                "max_samples_per_itinerary":10,"max_itineraries":600}

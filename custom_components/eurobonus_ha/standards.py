@@ -1,7 +1,7 @@
 """Official SAS EuroBonus award chart reference values, checked 2026-10-26.
 
-IMPORTANT: All configured route zones are EXPLICIT USER CHOICES. We never guess
-a destination's region from an IATA code or claim the award provider guarantees
+IMPORTANT: Route zones are only inferred for conservatively mapped IATA airports.
+Unknown zones have no automatic reference; we never claim the provider guarantees
 a specific points fare. SaaS "SAS Bonus" chart is one-way; partner is RT.
 For partner one-way SAS says 60% of the published return fare.
 """
