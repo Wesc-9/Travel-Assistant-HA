@@ -1,7 +1,7 @@
 # EuroBonus HA 🛫
 
 **Unofficial Home Assistant integration for EuroBonus award-seat searches.**  
-Status: **v0.1.0 experimental**. No SAS account, scraping, subscription, or Seats.aero Partner API key required.
+Status: **v0.2.0 experimental**. No SAS account, scraping, subscription, or Seats.aero Partner API key required.
 
 The initial data source is the **public, anonymous Seats.aero MCP server** at `https://seats.aero/mcp`. Seats.aero documents public award-flight searches within 60 days, with an anonymous IP rate limit. This integration uses runtime MCP tool discovery to avoid hardcoding unofficial SAS API endpoints. It has **not yet been live-tested against the remote MCP server from Home Assistant**; providers can change their tool schemas and restrict clients.
 
