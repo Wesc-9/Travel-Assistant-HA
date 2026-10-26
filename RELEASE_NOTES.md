@@ -1,11 +1,10 @@
-# EuroBonus HA v0.4.6 – poenggrense og flere destinasjoner
+# EuroBonus HA v0.4.7 – mobilvarsling under registrering
 
-- **Trondheim → Alicante, SAS Economy:** viser automatisk ordinær referanse **15 000 poeng per person én vei** når riktig prisområde er kjent.
-- Nytt kort poengsteg etter flyplassvalgene. Du kan velge en **egen maksimalpris** (for eksempel 10 000 poeng) eller 0 for ubegrenset søk, samt om søket bare skal vise reiser under standardpris.
-- Viser standardprisen per valgt flyplasspar, også når flere destinasjoner er valgt.
-- Støtter flere destinasjonsflyplasser i ett søk. Søkemotoren bruker dokumenterte lister når kilden støtter dem, ellers atskilte søk med en fast sikkerhetsgrense for antall API-kall.
-- Retter at Seats.aero-søkeren var for streng på verktøynavn, feltkombinasjoner og lange datoperioder. Bruker riktig `sas`-kildeidentifikator.
-- Bedre feilmelding dersom det offentlige MCP-endepunktet faktisk ikke tilbyr kompatible anonymt tilgjengelige søkeverktøy.
-- Eksisterende søk kan endres via **Konfigurer → Poeng og lavprissøk**; ingen fjerning av tidligere innstillinger.
+- Registreringsflyten har nå et tydelig valg **«Aktiver mobilvarsler for nye treff»** (av som standard).
+- Samme registreringsside lar brukeren velge en eksisterende Home Assistant Companion-telefon fra en dynamisk nedtrekksliste.
+- Hvis mobilvarsler er på, må en registrert telefon velges. Uten registrert telefon kan man fortsatt fullføre med varsler av.
+- Eksisterende **«Send testvarsel»**-knapp beholdes blant EuroBonus-enhetens entiteter og fungerer også ved manglende flysøksdata.
+- Mobile push-varsel fortsetter å gjelde bare nye aktuelle treff og registrerte poengprisfall, ikke hver oppdatering av alle eksisterende reiser.
+- Alle valgte destinasjoner søkes som **ett separat søk per flyplasspar**. Dermed støttes flere «Til»-flyplasser selv når datakilden mangler søk med flyplassliste. Maks 100 fjernkall per skanning for å beskytte tjenesten.
 
-**Viktig:** Vi har testet logikken og konfigurasjonsskjemaene lokalt i GitHub, men kan ennå ikke bekrefte at det offentlige Seats.aero MCP tilbyr et fungerende, komplett søk for akkurat din rute. Offentlige cachedata er ikke sanntidsbekreftet bonusinventar.
+**Merk:** Offentlig Seats.aero MCP kan fortsatt mangle egnet anonymt bonusreiseverktøy. Denne versjonen er testet med simulerte provider-svar og Home Assistant sitt oppsettskjema, ikke med garantert live-tilgjengelighet.

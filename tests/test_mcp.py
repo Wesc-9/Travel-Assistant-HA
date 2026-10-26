@@ -12,10 +12,45 @@ sys.path.insert(0, str(ROOT))
 package = types.ModuleType("custom_components.eurobonus_ha")
 package.__path__ = [str(ROOT / "custom_components/eurobonus_ha")]
 sys.modules.setdefault("custom_components.eurobonus_ha", package)
-from custom_components.eurobonus_ha.mcp import _build_arguments, normalize_results, MCPError, _score
+from custom_components.eurobonus_ha.mcp import _build_arguments, normalize_results, MCPError, _score, SeatsMCPClient
 
 
 class TestMCP(unittest.TestCase):
+    def test_search_runs_each_selected_destination_separately(self):
+        import asyncio
+        client = SeatsMCPClient(None)
+        seen = []
+        async def mock_call(method, params=None, notification=False):
+            if method == "initialize":
+                return {"protocolVersion":"2025-06-18"}
+            if method == "notifications/initialized":
+                return {}
+            if method == "tools/list":
+                return {"tools":[{
+                    "name":"search_awards",
+                    "description":"Cached award seats",
+                    "inputSchema":{"properties":{
+                        "origin":{"type":"string"},
+                        "destination":{"type":"string"},
+                        "startDate":{"type":"string"},
+                        "endDate":{"type":"string"},
+                        "source":{"type":"string"}
+                    },"required":["origin","destination","startDate","endDate"]}
+                }]}
+            if method == "tools/call":
+                seen.append(params["arguments"])
+                return {"content":[{"type":"text","text":"{}"}]}
+            raise AssertionError(method)
+        client._call = mock_call
+        results = asyncio.run(client.search(
+            origins=["TRD"],destinations=["ALC","AGP","BCN"],
+            start=date(2026,11,1),end=date(2026,11,20),
+            cabin="economy",passengers=2
+        ))
+        self.assertEqual(len(results),3)
+        self.assertEqual([v["destination"] for v in seen],["ALC","AGP","BCN"])
+        self.assertTrue(all(v["origin"] == "TRD" and v["source"] == "sas" for v in seen))
+
     def test_range_schema(self):
         schema = {"properties": {
             "origins": {"type": "array"}, "destinations": {"type": "array"},

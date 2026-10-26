@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.6 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.7 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -32,12 +32,9 @@ The initial Home Assistant form now has only six fields: two **searchable airpor
 
 All other choices live under integration **Configure** options, grouped into smaller pages: Trip, Exact dates, Points, Cash costs, Alerts, Data source, and Fare reference. No night-count sliders are shown. Outbound/return legs are paired within the selected travel window without manual night selection. Existing stored watches and custom point filters are preserved.
 
-## Mobile notifications and direct booking access (v0.4.5)
+## Mobile notifications and direct booking access (v0.4.7)
 
-After selecting the route, Home Assistant shows a **small optional second
-screen** listing smartphones already registered for push notifications with
-the Home Assistant Companion app (`notify.mobile_app_*` services). Choose one
-phone, or choose no phone and set it later under **Configure → Varsler**.
+After choosing route and points ceiling, setup presents a dedicated **Mobile notifications** screen containing **two controls on one page**: a switch labeled "Aktiver mobilvarsler" (off by default) and a dropdown of registered Home Assistant Companion phones (`notify.mobile_app_*`). Enable the switch and select a phone to receive new qualifying matches. Leave it disabled and choose no phone to finish setup without mobile notifications. If no phones are registered, setup still completes and explains how to enable this later in **Configure → Varsler**.
 Only existing registered notification targets are selectable; the integration
 never asks for your Apple/Google account, push token or SAS login.
 
@@ -75,7 +72,7 @@ edit the target under **Configure → Varsler** and run the test button again.
 
 ## Published fare reference and your own points limit (v0.4.6)
 
-On the first page you can select **multiple destination airports** from the searchable city/IATA dropdown (e.g. Alicante, Málaga, Barcelona) and/or multiple origins. The integration persists the full selection and, depending on the public provider's advertised search schema, either sends comma-separated airport lists or breaks the request into separate origin/destination pairs.
+On the first page you can select **multiple destination airports** from the searchable city/IATA dropdown (e.g. Alicante, Málaga, Barcelona) and/or multiple origins. The integration preserves all selected destinations and runs **one query per origin/destination pair** so it works with provider tools that only accept a single airport. It caps total remote calls at 100 per scan, and explains how to narrow an excessive search.
 
 The next **points** page displays a **published standard comparison for every selected route**, calculated from manually curated airport-to-country mappings and SAS/partner fare charts. Example: **Trondheim (TRD) → Alicante (ALC), SAS Economy: 15,000 points per person, one way**. You may set **any maximum points price**, e.g. 10,000, or **0 for unlimited**. Independently, enable **Only below standard**. Current watches can adjust this in **Configure → Points and bargain search** without recreating the search.
 

@@ -21,10 +21,15 @@
         }
       },
       "mobile": {
-        "title": "Notify your phone",
-        "description": "Choose a phone already registered with Home Assistant Companion. Or select no phone and enable it later under Configure → Alerts. Send a test from the button entity.",
+        "title": "Mobile alerts – enable and choose phone",
+        "description": "Turn on mobile alerts and select the phone to receive new matching trips and price drops. {phone_status} The Send test notification button appears on your EuroBonus device after setup.",
         "data": {
-          "mobile_target": "Select phone for award notifications"
+          "notify": "Enable mobile alerts for new matches",
+          "mobile_target": "Choose registered mobile phone"
+        },
+        "data_description": {
+          "notify": "Off by default. Sends only for new qualifying flights and observed price drops.",
+          "mobile_target": "The list comes from Home Assistant Companion phones already registered. Choose no phone when notifications are off."
         }
       },
       "budget": {
@@ -53,7 +58,8 @@
       "voucher": "2-for-1 estimate requires exactly two travelers.",
       "source": "Unsupported data source.",
       "cabin": "Invalid cabin.",
-      "mobile": "This phone has no registered Home Assistant notification service."
+      "mobile": "This phone has no registered Home Assistant notification service.",
+      "mobile_required": "Select a phone or turn off Enable mobile alerts."
     },
     "abort": {
       "already_configured": "This search is already configured."
@@ -125,11 +131,11 @@
         "title": "Alerts",
         "description": "Select a registered phone and what should trigger a notification. Previously seen results are not resent on refresh.",
         "data": {
-          "notify": "Notify for new matches",
+          "notify": "Enable new-match notifications",
           "notify_only_deals": "Notify only on bargains",
           "notify_price_drops": "Notify on points price drops",
           "interval_hours": "Hours between scans (min 6)",
-          "mobile_target": "Send mobile push notifications to"
+          "mobile_target": "Phone receiving notifications"
         },
         "data_description": {
           "mobile_target": "Shows phones with a registered notify.mobile_app service. Check Companion app registration and notification permissions if yours is missing.",

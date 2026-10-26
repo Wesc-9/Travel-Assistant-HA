@@ -21,10 +21,15 @@
         }
       },
       "mobile": {
-        "title": "Varsler til mobilen din",
-        "description": "Velg en mobil som allerede er koblet til Home Assistant Companion. Du kan velge «Ingen mobil» og aktivere dette senere via Konfigurer → Varsler. Test varsler med knappen under enheten.",
+        "title": "Mobilvarsler – aktiver og velg telefon",
+        "description": "Slå på mobilvarsler og velg telefonen som skal motta nye bonusreiser og prisfall. {phone_status} «Send testvarsel»-knappen vises på EuroBonus-enheten etter registrering.",
         "data": {
-          "mobile_target": "Velg mobil for EuroBonus-varsler"
+          "notify": "Aktiver mobilvarsler for nye treff",
+          "mobile_target": "Velg registrert mobil"
+        },
+        "data_description": {
+          "notify": "Av som standard. Sendes bare ved nye treff som oppfyller søkefiltrene, eller ved poengprisfall.",
+          "mobile_target": "Listen hentes fra mobilene som allerede er registrert med Home Assistant Companion. Velg «Ingen mobil» når varsling er avslått."
         }
       },
       "budget": {
@@ -53,7 +58,8 @@
       "voucher": "2-for-1-estimat krever nøyaktig 2 reisende.",
       "source": "Ugyldig datakilde.",
       "cabin": "Ugyldig reiseklasse.",
-      "mobile": "Denne mobilen er ikke registrert for varsling i Home Assistant."
+      "mobile": "Denne mobilen er ikke registrert for varsling i Home Assistant.",
+      "mobile_required": "Velg en mobil, eller slå av «Aktiver mobilvarsler»."
     },
     "abort": {
       "already_configured": "Dette søket er allerede konfigurert."
@@ -125,11 +131,11 @@
         "title": "Varsler",
         "description": "Velg en registrert mobil og hvilke nye treff som skal gi varsel. Eksisterende treff sendes ikke på nytt ved hver oppdatering.",
         "data": {
-          "notify": "Varsle ved nye treff",
+          "notify": "Aktiver varsler ved nye treff",
           "notify_only_deals": "Varsle bare når det er gunstig",
           "notify_price_drops": "Varsle ved poengprisfall",
           "interval_hours": "Timer mellom søk (minst 6)",
-          "mobile_target": "Send push-varsler til mobil"
+          "mobile_target": "Mobilen som skal motta varsler"
         },
         "data_description": {
           "mobile_target": "Listen viser mobiltelefoner med en registrert notify.mobile_app-tjeneste. Hvis telefonen ikke vises, kontroller Companion-appen og varslingstillatelser.",

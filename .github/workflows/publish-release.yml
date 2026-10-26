@@ -77,7 +77,12 @@ jobs:
               class FakeHA:
                   services = FakeServices()
               form = mobile_schema(FakeHA())
-              assert len(form.schema) == 1
+              assert len(form.schema) == 2
+              from custom_components.eurobonus_ha.const import CONF_NOTIFY, CONF_MOBILE_TARGET
+              mobile_values = form({CONF_NOTIFY:True,CONF_MOBILE_TARGET:"mobile_app_iphone_18"})
+              assert mobile_values[CONF_NOTIFY] is True
+              assert mobile_values[CONF_MOBILE_TARGET] == "mobile_app_iphone_18"
+              assert len(mobile_schema(FakeHA(), notify_enabled=False).schema) == 2
               from custom_components.eurobonus_ha.mobile_notifications import available_mobiles
               assert available_mobiles(FakeHA()) == [("mobile_app_iphone_18","Iphone 18")]
               print("Compact form, mobile selection and options menu pass")
