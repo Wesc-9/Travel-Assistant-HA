@@ -23,6 +23,12 @@ class Features(unittest.TestCase):
         p={"fare_program":"sas","auto_zone":False,"sas_category":"nordic_plus"}
         self.assertEqual(fare_reference(p,"ZZZ","YYY","economy")["points"],10000)
 
+    def test_partner_domestic_special_zone(self):
+        ref=fare_reference({"fare_program":"partner","auto_zone":True},
+                           "OSL","TRD","economy")
+        self.assertEqual(ref["return_points"],20000)
+        self.assertEqual(ref["points"],12000)
+
     def test_booking_fee_tiers(self):
         self.assertEqual(partner_booking_fee_nok("OSL","BCN","economy"),250)
         self.assertEqual(partner_booking_fee_nok("OSL","JFK","business"),950)

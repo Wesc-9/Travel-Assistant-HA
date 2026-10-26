@@ -94,6 +94,12 @@ def fare_reference(preferences: dict, origin: str, destination: str, cabin: str)
             return {"points":None,"return_points":None,"reference_type":"unmapped",
                     "source_url":None,"label":"Ukjent partnerregion",
                     "basis":"Unknown partner zone","fare_program":program}
+        # The partner chart has special domestic return fares.
+        domestic = {"NO":"domestic_norway","SE":"domestic_sweden",
+                    "DK":"domestic_denmark","ES":"domestic_spain",
+                    "FR":"domestic_france"}
+        if from_country==to_country and from_country in domestic:
+            origin_zone=dest_zone=domestic[from_country]
         p["partner_origin_zone"]=origin_zone
         p["partner_destination_zone"]=dest_zone
     result=published_standard(p,cabin)
