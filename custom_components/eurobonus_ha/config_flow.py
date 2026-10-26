@@ -12,6 +12,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .airport_choices import airport_choices
+from .airports import fare_reference
 from .mobile_notifications import available_mobiles, NO_MOBILE
 from .standards import SAS_CATEGORIES, SAS_CATEGORY_LABELS, PARTNER_ZONES
 from .const import (
@@ -167,6 +168,43 @@ def dates_schema(d: dict) -> vol.Schema:
     return vol.Schema(form)
 
 
+def quick_budget_schema(d: dict) -> vol.Schema:
+    """Keep the custom maximum immediately after selecting a route."""
+    return vol.Schema({
+        vol.Required(CONF_MAX_POINTS, default=d[CONF_MAX_POINTS]):
+            number_box(0, 5000000),
+        vol.Required(CONF_ONLY_BELOW_STANDARD, default=d[CONF_ONLY_BELOW_STANDARD]):
+            bool,
+    })
+
+
+def route_reference_summary(prefs: dict) -> str:
+    """Describe a selected route's published comparison before any search."""
+    cabin = prefs.get(CONF_CABIN, "economy")
+    if cabin == "any":
+        return "Velg en bestemt reiseklasse for å se en standardpris."
+    lines = []
+    for origin in prefs[CONF_ORIGINS].split(","):
+        for destination in prefs[CONF_DESTINATIONS].split(","):
+            reference = fare_reference(prefs, origin, destination, cabin)
+            amount = reference.get("points")
+            if amount is not None and prefs[CONF_TRIP_TYPE] == "round_trip":
+                # This compares two independently observed one-way awards.
+                if prefs[CONF_FARE_PROGRAM] == "partner":
+                    amount *= 2
+                elif prefs[CONF_STANDARD_MODE] == "custom":
+                    amount = int(prefs[CONF_REFERENCE_POINTS])
+                else:
+                    other = fare_reference(prefs, destination, origin, cabin)
+                    amount = amount + other["points"] if other.get("points") is not None else None
+            price = (
+                f"{amount:,}".replace(",", " ") + " poeng"
+                if amount is not None else "ukjent standardpris"
+            )
+            lines.append(f"{origin} → {destination}: {price}")
+    return " | ".join(lines[:16])
+
+
 def points_schema(d: dict) -> vol.Schema:
     """Optional point ceilings and actual below-standard filters."""
     return vol.Schema({
@@ -270,9 +308,29 @@ class EurobonusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = str(err)
             else:
                 self._pending = prefs
-                return await self.async_step_mobile()
+                return await self.async_step_budget()
         return self.async_show_form(
             step_id="user", data_schema=route_schema(DEFAULTS), errors=errors,
+        )
+
+    async def async_step_budget(self, user_input=None):
+        """Show official points reference and let the user choose any ceiling."""
+        errors = {}
+        if user_input is not None:
+            try:
+                proposed = validate({**self._pending, **user_input})
+            except ValueError as err:
+                errors["base"] = str(err)
+            else:
+                self._pending = proposed
+                return await self.async_step_mobile()
+        return self.async_show_form(
+            step_id="budget",
+            data_schema=quick_budget_schema(self._pending),
+            errors=errors,
+            description_placeholders={
+                "standard_description": route_reference_summary(self._pending),
+            },
         )
 
     async def async_step_mobile(self, user_input=None):
