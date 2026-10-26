@@ -15,7 +15,7 @@ pkg.__path__=[str(ROOT/"custom_components/eurobonus_ha")]
 sys.modules.setdefault("custom_components.eurobonus_ha",pkg)
 
 from custom_components.eurobonus_ha.external_scanner import (
-    validate_scanner_url, scan_payload, scanner_call, ScannerBridgeError,
+    validate_scanner_url, scan_payload, scan_jobs, scanner_call, ScannerBridgeError,
 )
 
 
@@ -90,18 +90,42 @@ class ExternalScannerTests(unittest.TestCase):
         self.assertNotIn("cookies",scan)
         self.assertNotIn("credentials",scan)
 
-    def test_roundtrip_union_bounded_not_hidden_cartesian_requests(self):
-        scan=scan_payload(prefs(trip_type="round_trip"),date(2026,10,26))
-        self.assertEqual(scan["origins"],["ALC","TRD"])
-        self.assertEqual(scan["destinations"],["ALC","TRD"])
-        with self.assertRaises(ScannerBridgeError):
-            scan_payload(prefs(trip_type="round_trip",destinations="ALC,AGP"),
-                         date(2026,10,26))
+    def test_roundtrip_never_contains_self_routes_or_cross_destinations(self):
+        jobs=scan_jobs(prefs(trip_type="round_trip",destinations="ALC,AGP"),
+                       date(2026,10,26))
+        pairs=[(x["origins"][0],x["destinations"][0]) for x in jobs]
+        self.assertEqual(pairs,[
+            ("TRD","ALC"),("TRD","AGP"),("ALC","TRD"),("AGP","TRD")
+        ])
+        self.assertTrue(all(o!=d for o,d in pairs))
+        self.assertEqual(len(jobs),4)
+        self.assertTrue(all(len(x["origins"])==len(x["destinations"])==1 for x in jobs))
 
     def test_multi_destinations_one_way(self):
-        scan=scan_payload(prefs(destinations="ALC,AGP,BCN"),date(2026,10,26))
-        self.assertEqual(scan["destinations"],["AGP","ALC","BCN"])
-        self.assertEqual(scan["end_date"],"2026-11-01")
+        jobs=scan_jobs(prefs(destinations="ALC,AGP,BCN"),date(2026,10,26))
+        self.assertEqual([x["destinations"] for x in jobs],[["ALC"],["AGP"],["BCN"]])
+        self.assertEqual(jobs[0]["end_date"],"2026-11-01")
+
+    def test_sixty_day_window_fully_planned_as_manual_seven_day_jobs(self):
+        jobs=scan_jobs(prefs(lookahead_days=60),date(2026,10,26))
+        self.assertEqual(len(jobs),9)
+        self.assertEqual(jobs[0]["start_date"],"2026-10-26")
+        self.assertEqual(jobs[0]["end_date"],"2026-11-01")
+        self.assertEqual(jobs[-1]["start_date"],"2026-12-21")
+        self.assertEqual(jobs[-1]["end_date"],"2026-12-24")
+        self.assertTrue(all(
+            (date.fromisoformat(x["end_date"])-date.fromisoformat(x["start_date"])).days < 7
+            for x in jobs
+        ))
+        self.assertEqual(len(scan_jobs(prefs(lookahead_days=30),date(2026,10,26))),5)
+
+    def test_planner_bounds_excessive_airport_combinations(self):
+        with self.assertRaisesRegex(ScannerBridgeError,"over 200"):
+            scan_jobs(prefs(
+                origins="TRD,OSL,BGO,SVG,BOO,TOS,AES,EVE",
+                destinations="ALC,AGP,BCN,MAD,PMI,CDG,LHR,JFK",
+                trip_type="round_trip",lookahead_days=60,
+            ),date(2026,10,26))
 
     def test_start_calls_only_fixed_upstream_api(self):
         sess=Session()
