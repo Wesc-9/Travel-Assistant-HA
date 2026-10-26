@@ -16,7 +16,7 @@ Click the badge above. You must have **HACS** installed. In your own Home Assist
 
 - **Data source:** public anonymous Seats.aero MCP; alternatively import a separately generated [awardflights results.csv](docs/awardflights_compat.md).
 - **Origin/destination:** comma-separated three-letter IATA airport codes.
-- **Trip type:** one-way or round-trip; for round-trip choose a minimum and maximum stay length (1–30 nights). Pairs are *suggestions*, not a verified single booking.
+- **Trip type:** one-way or round-trip; for round-trip choose a minimum and maximum stay length (1–30 nights). Pairs are *suggestions*, not a verified single booking. For partner awards, the combined estimate sums **two independently observed one-way prices** (normally 120% of a published round-trip chart). Actual bookable partner return pricing may differ. Partner booking fees depend on whether one combined reservation can be made.
 - **Travel window:** date range or rolling search within **60 days**; exact MCP tool restrictions may be narrower.
 - **Cabin and seat count:** Economy, Premium Economy, Business, First or any (as provider supports), 1–9 passengers.
 - **Points:** independent custom minimum / maximum points *per traveler and itinerary*, default **unlimited**. No fixed **8,000** point ceiling.
