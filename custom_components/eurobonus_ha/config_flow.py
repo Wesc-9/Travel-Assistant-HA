@@ -1,152 +1,218 @@
-"""UI setup and options for an anonymous EuroBonus search watch."""
+"""Compact Home Assistant setup; advanced filters are edited on separate pages."""
 from __future__ import annotations
 
 from datetime import date, timedelta
 import re
 
 import voluptuous as vol
-
 from homeassistant import config_entries
-from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectOptionDict
+from homeassistant.helpers.selector import (
+    NumberSelector, NumberSelectorConfig, NumberSelectorMode,
+    SelectSelector, SelectSelectorConfig, SelectSelectorMode, SelectOptionDict,
+)
 
+from .airport_choices import airport_choices
 from .standards import SAS_CATEGORIES, SAS_CATEGORY_LABELS, PARTNER_ZONES
 from .const import (
-    CONF_DATA_SOURCE, CONF_AUTO_ZONE, CONF_TRIP_TYPE, CONF_MIN_NIGHTS, CONF_MAX_NIGHTS,
-    CONF_VOUCHER, CONF_TAXES_NOK, CONF_EXTRA_CASH_NOK, CONF_MAX_CASH_NOK,
-    CONF_MIN_SAVING_PERCENT, CONF_NOTIFY_PRICE_DROPS,
-    CONF_FARE_PROGRAM, CONF_SAS_CATEGORY,
-    CONF_PARTNER_ORIGIN_ZONE, CONF_PARTNER_DESTINATION_ZONE,
-    CONF_STANDARD_MODE, CONF_ONLY_BELOW_STANDARD,
-    CABINS, CONF_CABIN, CONF_DESTINATIONS, CONF_END_DATE, CONF_INTERVAL,
-    CONF_LOOKAHEAD, CONF_MAX_POINTS, CONF_MIN_POINTS, CONF_DEAL_THRESHOLD,
-    CONF_REFERENCE_POINTS, CONF_ONLY_DEALS, CONF_NOTIFY_ONLY_DEALS,
-    CONF_NOTIFY, CONF_ORIGINS,
-    CONF_PASSENGERS, CONF_START_DATE, DEFAULTS, DOMAIN, MAX_SEARCH_DAYS,
+    CABINS, CONF_AUTO_ZONE, CONF_CABIN, CONF_DATA_SOURCE, CONF_DEAL_THRESHOLD,
+    CONF_DESTINATIONS, CONF_END_DATE, CONF_EXTRA_CASH_NOK,
+    CONF_FARE_PROGRAM, CONF_INTERVAL, CONF_LOOKAHEAD, CONF_MAX_CASH_NOK,
+    CONF_MAX_POINTS, CONF_MIN_POINTS, CONF_MIN_SAVING_PERCENT, CONF_NOTIFY,
+    CONF_NOTIFY_ONLY_DEALS, CONF_NOTIFY_PRICE_DROPS, CONF_ONLY_BELOW_STANDARD,
+    CONF_ONLY_DEALS, CONF_ORIGINS, CONF_PARTNER_DESTINATION_ZONE,
+    CONF_PARTNER_ORIGIN_ZONE, CONF_PASSENGERS, CONF_REFERENCE_POINTS,
+    CONF_SAS_CATEGORY, CONF_STANDARD_MODE, CONF_START_DATE, CONF_TAXES_NOK,
+    CONF_TRIP_TYPE, CONF_VOUCHER, DEFAULTS, DOMAIN, MAX_SEARCH_DAYS,
+)
+
+# All optional fields stay in the saved configuration, but the user only sees
+# six essentials during setup. Multiple route values are stored as CSV for
+# backward compatibility with all previously created HACS entries.
+ROUTE_FIELDS = (
+    CONF_ORIGINS, CONF_DESTINATIONS, CONF_CABIN, CONF_PASSENGERS,
+    CONF_TRIP_TYPE, CONF_LOOKAHEAD,
 )
 
 
+def normalize_airports(value: str | list[str]) -> str:
+    """Persist multiple dropdown picks as the existing comma-separated format."""
+    raw = value if isinstance(value, list) else str(value).split(",")
+    cleaned = [str(code).strip().upper() for code in raw if str(code).strip()]
+    if not 1 <= len(cleaned) <= 8 or any(
+        re.fullmatch(r"[A-Z]{3}", code) is None for code in cleaned
+    ):
+        raise ValueError("airports")
+    return ",".join(dict.fromkeys(cleaned))
+
+
 def validate(values: dict) -> dict:
-    """Validate preferences; never request or store airline login details."""
+    """Validate the full merged configuration, including historic settings."""
     result = {**DEFAULTS, **values}
     for key in (CONF_ORIGINS, CONF_DESTINATIONS):
-        parts = [x.strip().upper() for x in str(result[key]).split(",") if x.strip()]
-        if not 1 <= len(parts) <= 8 or any(not re.fullmatch(r"[A-Z]{3}", x) for x in parts):
-            raise ValueError("airports")
-        result[key] = ",".join(dict.fromkeys(parts))
+        result[key] = normalize_airports(result[key])
     if set(result[CONF_ORIGINS].split(",")) & set(result[CONF_DESTINATIONS].split(",")):
         raise ValueError("same_airport")
-    start_text, end_text = result[CONF_START_DATE].strip(), result[CONF_END_DATE].strip()
-    if bool(start_text) != bool(end_text):
+
+    begin = str(result[CONF_START_DATE] or "").strip()
+    finish = str(result[CONF_END_DATE] or "").strip()
+    if bool(begin) != bool(finish):
         raise ValueError("dates")
-    if start_text:
+    if begin:
         try:
-            start, end = date.fromisoformat(start_text), date.fromisoformat(end_text)
+            start_date, end_date = date.fromisoformat(begin), date.fromisoformat(finish)
         except ValueError as err:
             raise ValueError("dates") from err
-        if start < date.today() or end < start or end > date.today() + timedelta(days=MAX_SEARCH_DAYS):
+        if (start_date < date.today()
+                or end_date < start_date
+                or end_date > date.today() + timedelta(days=MAX_SEARCH_DAYS)):
             raise ValueError("date_range")
+    result[CONF_START_DATE], result[CONF_END_DATE] = begin, finish
     if not (1 <= int(result[CONF_LOOKAHEAD]) <= MAX_SEARCH_DAYS):
         raise ValueError("date_range")
+    if result[CONF_CABIN] not in CABINS:
+        raise ValueError("cabin")
     if not (1 <= int(result[CONF_PASSENGERS]) <= 9):
         raise ValueError("passengers")
-    if int(result[CONF_MIN_POINTS]) and int(result[CONF_MAX_POINTS]) and int(result[CONF_MIN_POINTS]) > int(result[CONF_MAX_POINTS]):
-        raise ValueError("point_range")
+    if result[CONF_TRIP_TYPE] not in ("one_way", "round_trip"):
+        raise ValueError("trip")
+    if int(result[CONF_MIN_POINTS]) and int(result[CONF_MAX_POINTS]):
+        if int(result[CONF_MIN_POINTS]) > int(result[CONF_MAX_POINTS]):
+            raise ValueError("point_range")
     if int(result[CONF_DEAL_THRESHOLD]) < 0 or int(result[CONF_REFERENCE_POINTS]) < 1:
         raise ValueError("point_range")
-    if result[CONF_FARE_PROGRAM] not in ("sas", "partner") or result[CONF_STANDARD_MODE] not in ("official", "custom"):
+    if result[CONF_ONLY_DEALS] and not int(result[CONF_DEAL_THRESHOLD]):
+        raise ValueError("point_range")
+    if result[CONF_FARE_PROGRAM] not in ("sas", "partner"):
+        raise ValueError("standard")
+    if result[CONF_STANDARD_MODE] not in ("official", "custom"):
         raise ValueError("standard")
     if result[CONF_SAS_CATEGORY] not in SAS_CATEGORIES:
         raise ValueError("standard")
-    if (result[CONF_PARTNER_ORIGIN_ZONE] not in PARTNER_ZONES or
-            result[CONF_PARTNER_DESTINATION_ZONE] not in PARTNER_ZONES):
+    if (result[CONF_PARTNER_ORIGIN_ZONE] not in PARTNER_ZONES
+            or result[CONF_PARTNER_DESTINATION_ZONE] not in PARTNER_ZONES):
         raise ValueError("standard")
-    if result[CONF_DATA_SOURCE] not in ("seats_mcp","awardflights_csv"):
+    if result[CONF_DATA_SOURCE] not in ("seats_mcp", "awardflights_csv"):
         raise ValueError("source")
-    if result[CONF_TRIP_TYPE] not in ("one_way","round_trip"):
-        raise ValueError("trip")
-    if not (1 <= int(result[CONF_MIN_NIGHTS]) <= int(result[CONF_MAX_NIGHTS]) <= 30):
-        raise ValueError("trip")
     if result[CONF_VOUCHER] and int(result[CONF_PASSENGERS]) != 2:
         raise ValueError("voucher")
-    if result[CONF_ONLY_DEALS] and not int(result[CONF_DEAL_THRESHOLD]):
-        raise ValueError("point_range")
-    if int(result[CONF_INTERVAL]) < 6:
+    if not 6 <= int(result[CONF_INTERVAL]) <= 48:
         raise ValueError("interval")
     return result
 
 
-def schema(defaults: dict) -> vol.Schema:
-    """Build the same form for setup and later editing."""
+def dropdown(pairs, *, multiple=False, custom=False):
+    return SelectSelector(SelectSelectorConfig(
+        options=[SelectOptionDict(value=value, label=label) for value, label in pairs],
+        mode=SelectSelectorMode.DROPDOWN,
+        multiple=multiple,
+        custom_value=custom,
+        sort=False,
+    ))
+
+
+def number_box(minimum: int, maximum: int):
+    return NumberSelector(NumberSelectorConfig(
+        min=minimum, max=maximum, step=1, mode=NumberSelectorMode.BOX,
+    ))
+
+
+def route_schema(defaults: dict) -> vol.Schema:
+    """First page: origins/destinations, seats, cabin, direction and period."""
+    airports = airport_choices()
     return vol.Schema({
-        vol.Required(CONF_ORIGINS, default=defaults[CONF_ORIGINS]): str,
-        vol.Required(CONF_DESTINATIONS, default=defaults[CONF_DESTINATIONS]): str,
-        vol.Required(CONF_DATA_SOURCE, default=defaults[CONF_DATA_SOURCE]): SelectSelector(
-            SelectSelectorConfig(options=[
-                SelectOptionDict(value="seats_mcp",label="Seats.aero – gratis offentlig MCP"),
-                SelectOptionDict(value="awardflights_csv",label="awardflights – importer eksportert results.csv"),
-            ])
-        ),
-        vol.Required(CONF_CABIN, default=defaults[CONF_CABIN]): vol.In(CABINS),
-        vol.Required(CONF_TRIP_TYPE, default=defaults[CONF_TRIP_TYPE]): SelectSelector(
-            SelectSelectorConfig(options=[
-                SelectOptionDict(value="one_way",label="Kun én vei"),
-                SelectOptionDict(value="round_trip",label="Tur-retur"),
-            ])
-        ),
-        vol.Required(CONF_MIN_NIGHTS, default=defaults[CONF_MIN_NIGHTS]): vol.All(vol.Coerce(int),vol.Range(min=1,max=30)),
-        vol.Required(CONF_MAX_NIGHTS, default=defaults[CONF_MAX_NIGHTS]): vol.All(vol.Coerce(int),vol.Range(min=1,max=30)),
-        vol.Required(CONF_AUTO_ZONE, default=defaults[CONF_AUTO_ZONE]): bool,
-        vol.Required(CONF_PASSENGERS, default=defaults[CONF_PASSENGERS]): vol.All(vol.Coerce(int), vol.Range(min=1, max=9)),
-        vol.Required(CONF_LOOKAHEAD, default=defaults[CONF_LOOKAHEAD]): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
-        vol.Optional(CONF_START_DATE, default=defaults[CONF_START_DATE]): str,
-        vol.Optional(CONF_END_DATE, default=defaults[CONF_END_DATE]): str,
-        vol.Required(CONF_MIN_POINTS, default=defaults[CONF_MIN_POINTS]): vol.All(vol.Coerce(int), vol.Range(min=0)),
-        vol.Required(CONF_MAX_POINTS, default=defaults[CONF_MAX_POINTS]): vol.All(vol.Coerce(int), vol.Range(min=0)),
-        vol.Required(CONF_FARE_PROGRAM, default=defaults[CONF_FARE_PROGRAM]): SelectSelector(
-            SelectSelectorConfig(options=[
-                SelectOptionDict(value="sas", label="SAS Bonus – én vei"),
-                SelectOptionDict(value="partner", label="Partnerbonus – 60 % av tur-retur"),
-            ])
-        ),
-        vol.Required(CONF_SAS_CATEGORY, default=defaults[CONF_SAS_CATEGORY]): SelectSelector(
-            SelectSelectorConfig(options=[
-                SelectOptionDict(value=k, label=v) for k, v in SAS_CATEGORY_LABELS.items()
-            ])
-        ),
-        vol.Required(CONF_PARTNER_ORIGIN_ZONE, default=defaults[CONF_PARTNER_ORIGIN_ZONE]): SelectSelector(
-            SelectSelectorConfig(options=[
-                SelectOptionDict(value=k, label=v) for k, v in PARTNER_ZONES.items()
-            ])
-        ),
-        vol.Required(CONF_PARTNER_DESTINATION_ZONE, default=defaults[CONF_PARTNER_DESTINATION_ZONE]): SelectSelector(
-            SelectSelectorConfig(options=[
-                SelectOptionDict(value=k, label=v) for k, v in PARTNER_ZONES.items()
-            ])
-        ),
-        vol.Required(CONF_STANDARD_MODE, default=defaults[CONF_STANDARD_MODE]): SelectSelector(
-            SelectSelectorConfig(options=[
-                SelectOptionDict(value="official", label="SAS – offisiell poengtabell"),
-                SelectOptionDict(value="custom", label="Egen sammenligningspris"),
-            ])
-        ),
-        vol.Required(CONF_ONLY_BELOW_STANDARD, default=defaults[CONF_ONLY_BELOW_STANDARD]): bool,
-        vol.Required(CONF_DEAL_THRESHOLD, default=defaults[CONF_DEAL_THRESHOLD]): vol.All(vol.Coerce(int), vol.Range(min=0)),
-        vol.Required(CONF_REFERENCE_POINTS, default=defaults[CONF_REFERENCE_POINTS]): vol.All(vol.Coerce(int), vol.Range(min=1)),
-        vol.Required(CONF_ONLY_DEALS, default=defaults[CONF_ONLY_DEALS]): bool,
-        vol.Required(CONF_NOTIFY_ONLY_DEALS, default=defaults[CONF_NOTIFY_ONLY_DEALS]): bool,
-        vol.Required(CONF_MIN_SAVING_PERCENT, default=defaults[CONF_MIN_SAVING_PERCENT]): vol.All(vol.Coerce(int),vol.Range(min=0,max=99)),
-        vol.Required(CONF_VOUCHER, default=defaults[CONF_VOUCHER]): bool,
-        vol.Required(CONF_TAXES_NOK, default=defaults[CONF_TAXES_NOK]): vol.All(vol.Coerce(int),vol.Range(min=0)),
-        vol.Required(CONF_EXTRA_CASH_NOK, default=defaults[CONF_EXTRA_CASH_NOK]): vol.All(vol.Coerce(int),vol.Range(min=0)),
-        vol.Required(CONF_MAX_CASH_NOK, default=defaults[CONF_MAX_CASH_NOK]): vol.All(vol.Coerce(int),vol.Range(min=0)),
-        vol.Required(CONF_NOTIFY_PRICE_DROPS, default=defaults[CONF_NOTIFY_PRICE_DROPS]): bool,
-        vol.Required(CONF_INTERVAL, default=defaults[CONF_INTERVAL]): vol.All(vol.Coerce(int), vol.Range(min=6, max=48)),
-        vol.Required(CONF_NOTIFY, default=defaults[CONF_NOTIFY]): bool,
+        vol.Required(CONF_ORIGINS, default=defaults[CONF_ORIGINS].split(",")):
+            dropdown(airports, multiple=True, custom=True),
+        vol.Required(CONF_DESTINATIONS, default=defaults[CONF_DESTINATIONS].split(",")):
+            dropdown(airports, multiple=True, custom=True),
+        vol.Required(CONF_CABIN, default=defaults[CONF_CABIN]): dropdown([
+            ("any", "Alle reiseklasser"), ("economy", "Economy"),
+            ("premium_economy", "Premium Economy"), ("business", "Business"),
+            ("first", "First"),
+        ]),
+        vol.Required(CONF_PASSENGERS, default=defaults[CONF_PASSENGERS]):
+            number_box(1, 9),
+        vol.Required(CONF_TRIP_TYPE, default=defaults[CONF_TRIP_TYPE]): dropdown([
+            ("one_way", "Én vei"), ("round_trip", "Tur-retur"),
+        ]),
+        vol.Required(CONF_LOOKAHEAD, default=defaults[CONF_LOOKAHEAD]): dropdown([
+            (7, "Neste 7 dager"), (14, "Neste 14 dager"),
+            (30, "Neste 30 dager"), (60, "Neste 60 dager"),
+        ]),
+    })
+
+
+def schema(defaults: dict) -> vol.Schema:
+    """Compatibility with the previous schema helper and existing CI."""
+    return route_schema(defaults)
+
+
+def points_schema(d: dict) -> vol.Schema:
+    """Optional point ceilings and actual below-standard filters."""
+    return vol.Schema({
+        vol.Required(CONF_MIN_POINTS, default=d[CONF_MIN_POINTS]):
+            number_box(0, 5000000),
+        vol.Required(CONF_MAX_POINTS, default=d[CONF_MAX_POINTS]):
+            number_box(0, 5000000),
+        vol.Required(CONF_ONLY_BELOW_STANDARD, default=d[CONF_ONLY_BELOW_STANDARD]): bool,
+        vol.Required(CONF_MIN_SAVING_PERCENT, default=d[CONF_MIN_SAVING_PERCENT]):
+            number_box(0, 99),
+        vol.Required(CONF_DEAL_THRESHOLD, default=d[CONF_DEAL_THRESHOLD]):
+            number_box(0, 5000000),
+        vol.Required(CONF_ONLY_DEALS, default=d[CONF_ONLY_DEALS]): bool,
+    })
+
+
+def costs_schema(d: dict) -> vol.Schema:
+    return vol.Schema({
+        vol.Required(CONF_TAXES_NOK, default=d[CONF_TAXES_NOK]): number_box(0, 100000),
+        vol.Required(CONF_EXTRA_CASH_NOK, default=d[CONF_EXTRA_CASH_NOK]):
+            number_box(0, 100000),
+        vol.Required(CONF_MAX_CASH_NOK, default=d[CONF_MAX_CASH_NOK]):
+            number_box(0, 1000000),
+        vol.Required(CONF_VOUCHER, default=d[CONF_VOUCHER]): bool,
+    })
+
+
+def alerts_schema(d: dict) -> vol.Schema:
+    return vol.Schema({
+        vol.Required(CONF_NOTIFY, default=d[CONF_NOTIFY]): bool,
+        vol.Required(CONF_NOTIFY_ONLY_DEALS, default=d[CONF_NOTIFY_ONLY_DEALS]): bool,
+        vol.Required(CONF_NOTIFY_PRICE_DROPS, default=d[CONF_NOTIFY_PRICE_DROPS]): bool,
+        vol.Required(CONF_INTERVAL, default=d[CONF_INTERVAL]): number_box(6, 48),
+    })
+
+
+def source_schema(d: dict) -> vol.Schema:
+    return vol.Schema({
+        vol.Required(CONF_DATA_SOURCE, default=d[CONF_DATA_SOURCE]): dropdown([
+            ("seats_mcp", "Seats.aero – offentlig MCP"),
+            ("awardflights_csv", "awardflights – lokal CSV-import"),
+        ]),
+    })
+
+
+def chart_schema(d: dict) -> vol.Schema:
+    return vol.Schema({
+        vol.Required(CONF_FARE_PROGRAM, default=d[CONF_FARE_PROGRAM]): dropdown([
+            ("sas", "SAS Bonus"), ("partner", "Partnerbonus"),
+        ]),
+        vol.Required(CONF_AUTO_ZONE, default=d[CONF_AUTO_ZONE]): bool,
+        vol.Required(CONF_STANDARD_MODE, default=d[CONF_STANDARD_MODE]): dropdown([
+            ("official", "SAS' pristabell"), ("custom", "Egen referansepris"),
+        ]),
+        vol.Required(CONF_REFERENCE_POINTS, default=d[CONF_REFERENCE_POINTS]):
+            number_box(1, 5000000),
+        vol.Required(CONF_SAS_CATEGORY, default=d[CONF_SAS_CATEGORY]):
+            dropdown([(k, v) for k, v in SAS_CATEGORY_LABELS.items()]),
+        vol.Required(CONF_PARTNER_ORIGIN_ZONE, default=d[CONF_PARTNER_ORIGIN_ZONE]):
+            dropdown([(k, v) for k, v in PARTNER_ZONES.items()]),
+        vol.Required(CONF_PARTNER_DESTINATION_ZONE, default=d[CONF_PARTNER_DESTINATION_ZONE]):
+            dropdown([(k, v) for k, v in PARTNER_ZONES.items()]),
     })
 
 
 class EurobonusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Configure separate route watches as separate HA integration entries."""
+    """A six-field quick-start flow; all other settings are optional."""
 
     VERSION = 1
 
@@ -154,20 +220,21 @@ class EurobonusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
         if user_input is not None:
             try:
-                validated = validate(user_input)
+                prefs = validate(user_input)
             except ValueError as err:
                 errors["base"] = str(err)
             else:
-                await self.async_set_unique_id(
-                    "|".join(str(validated[key]) for key in (
-                        CONF_ORIGINS, CONF_DESTINATIONS, CONF_CABIN,
-                        CONF_START_DATE, CONF_END_DATE, CONF_TRIP_TYPE,
-                    ))
-                )
+                await self.async_set_unique_id("|".join(str(prefs[k]) for k in (
+                    CONF_ORIGINS, CONF_DESTINATIONS, CONF_CABIN,
+                    CONF_START_DATE, CONF_END_DATE, CONF_TRIP_TYPE,
+                )))
                 self._abort_if_unique_id_configured()
-                title = f"{validated[CONF_ORIGINS]} → {validated[CONF_DESTINATIONS]} ({validated[CONF_CABIN]})"
-                return self.async_create_entry(title=title, data=validated)
-        return self.async_show_form(step_id="user", data_schema=schema(DEFAULTS), errors=errors)
+                title = (f"{prefs[CONF_ORIGINS]} → {prefs[CONF_DESTINATIONS]} "
+                         f"({prefs[CONF_CABIN]}, {prefs[CONF_PASSENGERS]} seter)")
+                return self.async_create_entry(title=title, data=prefs)
+        return self.async_show_form(
+            step_id="user", data_schema=route_schema(DEFAULTS), errors=errors,
+        )
 
     @staticmethod
     def async_get_options_flow(config_entry):
@@ -175,16 +242,45 @@ class EurobonusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class EurobonusOptionsFlow(config_entries.OptionsFlow):
-    """Edit a watch without removing and adding it again."""
+    """Group adjustments in separate short forms, never one large page."""
 
     async def async_step_init(self, user_input=None):
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["route", "points", "costs", "alerts", "source", "chart"],
+        )
+
+    def _prefs(self):
+        return {**DEFAULTS, **self.config_entry.data, **self.config_entry.options}
+
+    async def _edit(self, step, user_input, factory):
         errors = {}
         if user_input is not None:
             try:
-                values = validate(user_input)
+                result = validate({**self._prefs(), **user_input})
             except ValueError as err:
                 errors["base"] = str(err)
             else:
-                return self.async_create_entry(title="", data=values)
-        defaults = {**DEFAULTS, **self.config_entry.data, **self.config_entry.options}
-        return self.async_show_form(step_id="init", data_schema=schema(defaults), errors=errors)
+                # Keeping all legacy fields avoids resetting filters in other pages.
+                return self.async_create_entry(title="", data=result)
+        return self.async_show_form(
+            step_id=step, data_schema=factory(self._prefs()), errors=errors,
+        )
+
+    async def async_step_route(self, user_input=None):
+        return await self._edit("route", user_input, route_schema)
+
+    async def async_step_points(self, user_input=None):
+        return await self._edit("points", user_input, points_schema)
+
+    async def async_step_costs(self, user_input=None):
+        return await self._edit("costs", user_input, costs_schema)
+
+    async def async_step_alerts(self, user_input=None):
+        return await self._edit("alerts", user_input, alerts_schema)
+
+    async def async_step_source(self, user_input=None):
+        return await self._edit("source", user_input, source_schema)
+
+    async def async_step_chart(self, user_input=None):
+        return await self._edit("chart", user_input, chart_schema)
