@@ -81,10 +81,9 @@
           "points": "Points and bargain search",
           "costs": "Taxes and cash estimates",
           "alerts": "Alerts",
-          "source": "Data source",
           "chart": "Fare reference",
           "comfort": "Travel time and comfort",
-          "scanner": "Independent awardflights scanner"
+          "finder": "SAS Award Finder – scanner and schedule"
         }
       },
       "route": {
@@ -149,16 +148,9 @@
         },
         "data_description": {
           "mobile_target": "Shows phones with a registered notify.mobile_app service. Check Companion app registration and notification permissions if yours is missing.",
-          "notify": "Alerts on newly matching flights. The first scan establishes a baseline without notifying for existing results.",
+          "notify": "Mobile deal pushes are not yet enabled for estimated-price observations. Test push still works.",
           "notify_only_deals": "Only notify below the published standard or configured bargain ceiling. Turn off for all new matching results.",
           "notify_price_drops": "Alert when a previously seen itinerary drops in points price; no repeated notifications if the price is unchanged."
-        }
-      },
-      "source": {
-        "title": "Data source",
-        "description": "Choose an automatic source: Seats.aero, awardflights CSV, SAS Award Finder local SQLite, or a combination. SAS Award Finder must run separately and its SQLite database must be mounted inside Home Assistant. Observed seats are not confirmed fare quotes.",
-        "data": {
-          "data_source": "Data source"
         }
       },
       "chart": {
@@ -186,14 +178,26 @@
           "departure_window": "Uses the local departure clock reported by the source for both directions. Unknown departure times cannot satisfy a time filter."
         }
       },
-      "scanner": {
-        "title": "Connect original awardflights scanner",
-        "description": "Optional: enter the original upstream scanner's private LAN IP and port, e.g. http://192.168.1.100:4000. No SAS credentials are stored here. Upstream HTTP endpoints have no API authentication: never expose this server publicly. Scans start only when you press the button.",
+      "finder": {
+        "title": "SAS Award Finder settings",
+        "description": "SAS Award Finder is the only flight source. Choose the installed Home Assistant app, local start/stop times and bounded scanner settings. Route airports are synchronized from your search. The app password stays in Supervisor. Restart the app to apply changes.",
         "data": {
-          "scanner_url": "Scanner private network URL (IP:port)"
+          "finder_app": "Installed SAS Award Finder app",
+          "finder_schedule_enabled": "Enable daily app start/stop",
+          "finder_start_time": "Daily start time (local)",
+          "finder_stop_time": "Daily stop time (local)",
+          "finder_network_refresh_hours": "Network refresh (hours)",
+          "finder_watch_refresh_minutes": "Watch refresh (minutes)",
+          "finder_daily_request_budget": "Max requests per day"
         },
         "data_description": {
-          "scanner_url": "Leave empty if you haven't installed the original. Enter a private-IP URL reachable from Home Assistant. DNS hostnames and public network targets are not allowed."
+          "finder_app": "Choose the separately installed Home Assistant OS app.",
+          "finder_schedule_enabled": "Stops the app outside the selected window; scans selected routes on startup. Disable app start-at-boot and watchdog.",
+          "finder_start_time": "For example 02:00",
+          "finder_stop_time": "For example 04:00",
+          "finder_network_refresh_hours": "1–24 hours while the app runs",
+          "finder_watch_refresh_minutes": "15–240 minutes for the scanner's active route watches.",
+          "finder_daily_request_budget": "20–500 requests per day."
         }
       }
     },
@@ -214,7 +218,11 @@
       "stops": "Select nonstop, one stop or two stops.",
       "layover_time": "Choose unlimited, 2, 3, 5 or 8 hours.",
       "departure_window": "Choose a valid departure period.",
-      "scanner_address": "Use a private IP URL with a port, no username, password or additional path."
+      "scanner_address": "Use a private IP URL with a port, no username, password or additional path.",
+      "finder_app": "Choose an installed SAS Award Finder app when scheduling is enabled.",
+      "finder_schedule": "Start and stop times must differ.",
+      "finder_interval": "Check refresh intervals and request budget.",
+      "too_many_airports": "At most eight airport pairs per configured search."
     }
   },
   "entity": {
