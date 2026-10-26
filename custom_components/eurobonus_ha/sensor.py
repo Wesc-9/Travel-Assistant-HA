@@ -5,6 +5,7 @@ from homeassistant.core import callback
 from .const import DOMAIN
 from .entity import EurobonusEntity
 from .airports import fare_reference
+from .provider_diagnostics import diagnostic_for, safe_error
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -16,6 +17,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         EurobonusCheapestDeal(coordinator),
         EurobonusBestSavings(coordinator),
         EurobonusOfficialStandard(coordinator),
+        EurobonusProviderStatus(coordinator),
         EurobonusBelowStandardCount(coordinator),
         EurobonusCashEstimate(coordinator),
         EurobonusKnownBookingFees(coordinator),
@@ -141,29 +143,52 @@ class EurobonusOfficialStandard(EurobonusEntity, SensorEntity):
         super().__init__(coordinator, "standard_points")
 
     @property
-    def native_value(self):
-        cabin = self.coordinator.preferences["cabin"]
+    def available(self) -> bool:
+        # Static published fare chart is valid independently of provider uptime.
+        return True
+
+    def _references(self):
+        p = self.coordinator.preferences
+        cabin = p["cabin"]
         if cabin == "any":
-            return None
-        p=self.coordinator.preferences
-        origins=p["origins"].split(",")
-        destinations=p["destinations"].split(",")
-        if p.get("auto_zone",True):
-            if len(origins)!=1 or len(destinations)!=1:
-                return None
-            reference=fare_reference(p,origins[0],destinations[0],cabin)
-        else:
-            reference=self.coordinator.standards.get(cabin,{})
-        amount=reference.get("points")
-        if amount is None or p["trip_type"]!="round_trip":
-            return amount
-        if p["standard_mode"]=="custom":
-            return int(p["reference_points"])
-        if p["fare_program"]=="partner":
-            return reference.get("return_points")
-        reverse=(fare_reference(p,destinations[0],origins[0],cabin)
-                 if p.get("auto_zone",True) else reference)
-        return amount+reverse["points"] if reverse.get("points") is not None else None
+            return []
+        result = []
+        for origin in p["origins"].split(","):
+            for destination in p["destinations"].split(","):
+                reference = (
+                    fare_reference(p, origin, destination, cabin)
+                    if p.get("auto_zone", True)
+                    else self.coordinator.standards.get(cabin, {})
+                )
+                amount = reference.get("points")
+                if amount is not None and p["trip_type"] == "round_trip":
+                    if p["standard_mode"] == "custom":
+                        amount = int(p["reference_points"])
+                    elif p["fare_program"] == "partner":
+                        # Two independent one-way observations, not a quoted return.
+                        amount *= 2
+                    else:
+                        return_ref = (
+                            fare_reference(p, destination, origin, cabin)
+                            if p.get("auto_zone", True) else reference
+                        )
+                        reverse = return_ref.get("points")
+                        amount = amount + reverse if reverse is not None else None
+                result.append({
+                    "origin": origin, "destination": destination,
+                    "points": amount, "cabin": cabin,
+                    "program": p["fare_program"],
+                    "booking_not_verified": True,
+                })
+        return result
+
+    @property
+    def native_value(self):
+        references = self._references()
+        prices = {r["points"] for r in references}
+        # Several routes with identical published reference prices can share
+        # one main sensor value; different prices require per-route attributes.
+        return prices.pop() if len(prices) == 1 else None
 
     @property
     def extra_state_attributes(self):
@@ -173,7 +198,9 @@ class EurobonusOfficialStandard(EurobonusEntity, SensorEntity):
             "automatic_zone": self.coordinator.preferences.get("auto_zone", True),
             "all_cabins": self.coordinator.standards,
             "comparison_is_per_one_way": True,
-            "route_group_is_manually_selected": True,
+            "route_group_is_manually_selected": not self.coordinator.preferences.get("auto_zone", True),
+            "published_prices_by_route": self._references(),
+            "provider_connection_required": False,
         }
 
 
@@ -286,3 +313,43 @@ class EurobonusEstimatedTotalPoints(EurobonusEntity, SensorEntity):
         return {"number_of_travelers":self.coordinator.preferences["passengers"],
                 "companion_voucher_simulated":self.coordinator.preferences["amex_2for1"],
                 "voucher_eligibility_not_verified":True}
+
+
+class EurobonusProviderStatus(EurobonusEntity, SensorEntity):
+    """Always available, independently of seats.aero and flight availability."""
+
+    _attr_translation_key = "provider_status"
+    _attr_icon = "mdi:cloud-search-outline"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "provider_status")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> str:
+        if self.coordinator.last_update_success:
+            return "ok" if self.coordinator.data is not None else "not_checked"
+        return diagnostic_for(
+            self.coordinator.last_exception,
+            self.coordinator.preferences.get("data_source", "seats_mcp")
+        )["code"]
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        c = self.coordinator
+        detail = diagnostic_for(
+            c.last_exception, c.preferences.get("data_source", "seats_mcp")
+        )
+        last_checked = c.data.get("last_checked") if c.data else None
+        return {
+            "source": c.preferences.get("data_source", "seats_mcp"),
+            "problem": None if c.last_update_success else detail["reason"],
+            "recommendation": None if c.last_update_success else detail["action"],
+            "last_error": None if c.last_update_success else safe_error(c.last_exception),
+            "previous_successful_check": last_checked.isoformat() if last_checked else None,
+            "matches_are_unverified": True,
+            "important": "Søkefeil er ikke det samme som null ledige bonusseter.",
+        }
