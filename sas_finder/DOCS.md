@@ -1,0 +1,90 @@
+# Install on Home Assistant OS (mini-PC / amd64)
+
+This app is experimental. There is no guarantee that the independently
+maintained upstream Chrome scanner can access the SAS award service on
+your particular network or with your particular hardware. You should review
+SAS terms and the upstream project's security considerations.
+
+## 1. Install the app
+
+1. In Home Assistant, open **Innstillinger → Apper** (formerly Add-ons).
+2. In the app store menu **⋮ → Repositories**, add this custom repository:
+   `https://github.com/Wesc-9/Eurobonus_HA`.
+   This Git repository contains both the HACS integration and an app
+   repository file; install the scanner from **Apps**, not from HACS.
+3. Choose **EuroBonus – SAS Award Finder (test)**.
+4. In its **Configuration**, set a unique **auth_password** (12+ characters).
+   It is the scanner dashboard password, **not your SAS password**.
+5. Set **home_airports** to `TRD` or e.g. `TRD,OSL`.
+6. Keep **scheduler_enabled: false** during the initial check.
+7. Install and start the app. The Home Assistant OS mini-PC must be
+   `amd64`; aarch64/Raspberry Pi is not currently supported.
+
+## 2. Access and test
+
+Select **Open Web UI** to open the scanner UI. If necessary, open
+`http://<mini-PC-LAN-IP>:8617` on your trusted local network. Use
+`auth_username` and `auth_password` from the app configuration.
+
+Inside the scanner, search TRD → ALC in Economy over a short future
+window, then test TRD → OSL or a direct SAS route. The upstream scanner
+uses Google Chrome to fetch an independently maintained SAS feed, and
+Cloudflare or changes to SAS may stop it working. A published result
+does **not** prove bookability or that segments form one protected ticket.
+
+The app stores its SQLite database, browser profile and snapshots in
+`/share/eurobonus/sas_finder/`. Its standard database filename is
+`award_finder.db`. For SQLite WAL files, keep the live directory intact.
+
+## 3. Connect EuroBonus HA
+
+Update the HACS integration to version **0.5.6 or later**, then choose:
+
+**Innstillinger → Enheter og tjenester → EuroBonus HA → Konfigurer → Datakilde**
+
+Select **Seats.aero + SAS Award Finder** to test both, or
+**SAS Award Finder – lokal database** to test just the new scanner.
+Press the **Sjekk søk nå** button. The integration reads the database
+from `/share/eurobonus/sas_finder/award_finder.db` automatically.
+
+The scanner must have successfully inspected the route. A database that
+is merely created does **not** mean it has found award seats. The HA
+integration refuses observations older than 48 hours and never
+manufactures price quotes, connections, or booking confirmation.
+
+Once you have verified manual searches, you may opt into
+**scheduler_enabled: true** for background refreshes. Be mindful of
+upstream SAS request limits. Home Assistant does not auto-press the
+scanner's search buttons.
+
+## Security
+
+* Port **8617** is opened on the **local HA OS host** for the app's
+  dashboard; keep the host/firewall off the public Internet. The wrapper
+  refuses to start without a 12+ character authentication password.
+* Do not reuse your Home Assistant or SAS password in the scanner.
+* The app maps only `/share`, not Home Assistant's `/config`.
+* Other local apps with access to `/share` may still read those files.
+* We do not ask for SAS logins, cookies or API keys in Home Assistant.
+* Do not expose the scanner web UI to the Internet or publish its
+  browser-profile files.
+* `/share` data is **not automatically included** in the app's own backup;
+  back up the shared folder separately.
+* The third-party source repository has no explicit license on its public
+  GitHub page as of 26 October 2026; this launcher does not copy its code,
+  but consult its author before further redistribution or modification.
+
+## Troubleshooting
+
+* **Can't install / unsupported platform:** check HA OS CPU architecture;
+  only `amd64` is declared because the upstream image builds for x86-64.
+* **Container build fails:** check that
+  `ghcr.io/kcb064/sas-award-finder:latest` can be fetched. The image
+  is third-party maintained and can change without notice.
+* **App starts but shows 401:** authenticate with the **app** password.
+* **No flights in Home Assistant:** use the scanner's UI to fetch TRD
+  routes first. Verify that `award_finder.db` exists in the shared folder.
+* **Home Assistant Søkestatus says source error:** inspect the add-on logs
+  and `source_errors` attributes in the sensor.
+* **Cloudflare or browser errors:** the upstream scanner is responsible
+  for SAS connectivity; our app does not work around anti-bot measures.
