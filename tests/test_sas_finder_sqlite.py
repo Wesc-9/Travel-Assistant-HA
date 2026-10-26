@@ -54,10 +54,10 @@ class FinderSQLiteTests(unittest.TestCase):
             (origin,dest,scope,stamp.isoformat(),status),
         )
 
-    def insert_flight(self,origin,dest,travel,cabin,seats,stamp,is_sas=1):
+    def insert_flight(self,origin,dest,travel,cabin,seats,stamp,is_sas=1,direction="outbound"):
         self.db.execute(
             "INSERT INTO award_current VALUES (?,?,?,?,?,?,?,?,?)",
-            (origin,dest,"outbound",travel,cabin,seats,is_sas,
+            (origin,dest,direction,travel,cabin,seats,is_sas,
              stamp.isoformat(),stamp.isoformat())
         )
 
@@ -89,6 +89,28 @@ class FinderSQLiteTests(unittest.TestCase):
         rows=self.read(destinations={"ALC","AGP"})
         self.assertEqual({r["destination"] for r in rows},{"ALC","AGP"})
 
+    def test_inbound_is_correctly_reversed_not_misread_as_outbound(self):
+        self.insert_flight("TRD","ALC","2026-11-12","AG",3,NOW,
+                           direction="inbound")
+        self.db.commit()
+        outgoing=self.read()
+        incoming=self.read(direction="inbound")
+        self.assertEqual(len(outgoing),1)
+        self.assertEqual(len(incoming),1)
+        self.assertEqual(
+            (incoming[0]["origin"],incoming[0]["destination"]),
+            ("ALC","TRD"),
+        )
+        self.assertEqual(incoming[0]["upstream_direction"],"inbound")
+        self.assertEqual(incoming[0]["date"],"2026-11-12")
+
+    def test_different_source_does_not_create_false_oneway_seat(self):
+        self.insert_flight("TRD","ALC","2026-11-12","AG",3,NOW,
+                           direction="inbound")
+        self.db.commit()
+        self.assertEqual(len(self.read(direction="outbound")),1)
+        self.assertEqual(len(self.read(direction="inbound")),1)
+
     def test_seat_count_and_cabin(self):
         self.assertEqual(self.read(passengers=3),[])
         self.assertEqual(self.read(cabin="business"),[])
@@ -107,7 +129,7 @@ class FinderSQLiteTests(unittest.TestCase):
     def test_missing_file(self):
         self.db.close()
         self.path.unlink()
-        with self.assertRaisesRegex(SASFinderSourceError,"Mangler"):
+        with self.assertRaisesRegex(SASFinderSourceError,"ingen database"):
             self.read()
         self.db=sqlite3.connect(self.path)
 
