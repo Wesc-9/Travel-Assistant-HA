@@ -1,6 +1,6 @@
 # EuroBonus HA — SAS Award Finder only
 
-**EuroBonus HA v0.6.0** is a local Home Assistant integration that reads **only**
+**EuroBonus HA v0.6.1** is a local Home Assistant integration that reads **only**
 the independently installed [SAS Award Finder](https://github.com/kcb064/SAS-Award-Finder)
 app's observed SAS award-seat inventory. It no longer calls Seats.aero,
 awardflights CSV or another flight provider. Older saved provider choices are
@@ -8,7 +8,7 @@ ignored without destroying your search, travel preferences or mobile targets.
 
 ## Install / update
 
-1. Update **EuroBonus HA** in HACS to **0.6.0**, and restart Home Assistant.
+1. Update **EuroBonus HA** in HACS to **0.6.1**, and restart Home Assistant.
 2. Under **Innstillinger → Apper**, update **EuroBonus – SAS Award Finder
    (test)** separately to app **0.2.1**. Keep the existing app username and
    password (password at least 12 characters).
@@ -16,7 +16,7 @@ ignored without destroying your search, travel preferences or mobile targets.
    Select **Reise og flyplasser**, **Datoer**, or **Poeng** to set TRD,
    ALC and other selected airports, cabin, seats, travel dates (up to 365
    days ahead) and minimum / maximum points.
-4. Select **SAS Award Finder – app og tidsplan**. In the built-in HA OS app
+4. Select **SAS Award Finder – skanner og tidsstyring**. In the built-in HA OS app
    selector choose your installed SAS Finder app. Optionally turn on a daily
    schedule (e.g. **02:00–04:00 local time**) and set scan frequency and
    daily request budget. Changes to scanning options take effect on the
