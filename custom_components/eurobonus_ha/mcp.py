@@ -87,7 +87,7 @@ class SeatsMCPClient:
         initialized = await self._call("initialize", {
             "protocolVersion": self.protocol_version,
             "capabilities": {},
-            "clientInfo": {"name": "Eurobonus Home Assistant", "version": "0.4.2"},
+            "clientInfo": {"name": "Eurobonus Home Assistant", "version": "0.4.3"},
         })
         self.protocol_version = initialized.get("protocolVersion", self.protocol_version)
         await self._call("notifications/initialized", notification=True)

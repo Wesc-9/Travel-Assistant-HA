@@ -54,8 +54,13 @@ jobs:
               result = await flow.async_step_user()
               assert result["type"] == "form", result
               assert result["step_id"] == "user", result
-              assert len(result["data_schema"].schema) >= 20
-              print("EuroBonus configuration form loads successfully")
+              assert len(result["data_schema"].schema) == 6
+              from custom_components.eurobonus_ha.config_flow import EurobonusOptionsFlow, validate
+              assert validate({"origins":["TRD","OSL"],"destinations":["BCN"],"lookahead_days":"30"})["origins"] == "TRD,OSL"
+              menu = await EurobonusOptionsFlow().async_step_init()
+              assert menu["type"] == "menu", menu
+              assert "points" in menu["menu_options"] and "dates" in menu["menu_options"]
+              print("Compact form and options menu loads successfully")
           asyncio.run(main())
           PY
 

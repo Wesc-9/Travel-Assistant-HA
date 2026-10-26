@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.2 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.3 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -26,11 +26,17 @@ If you installed 0.4.1 and could not open the setup form, update to **v0.4.2** i
 
 Each published release now also runs an integration import + first-form smoke test against a real Home Assistant 2026.10 environment, in addition to syntax tests and Hassfest.
 
+## A simpler setup in v0.4.3
+
+The initial Home Assistant form now has only six fields: two **searchable airport/city dropdowns** (supports multiple choices and custom IATA codes), cabin class, **minimum available award seats** in a compact number box, one-way/return, and a 7/14/30/60-day rolling travel window.
+
+All other choices live under integration **Configure** options, grouped into smaller pages: Trip, Exact dates, Points, Cash costs, Alerts, Data source, and Fare reference. No night-count sliders are shown. Outbound/return legs are paired within the selected travel window without manual night selection. Existing stored watches and custom point filters are preserved.
+
 ## Search options
 
 - **Data source:** public anonymous Seats.aero MCP; alternatively import a separately generated [awardflights results.csv](docs/awardflights_compat.md).
-- **Origin/destination:** comma-separated three-letter IATA airport codes.
-- **Trip type:** one-way or round-trip; for round-trip choose a minimum and maximum stay length (1–30 nights). Pairs are *suggestions*, not a verified single booking. For partner awards, the combined estimate sums **two independently observed one-way prices** (normally 120% of a published round-trip chart). Actual bookable partner return pricing may differ. Partner booking fees depend on whether one combined reservation can be made.
+- **Origin/destination:** searchable airport/city dropdowns with multiple three-letter IATA airport codes.
+- **Trip type:** one-way or round-trip; for round-trip dates are paired automatically within the window. Pairs are *suggestions*, not a verified single booking. For partner awards, the combined estimate sums **two independently observed one-way prices** (normally 120% of a published round-trip chart). Actual bookable partner return pricing may differ. Partner booking fees depend on whether one combined reservation can be made.
 - **Travel window:** date range or rolling search within **60 days**; exact MCP tool restrictions may be narrower.
 - **Cabin and seat count:** Economy, Premium Economy, Business, First or any (as provider supports), 1–9 passengers.
 - **Points:** independent custom minimum / maximum points *per traveler and itinerary*, default **unlimited**. No fixed **8,000** point ceiling.
