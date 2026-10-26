@@ -156,7 +156,7 @@
       },
       "source": {
         "title": "Data source",
-        "description": "Choose Seats.aero, a local awardflights export, or both. In combined mode one source can work even if the other fails. awardflights must run separately; its CSV is read when updated.",
+        "description": "Choose an automatic source: Seats.aero, awardflights CSV, SAS Award Finder local SQLite, or a combination. SAS Award Finder must run separately and its SQLite database must be mounted inside Home Assistant. Observed seats are not confirmed fare quotes.",
         "data": {
           "data_source": "Data source"
         }
@@ -285,9 +285,6 @@
       },
       "check_external_scanner": {
         "name": "Check independent scanner status"
-      },
-      "open_bonussok": {
-        "name": "Compare on Bonussøk"
       }
     }
   }

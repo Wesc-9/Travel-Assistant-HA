@@ -118,11 +118,12 @@ jobs:
               assert "scanner" in menu["menu_options"]
               from custom_components.eurobonus_ha.sensor import EurobonusExternalScannerStatus
               assert EurobonusExternalScannerStatus.__name__ == "EurobonusExternalScannerStatus"
-              from custom_components.eurobonus_ha.button import EurobonusOpenBonussok
-              from custom_components.eurobonus_ha.bonussok_comparison import comparison_message
-              assert EurobonusOpenBonussok.__name__ == "EurobonusOpenBonussok"
-              assert "TRD" in comparison_message(route) and "ALC" in comparison_message(route)
-              assert "https://www.bonussok.no/search" in comparison_message(route)
+              from custom_components.eurobonus_ha.sas_finder_sqlite import read_sas_finder
+              from custom_components.eurobonus_ha.config_flow import source_schema
+              assert callable(read_sas_finder)
+              assert len(source_schema(DEFAULTS).schema) == 1
+              assert validate({"origins":["TRD"],"destinations":["ALC"],
+                               CONF_DATA_SOURCE:"sas_finder_sqlite"})[CONF_DATA_SOURCE] == "sas_finder_sqlite"
               print("Multi-source, comfort filters, external scanner and HA setup pass")
               # Actual coordinator button behavior under the HA runtime:
               # one route per click, never a background loop; saved progress.

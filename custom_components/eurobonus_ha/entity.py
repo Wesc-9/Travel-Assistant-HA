@@ -16,6 +16,6 @@ class EurobonusEntity(CoordinatorEntity):
             "identifiers": {(DOMAIN, coordinator.entry.entry_id)},
             "name": coordinator.entry.title,
             "manufacturer": "Community (unofficial)",
-            "model": "Seats.aero public MCP award search",
+            "model": "Multi-source SAS EuroBonus availability",
             "configuration_url": "https://seats.aero/mcp",
         }

@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.5.4 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.5.5 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -212,7 +212,7 @@ merges different source prices into a fictitious guaranteed cheapest booking.
 We cannot automatically trigger upstream SAS scans without separately
 setting up that project's authorized scanner. Two conflicting quotes for the same identified flight remain visible but cannot create bogus new-availability or price-drop push alerts.
 
-**Bonussøk** is now offered as a **manual web comparison** (v0.5.4), not an automatic data feed. An authorized API is still needed before Bonussøk can be used as an automatic provider.
+Independent Bonussøk web-only comparison has been removed as requested. Only sources that can return machine-readable observations are selectable.
 
 ## Remote control of the independent awardflights app (v0.5.2)
 
@@ -367,30 +367,66 @@ This repository is MIT-licensed. It is a community convenience tool, not a repla
 
 GitHub Actions runs Python unit tests and Home Assistant hassfest validation on each push. Contributions, issue reports, additional airport mappings and anonymized provider output examples are welcome. **No SAS credentials or personal booking details in issues.**
 
-## Manual third-source check: Bonussøk (v0.5.4)
+## Third automated source: SAS Award Finder (v0.5.5)
 
-Open your EuroBonus HA device and press **Sammenlign hos Bonussøk**.
-Home Assistant then creates a notification linking to the official
-[Bonussøk SAS award-flight search](https://www.bonussok.no/search), with the
-same selected route, all departure/destination airports, dates, class, seats,
-one-way/return, points limit and connection limit displayed alongside it.
-Use those details to re-enter the search on the website and compare results
-with Seats.aero. The button and notification work even if the automated
-flight provider is unavailable.
+**SAS Award Finder** is a separate, self-hosted project:
+[github.com/kcb064/SAS-Award-Finder](https://github.com/kcb064/SAS-Award-Finder).
+It operates an independent SAS bonus-seat scanner and stores seat
+observations in a **SQLite database**. EuroBonus HA now reads that
+database **automatically** at each scheduled refresh, alongside the
+existing Seats.aero MCP and awardflights CSV source if selected.
 
-Bonussøk's normal SAS search currently offers one direct search per day on
-the free account (subject to its current conditions). The external website
-may require login; the integration never asks for SAS or Bonussøk credentials.
+### How to connect
 
-This is **a manual independent source**, not an automatic integration.
-Bonussøk has no published open SAS award search API: its authenticated MCP is
-for selected partner/SkyTeam searches, not for SAS-operated flights.
-No API calls, background tasks or mobile push alerts originate from Bonussøk.
-Its search page does not document stable prefilled URL parameters: the link
-opens the search page, not a specific pre-populated itinerary. We do not
-pretend to retrieve flight data from the website.
+1. Install the **unmodified upstream SAS Award Finder** separately,
+   using its own README and Docker instructions. Set its
+   `AF_HOME_AIRPORTS` to `TRD` if you want to observe routes from
+   Trondheim. Its own SAS-fetching software handles SAS access,
+   local browser profile, and scanning schedule. EuroBonus HA does
+   **not** install, control or copy that software.
+2. Mount its SQLite database read-only to the Home Assistant config
+   directory as **`<HA config>/eurobonus/sas_award_finder.db`**.
+   Its upstream default path is `<SAS Finder data>/award_finder.db`.
+   Because SQLite uses WAL mode, share the **live database directory**
+   (database plus WAL and SHM files) rather than copying only the
+   main DB while a write is active; or make a consistent SQLite backup
+   on the source host and mount that completed backup.
+3. In Home Assistant open **EuroBonus HA → Konfigurer → Datakilde**.
+   Select **SAS Award Finder – lokal database** or
+   **Seats.aero + SAS Award Finder** for a direct comparison.
+   **Alle tre** also includes the independent awardflights CSV.
+4. Press **Sjekk søk nå**. Then inspect **Søkestatus** and
+   **Beste reiseforslag**; the source name identifies where the
+   observation came from.
 
-The **automatic** source choices (Seats.aero, awardflights CSV, both) and
-existing watch notifications remain unchanged. If Bonussøk finds a flight
-while Seats.aero does not, note that difference and confirm availability
-and price on SAS before booking.
+The integration queries the upstream `award_current` and
+`availability_snapshots` table contract in SQLite **read-only**.
+It only accepts successfully scanned source data from the past
+**48 hours**, requires actual seats for your chosen passenger count,
+and treats an unscanned route as **not checked**, not as zero seats.
+It reads multiple airport pairs as selected. No login cookies or
+SAS credentials are collected by Home Assistant.
+
+**Pricing and connection limits:** SAS Award Finder's stored
+`award_current` table contains seat counts, dates and cabin codes
+but **does not include the actual points quote, flight number or
+full segments**. EuroBonus HA shows an estimated points cost derived
+from the configured SAS published award chart, marked as an
+**estimate, not an actual provider quote**. Unknown stop counts
+are not displayed as verified connections; verify the full itinerary
+with SAS. This source cannot establish discounted awards below the
+published standard fare. Its observations **never trigger price-drop
+or new-offer mobile pushes**, since those would require verified
+itineraries and prices. The previously supported Seats.aero and
+awardflights notifications continue unchanged.
+
+The upstream project currently provides no stated LICENSE. We do not
+redistribute or copy its source; its installation and use are the
+user's responsibility. The upstream implementation uses a real Chrome
+browser to reach SAS's award feed behind Cloudflare, which may be
+restricted or change without notice. Review SAS terms and operate only
+with authorized access. We do not implement Cloudflare bypasses.
+
+Unlike the removed Bonussøk button, this source **returns data into HA**,
+but **only after you set up and run the external scanner**. A HACS
+update alone cannot produce an independent SAS data feed.

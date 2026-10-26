@@ -156,7 +156,7 @@
       },
       "source": {
         "title": "Datakilde",
-        "description": "Velg Seats.aero, en lokal awardflights-eksport, eller begge samtidig. Ved «Begge» kan én kilde fungere selv om den andre har feil. awardflights må kjøres separat; filen leses automatisk når den oppdateres.",
+        "description": "Velg automatisk datakilde: Seats.aero, awardflights CSV, SAS Award Finder (lokal database), eller en kombinasjon. SAS Award Finder må installeres separat og skrive oppdaterte data til sin egen SQLite-fil. Dette er faktiske seteobservasjoner, ikke bekreftede pris- og bestillingstilbud.",
         "data": {
           "data_source": "Datakilde"
         }
@@ -285,9 +285,6 @@
       },
       "check_external_scanner": {
         "name": "Sjekk awardflights-status"
-      },
-      "open_bonussok": {
-        "name": "Sammenlign hos Bonussøk"
       }
     }
   }
