@@ -1,6 +1,6 @@
 name: "EuroBonus – SAS Award Finder (test)"
 slug: "sas_finder"
-version: "0.2.0"
+version: "0.2.1"
 description: "Separate SAS award-seat observations for EuroBonus HA; experimental"
 url: "https://github.com/Wesc-9/Eurobonus_HA/tree/main/sas_finder"
 arch:
