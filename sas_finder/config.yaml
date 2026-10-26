@@ -1,19 +1,21 @@
 name: "EuroBonus – SAS Award Finder (test)"
 slug: "sas_finder"
-version: "0.1.0"
+version: "0.1.1"
 description: "Separate SAS award-seat observations for EuroBonus HA; experimental"
-url: "https://github.com/Wesc-9/Eurobonus_HA/tree/release/sas_finder"
+url: "https://github.com/Wesc-9/Eurobonus_HA/tree/main/sas_finder"
 arch:
   - amd64
 startup: application
 boot: manual
 init: false
 stage: experimental
+advanced: false
 ports:
   8617/tcp: 8617
 webui: "http://[HOST]:[PORT:8617]/"
 map:
-  - share:rw
+  - type: share
+    read_only: false
 options:
   home_airports: "TRD"
   auth_username: "eurobonus"
