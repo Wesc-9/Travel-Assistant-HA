@@ -22,3 +22,9 @@ To install on Home Assistant OS, use **Innstillinger → Apper → Appbutikk →
 App 0.1.3 has a **required password field** (12 characters minimum),
 with an explicit startup error in the Logg tab if invalid options prevent
 the service from starting. It has no preselected password.
+
+- **Version 0.2.0:** points estimate search directly in the app's web UI
+  and an [optional HA OS daily start/stop automation blueprint](../blueprints/automation/wesc9/sas_finder_daily_window.yaml)
+  to keep the whole container off outside the chosen schedule.
+- **Caution:** points are derived from the upstream local fare table, not
+  quoted live by SAS. The original app still runs unchanged under `/search`.

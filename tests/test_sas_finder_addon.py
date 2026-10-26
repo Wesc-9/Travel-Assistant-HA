@@ -27,7 +27,17 @@ class AddonContractTests(unittest.TestCase):
         self.assertFalse(any(m.get("type")=="homeassistant_config" for m in app["map"]))
         self.assertEqual(app["ports"]["8617/tcp"],8617)
         self.assertEqual(app["options"]["home_airports"],"TRD")
+        self.assertEqual(app["webui"],"http://[HOST]:[PORT:8617]/points")
+        self.assertEqual(app["options"]["auto_destinations"],"ALC")
         self.assertFalse(app["options"]["scheduler_enabled"])
+        self.assertFalse(app["options"]["scan_on_start"])
+        self.assertEqual(app["options"]["watch_refresh_minutes"],30)
+        self.assertTrue((APP/"ha_site.py").is_file())
+        self.assertIn("COPY ha_site.py", (APP/"Dockerfile").read_text())
+        blueprint=(ROOT/"blueprints/automation/wesc9/sas_finder_daily_window.yaml").read_text()
+        self.assertIn("hassio.app_start",blueprint)
+        self.assertIn("hassio.app_stop",blueprint)
+        self.assertIn("selector:\\n        app:",blueprint)
         self.assertTrue((APP/"Dockerfile").is_file())
 
     def test_defaults_require_nontrivial_dashboard_password(self):
@@ -44,6 +54,8 @@ class AddonContractTests(unittest.TestCase):
         self.assertEqual(configured["AF_PROVIDER"],"sas_direct")
         self.assertEqual(configured["AF_HOME_AIRPORTS"],"TRD")
         self.assertEqual(configured["AF_SCHEDULER_ENABLED"],"false")
+        self.assertEqual(configured["AF_HA_DESTINATIONS"],"ALC")
+        self.assertEqual(configured["AF_HA_SCAN_ON_START"],"false")
         self.assertEqual(configured["AF_DATA_DIR"],"/share/eurobonus/sas_finder")
         self.assertEqual(configured["AF_BASIC_AUTH_PASS"],"some-long-different-password")
         self.assertEqual(configured["PATH"],"/usr/bin")
@@ -56,14 +68,25 @@ class AddonContractTests(unittest.TestCase):
             "network_refresh_hours":12,
             "daily_request_budget":100,
             "scheduler_enabled":True,
+            "scan_on_start":True,
+            "auto_destinations":"ALC,AGP",
+            "watch_refresh_minutes":30,
         }
         self.assertEqual(boot.build_env(options,parent={"PATH":"/usr/bin"})["AF_HOME_AIRPORTS"],"TRD,OSL")
         self.assertEqual(boot.build_env(options,parent={})["AF_SCHEDULER_ENABLED"],"true")
+        self.assertEqual(boot.build_env(options,parent={})["AF_HA_SCAN_ON_START"],"true")
+        self.assertEqual(boot.build_env(options,parent={})["AF_HA_DESTINATIONS"],"ALC,AGP")
         for invalid in ["TRD;OSL","TR","../../config","TRD,1234"]:
             with self.assertRaises(boot.AddonConfigurationError):
                 boot.build_env({**options,"home_airports":invalid},parent={})
         with self.assertRaises(boot.AddonConfigurationError):
             boot.build_env({**options,"daily_request_budget":100000},parent={})
+        with self.assertRaises(boot.AddonConfigurationError):
+            boot.build_env({**options,"watch_refresh_minutes":1},parent={})
+        with self.assertRaises(boot.AddonConfigurationError):
+            boot.build_env({**options,"auto_destinations":"ALC;AGP"},parent={})
+        with self.assertRaises(boot.AddonConfigurationError):
+            boot.build_env({**options,"auto_destinations":"ALC,AGP,BCN,PMI,LYS"},parent={})
         with self.assertRaises(boot.AddonConfigurationError):
             boot.build_env({**options,"auth_password":"short"},parent={})
 

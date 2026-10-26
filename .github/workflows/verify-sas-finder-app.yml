@@ -27,6 +27,9 @@ jobs:
           repo = yaml.safe_load(Path("repository.yaml").read_text())
           assert a["slug"] == "sas_finder" and a["arch"] == ["amd64"]
           assert a["schema"]["auth_password"] == "password(12,)"
+          assert a["webui"].endswith("/points")
+          assert a["options"]["auto_destinations"] == "ALC"
+          assert a["options"]["watch_refresh_minutes"] == 30
           assert "auth_password" not in a["options"]
           assert {"type":"share","read_only":False} in a["map"]
           assert repo["url"].endswith("Wesc-9/Eurobonus_HA")
@@ -60,3 +63,10 @@ jobs:
           code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:18617/search)"
           test "$code" = '401'
           echo 'Web UI requires basic authentication.'
+          html="$(curl -fsS -u 'eurobonus:test-secret-password-123' --max-time 5 http://127.0.0.1:18617/points)"
+          echo "$html" | grep -q 'Søk etter poeng'
+          echo "$html" | grep -q 'max_points'
+          echo 'Estimated-points search form serves through upstream BasicAuth.'
+          code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:18617/points)"
+          test "$code" = '401'
+          echo 'New points page is password protected.'

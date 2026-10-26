@@ -109,3 +109,65 @@ credentials or session tokens before sharing. Examples include
 `sqlite3.OperationalError` or `Error starting Chrome`.
 The GitHub test uses a different machine, so a real HA OS log is needed to
 tell which failure is happening on your mini-PC.
+
+## Points-based award search (app 0.2.0)
+
+**Open Web UI** opens `/points`, a new Norwegian search view built into
+the Home Assistant app as an independent extension, not an upstream-code fork.
+Enter route, one-way or round-trip, dates, cabin, number of seats and **minimum/
+maximum points per traveler**, then submit. Set 0 for no points bound.
+The original upstream pages remain available under **Originalt søk**,
+**Overvåkinger**, **Status**, and `/search`.
+
+**IMPORTANT:** the SAS seat-availability feed has NO actual points quotes.
+Prices come from the upstream app's **editable seed zone table** and are
+only **estimates**. The distributed original seed table may disagree with
+the latest SAS pricing (for example Norway–Spain Economy can show 16 000
+instead of 15 000). The points filter is based on the displayed estimate,
+not a verified discounted award; confirm the fare with SAS before booking.
+The filter does not change upstream seat availability or tracking.
+
+## Time window: start and STOP the entire container
+
+This is an **optional Home Assistant automation**, not a background job
+running inside a stopped container. Home Assistant OS has native actions
+`hassio.app_start` and `hassio.app_stop`.
+
+A ready-made automation blueprint is available at
+[EuroBonus daily app window](../blueprints/automation/wesc9/sas_finder_daily_window.yaml).
+Import it from **Innstillinger → Automatiseringer og scener → Maler →
+Importer mal**, using the GitHub file URL. Create an automation from it,
+select **EuroBonus – SAS Award Finder (test)** and choose local start
+and stop times, e.g. **02:00–04:00** Europe/Oslo. It reconciles startup
+after a Home Assistant restart, including windows crossing midnight.
+
+To make sure the app fetches the actual routes before the stop time,
+under its **Konfigurasjon** set:
+
+```yaml
+home_airports: TRD
+auto_destinations: ALC
+scheduler_enabled: true
+scan_on_start: true
+network_refresh_hours: 2
+watch_refresh_minutes: 30
+daily_request_budget: 100
+```
+
+Keep your existing `auth_username` and the **12+ character**
+`auth_password`; never paste the password into an automation.
+When HA starts the app, the independent wrapper triggers one bounded
+route search around 15 seconds after startup, up to eight route pairs.
+Further scanning can run while the app is up if scheduler is enabled.
+The HA automation **stops the container completely** at the end.
+Outside the window even the web interface on port 8617 is unavailable.
+EuroBonus HA can still read **historical** database snapshots but refuses
+seat observations older than 48h. If you enable the add-on **Watchdog**
+or **Start at boot** independently, they can interfere with this window:
+leave both switched off.
+
+The routine requires a working connection to SAS, sufficient available
+daily budget and a Home Assistant OS **administrator** authorized to
+call Supervisor app actions. The separate source can fail due to provider
+availability or Google Chrome restrictions without affecting the
+other EuroBonus HA source.

@@ -507,3 +507,28 @@ The scanner provides observations (not quoted points prices) into
 Home Assistant. Estimated chart prices are clearly labelled;
 automated phone pushes remain disabled for estimates.
 Full steps and troubleshooting: [SAS Finder app documentation](sas_finder/DOCS.md).
+
+## Search by points + daily start/stop (SAS Finder app 0.2.0)
+
+The optional Home Assistant OS scanner app now has a password-protected
+**`/points`** web page as its default **Open Web UI**. Search from TRD
+(or other selected airport) to one destination with dates, cabin,
+traveler count, and minimum/maximum **estimated** points price.
+Set `0` to disable a points bound. The original provider and UI
+remain untouched. SAS's seat feed does **not** quote points prices, and
+the upstream seed fare table can be stale; the displayed points and
+filter limits are estimates, never live or confirmed booking prices.
+
+For a hard **offline window**, import the
+[HA OS start/stop blueprint](blueprints/automation/wesc9/sas_finder_daily_window.yaml),
+choose the installed scanner app and daily start/stop local times.
+This uses the official `hassio.app_start` / `hassio.app_stop` actions;
+the whole container stops outside that window. Configure
+`auto_destinations: ALC`, `scan_on_start: true` and
+`scheduler_enabled: true` in the app. The wrapper will then run
+a bounded scan shortly after each scheduled startup (up to eight
+origin/destination pairs) so a two-hour window is sufficient for a
+single daily pass. Manual web searches can still trigger an immediate
+SAS fetch while the app is running.
+
+[Full setup and caveats](sas_finder/DOCS.md).
