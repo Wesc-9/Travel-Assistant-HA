@@ -18,12 +18,16 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator,UpdateFailed
 
 from .airports import booking_url, fare_reference
+from .mobile_notifications import (
+    async_push_findings, async_send_test, safe_booking_link, NO_MOBILE,
+)
+from homeassistant.exceptions import HomeAssistantError
 from .const import (
     CONF_ORIGINS,CONF_DESTINATIONS,CONF_START_DATE,CONF_END_DATE,
     CONF_LOOKAHEAD,CONF_CABIN,CONF_PASSENGERS,CONF_INTERVAL,
     CONF_TRIP_TYPE,CONF_MIN_NIGHTS,CONF_MAX_NIGHTS,CONF_DEAL_THRESHOLD,
     CONF_MAX_POINTS,CONF_MIN_POINTS,CONF_ONLY_DEALS,CONF_ONLY_BELOW_STANDARD,
-    CONF_NOTIFY,CONF_NOTIFY_ONLY_DEALS,CONF_NOTIFY_PRICE_DROPS,
+    CONF_NOTIFY,CONF_NOTIFY_ONLY_DEALS,CONF_NOTIFY_PRICE_DROPS,CONF_MOBILE_TARGET,
     CONF_MIN_SAVING_PERCENT,CONF_MAX_CASH_NOK,CONF_VOUCHER,
     CONF_TAXES_NOK,CONF_EXTRA_CASH_NOK,CONF_DATA_SOURCE,
     DOMAIN,DEFAULTS,EVENT_NEW_AWARDS,EVENT_DEALS,EVENT_BELOW_STANDARD,
@@ -117,6 +121,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         is_below=(standard is not None and price is not None and price<standard)
         threshold=int(p[CONF_DEAL_THRESHOLD])
         is_deal=price is not None and threshold>0 and price<=threshold
+        booking_link, booking_is_prefilled = safe_booking_link(row, p)
         row.update({
             "standard_points":standard,
             "standard_label":reference.get("label"),
@@ -129,9 +134,9 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             "points_saved":max(0,standard-price) if standard and price is not None else None,
             "saving_percent":round(max(0,standard-price)*100/standard,1)
                              if standard and price is not None else None,
-            "booking_url":booking_url(p),
+            "booking_url":booking_link,
             "data_source":p[CONF_DATA_SOURCE],
-            "booking_url_is_prefilled":False,
+            "booking_url_is_prefilled":booking_is_prefilled,
             "joint_roundtrip_booking_unverified":bool(row.get("return_date")),
         })
         row.update(price_breakdown(
@@ -217,19 +222,33 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         first_success=self._history is None
         updated,_,drops=update_history(self._history or {},all_flights,
                                         self._fingerprint)
+        pending_pushes = []
         if not first_success and p[CONF_NOTIFY]:
             fresh=[f for f in matches if self._fingerprint(f) not in self._history]
             if p[CONF_NOTIFY_ONLY_DEALS]:
                 fresh=[f for f in fresh if f["is_deal"] or f["is_below_standard"]]
             if fresh:
                 self._announce(fresh,EVENT_NEW_AWARDS,"Nye bonusreiser")
+                pending_pushes.append((fresh, False))
             if p[CONF_NOTIFY_PRICE_DROPS]:
                 reduced=[f for f in drops if self._fingerprint(f) in {
                     self._fingerprint(m) for m in matches}]
                 if reduced:
                     self._announce(reduced,EVENT_PRICE_DROP,"Lavere poengpris")
+                    pending_pushes.append((reduced, True))
         self._history=updated
+        # Commit history first: repeated refreshes do not resend existing results.
         await self.store.async_save({"history":updated})
+        for new_flights, is_drop in pending_pushes:
+            try:
+                await async_push_findings(
+                    self.hass, p.get(CONF_MOBILE_TARGET, NO_MOBILE),
+                    new_flights, p, price_drop=is_drop,
+                )
+            except Exception:
+                # A temporarily unavailable mobile must not corrupt the
+                # search coordinator or trigger repeated push storms.
+                _LOGGER.exception("Failed to deliver EuroBonus mobile notification")
         history_rows=[
             {"flight_id":key,"first_points":value.get("first_points"),
              "lowest_points":value.get("lowest_points"),
@@ -262,6 +281,17 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             "\n".join(lines)+"\nKontroller pris og tilgjengelighet hos SAS.",
             title=f"EuroBonus: {title}",
             notification_id=f"{DOMAIN}_{event}_{self.entry.entry_id}")
+
+    async def async_send_test_notification(self) -> None:
+        """Button handler; sends a push without searching or changing history."""
+        try:
+            await async_send_test(
+                self.hass,
+                self.preferences.get(CONF_MOBILE_TARGET, NO_MOBILE),
+                self.preferences,
+            )
+        except ValueError as err:
+            raise HomeAssistantError(str(err)) from err
 
     async def async_search_below_standard(self)->None:
         await self.async_request_refresh()

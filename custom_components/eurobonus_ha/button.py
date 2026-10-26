@@ -8,7 +8,11 @@ from .entity import EurobonusEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities([EurobonusSearchBelowStandard(hass.data[DOMAIN][entry.entry_id])])
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities([
+        EurobonusSearchBelowStandard(coordinator),
+        EurobonusTestNotification(coordinator),
+    ])
 
 
 class EurobonusSearchBelowStandard(EurobonusEntity, ButtonEntity):
@@ -22,3 +26,16 @@ class EurobonusSearchBelowStandard(EurobonusEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.coordinator.async_search_below_standard()
+
+
+class EurobonusTestNotification(EurobonusEntity, ButtonEntity):
+    """Send one real push to the registered phone selected in the options."""
+
+    _attr_translation_key = "test_notification"
+    _attr_icon = "mdi:cellphone-message"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "test_notification")
+
+    async def async_press(self) -> None:
+        await self.coordinator.async_send_test_notification()

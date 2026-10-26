@@ -375,12 +375,19 @@ def normalize_results(
             flight_no = str(_get(row, "flightNumber", "flight", "flightNo") or "")
             dep_time = str(_get(row, "departureTime", "departureDateTime") or "")
             effective_reference = (standard_points if standards is not None else reference_points)
+            booking_link = _get(
+                row, "bookingUrl", "bookingLink", "bookingURI", "bookingHref",
+                "deepLink",
+            )
             entry = {
                 "date": when.isoformat(), "origin": origin, "destination": destination,
                 "cabin": cabin_name, "seats": seats, "points": points,
                 "flight_number": flight_no or None,
                 "departure_time": dep_time or None,
                 "source": "Seats.aero (cached)", "program": "EuroBonus",
+                # Untrusted provider links are validated against official SAS
+                # HTTPS hosts before being used in a mobile notification.
+                "booking_url": booking_link if isinstance(booking_link, str) else None,
                 "standard_points": standard_points,
                 "standard_label": standard.get("label"),
                 "standard_basis": standard.get("basis"),
