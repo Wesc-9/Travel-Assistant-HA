@@ -101,14 +101,21 @@ class SeatsMCPClient:
             key=_score, reverse=True,
         )
         if not candidates:
-            raise MCPError("No suitable anonymous award-search tool exposed by Seats.aero.")
+            visible_names = [str(t.get("name", "")) for t in tools if isinstance(t, dict)]
+            raise MCPError(
+                "Seats.aero exposes no recognized public cached-flight search tool. "
+                f"Discovered: {', '.join(visible_names[:12]) or 'none'}. "
+                "This source may not support an anonymous automated Home Assistant client."
+            )
+        failures = []
         for tool in candidates:
             try:
                 variants = _build_arguments(
                     tool.get("inputSchema", {}), origins, destinations,
                     start, end, cabin, passengers,
                 )
-            except MCPError:
+            except MCPError as err:
+                failures.append(f"{tool.get('name')}: {err}")
                 continue
             all_results = []
             for arguments in variants:
@@ -121,106 +128,197 @@ class SeatsMCPClient:
                 all_results.append(result)
             return all_results
         raise MCPError(
-            "Seats.aero has no award-search tool compatible with the configured route/date filters. "
-            "Try a single airport and a shorter date range."
+            "The public Seats.aero MCP tools cannot run this cached search. "
+            + "; ".join(failures[:3])
+            + ". Try the local awardflights CSV source if the public MCP server has no supported tool."
         )
 
 
 def _score(tool: dict) -> int:
-    text = (tool.get("name", "") + " " + tool.get("description", "")).lower()
-    name = tool.get("name", "").lower()
-    if any(x in name for x in ("live", "alert", "transfer", "booking", "hotel", "deal", "upgrade")):
+    """Favor anonymous, cached route+date lookup; never invoke paid live search."""
+    name = str(tool.get("name", "")).lower()
+    description = str(tool.get("description", "")).lower()
+    if any(x in name for x in (
+        "live", "alert", "transfer", "booking", "hotel", "deal", "upgrade",
+        "refresh", "manage", "create", "delete",
+    )):
         return 0
-    if not ("search" in name or "availability" in name):
+    recognized = (
+        "search" in name or "availability" in name or
+        name in ("get_flights", "find_flights", "get_awards", "find_awards")
+    )
+    if not recognized:
         return 0
-    return (20 if "award" in text else 0) + (12 if "search" in name else 4) + (8 if "flight" in text else 0)
+    score = 10
+    if "search" in name:
+        score += 25
+    if "cached" in name or "public" in name or "cached" in description:
+        score += 20
+    if "award" in name or "award" in description:
+        score += 10
+    if "flight" in name:
+        score += 10
+    return score
+
+
+MAX_SEARCH_CALLS = 100
 
 
 def _build_arguments(
     schema: dict, origins: list[str], destinations: list[str],
     start: date, end: date, cabin: str, passengers: int,
 ) -> list[dict]:
-    """Match documented JSON Schema parameter names, never guess private endpoints."""
+    """Build bounded calls using fields exposed by a discovered MCP tool.
+
+    No arbitrary endpoint guesses: only the tool's advertised schema is used.
+    A known comma-separated airport field supports multiple selected airports;
+    otherwise independently query each pair. Never discard selected airports.
+    """
     properties = schema.get("properties", {})
     if not isinstance(properties, dict):
-        raise MCPError("Unexpected search tool schema.")
-    args = {}
-    found_origin = found_dest = found_date = False
-    has_range = False
-    single_date_key = None
-    for key, spec in properties.items():
+        raise MCPError("Invalid search tool properties.")
+    args: dict = {}
+    route_keys: list[tuple[str, list[str], bool]] = []
+    has_start = has_end = False
+    single_date_key: str | None = None
+
+    for key, raw_spec in properties.items():
+        spec = raw_spec if isinstance(raw_spec, dict) else {}
         normalized = re.sub(r"[^a-z]", "", key.lower())
-        spec = spec if isinstance(spec, dict) else {}
-        if normalized in ("origins", "originairports", "departureairports", "fromairports"):
-            args[key] = origins if spec.get("type") == "array" else ",".join(origins)
-            found_origin = True
-        elif normalized in ("destinations", "destinationairports", "arrivalairports", "toairports"):
-            args[key] = destinations if spec.get("type") == "array" else ",".join(destinations)
-            found_dest = True
-        elif normalized in ("origin", "originairport", "from", "fromairport", "departureairport"):
-            if len(origins) > 1:
-                raise MCPError("Selected tool accepts one origin at a time.")
-            args[key] = origins[0]
-            found_origin = True
-        elif normalized in ("destination", "destinationairport", "to", "toairport", "arrivalairport"):
-            if len(destinations) > 1:
-                raise MCPError("Selected tool accepts one destination at a time.")
-            args[key] = destinations[0]
-            found_dest = True
-        elif normalized in ("startdate", "datefrom", "fromdate", "departuredatefrom", "departurestartdate", "earliestdate"):
+        field_type = spec.get("type", "string")
+        plural = normalized in (
+            "origins", "originairports", "departureairports", "fromairports",
+            "destinations", "destinationairports", "arrivalairports", "toairports",
+        )
+        is_origin = normalized in (
+            "origin", "originairport", "origins", "originairports",
+            "departureairport", "departureairports", "from", "fromairport",
+            "fromairports",
+        )
+        is_destination = normalized in (
+            "destination", "destinationairport", "destinations",
+            "destinationairports", "arrivalairport", "arrivalairports",
+            "to", "toairport", "toairports",
+        )
+        if is_origin or is_destination:
+            choices = origins if is_origin else destinations
+            # Some public cached endpoints document originAirport as a
+            # comma-separated string despite its singular spelling.
+            description = str(spec.get("description", "")).lower()
+            supports_list = (
+                plural or field_type == "array" or
+                any(x in description for x in (
+                    "comma", "multiple airports", "airport codes", "list of",
+                ))
+            )
+            if supports_list:
+                args[key] = choices if field_type == "array" else ",".join(choices)
+            else:
+                args[key] = choices[0]
+                route_keys.append((key, choices, False))
+        elif normalized in (
+            "startdate", "datefrom", "fromdate", "departuredatefrom",
+            "departurestartdate", "earliestdate", "travelstartdate",
+        ):
             args[key] = start.isoformat()
-            found_date = has_range = True
-        elif normalized in ("enddate", "dateto", "todate", "departuredateto", "departureenddate", "latestdate"):
+            has_start = True
+        elif normalized in (
+            "enddate", "dateto", "todate", "departuredateto",
+            "departureenddate", "latestdate", "travelenddate",
+        ):
             args[key] = end.isoformat()
-            found_date = has_range = True
+            has_end = True
         elif normalized in ("date", "departuredate", "traveldate"):
             single_date_key = key
             args[key] = start.isoformat()
-            found_date = True
-        elif normalized in ("cabin", "cabinclass", "class", "travelclass"):
+        elif normalized in ("cabin", "cabins", "cabinclass", "class", "travelclass"):
             enum = spec.get("enum")
-            value = cabin
             if cabin == "any":
-                if not enum:
+                if enum:
+                    option = next((x for x in enum if str(x).lower() in ("all", "any")), None)
+                    if option is not None:
+                        args[key] = option
+                continue
+            options = {
+                "economy": ("economy", "y"),
+                "premium_economy": ("premiumeconomy", "premium", "w"),
+                "business": ("business", "j"),
+                "first": ("first", "f"),
+            }[cabin]
+            if enum:
+                chosen = next(
+                    (x for x in enum if re.sub(r"[^a-z]", "", str(x).lower()) in options),
+                    None,
+                )
+                if chosen is None:
                     continue
-                match = next((x for x in enum if str(x).lower() in ("all", "any")), None)
-                if match is None:
-                    continue
-                value = match
-            elif enum:
-                match = next((x for x in enum if re.sub(r"[^a-z]", "", str(x).lower()) ==
-                              re.sub(r"[^a-z]", "", cabin)), None)
-                if match is None:
-                    continue
-                value = match
-            args[key] = value
+            else:
+                chosen = cabin
+            args[key] = [chosen] if field_type == "array" else chosen
         elif normalized in ("passengers", "adults", "seatcount", "seats", "numberofpassengers"):
             args[key] = passengers
         elif normalized in ("program", "programs", "source", "sources", "loyaltyprogram", "mileageprogram"):
-            enums = spec.get("enum", [])
-            match = next((v for v in enums if "eurobonus" in str(v).lower()), None)
-            value = match or "eurobonus"
-            args[key] = [value] if spec.get("type") == "array" else value
-        elif normalized in ("limit", "maxresults", "pagesize"):
+            # Seats.aero calls the mileage program 'sas', not 'eurobonus'.
+            enum = spec.get("enum", [])
+            value = next(
+                (x for x in enum if str(x).lower() in ("sas", "eurobonus")),
+                "sas",
+            )
+            args[key] = [value] if field_type == "array" else value
+        elif normalized in ("limit", "maxresults", "pagesize", "take"):
             args[key] = 100
-    if not (found_origin and found_dest and found_date):
-        raise MCPError("The search tool is missing route or date filtering parameters.")
-    if not has_range and end > start:
-        if single_date_key is None:
-            raise MCPError("This MCP search tool does not support date intervals.")
-        if (end - start).days >= 7:
-            raise MCPError("This search tool supports single dates only; select a date range of 7 days or less.")
-        variants = []
-        for index in range((end - start).days + 1):
-            current = dict(args)
-            current[single_date_key] = (start + timedelta(days=index)).isoformat()
-            variants.append(current)
-    else:
-        variants = [args]
-    unknown = set(schema.get("required", [])) - set(args)
-    if unknown:
-        raise MCPError("Search tool requires unsupported fields: " + ", ".join(sorted(unknown)))
-    return variants
+        elif normalized in ("onlydirect", "onlydirectflights"):
+            # Do not constrain connecting routes for the selected airports.
+            args[key] = False
+
+    has_origin = any(
+        re.sub(r"[^a-z]", "", k.lower()) in (
+            "origin", "originairport", "origins", "originairports",
+            "departureairport", "departureairports", "from", "fromairport", "fromairports"
+        ) for k in args
+    )
+    has_dest = any(
+        re.sub(r"[^a-z]", "", k.lower()) in (
+            "destination", "destinationairport", "destinations",
+            "destinationairports", "arrivalairport", "arrivalairports",
+            "to", "toairport", "toairports"
+        ) for k in args
+    )
+    if not (has_origin and has_dest and (has_start or has_end or single_date_key)):
+        raise MCPError("Tool does not expose compatible airport and date filters.")
+    if not (has_start and has_end) and single_date_key is None:
+        raise MCPError("Tool lacks a complete date range or single departure date.")
+    missing = set(schema.get("required", [])) - set(args)
+    if missing:
+        raise MCPError("Unsupported required search fields: " + ", ".join(sorted(missing)))
+
+    from itertools import product
+    dimensions = [[(key, value) for value in choices] for key, choices, _ in route_keys]
+    day_variants = (
+        [(start + timedelta(days=i)).isoformat() for i in range((end-start).days+1)]
+        if not (has_start and has_end)
+        else [None]
+    )
+    calls = len(day_variants)
+    for dimension in dimensions:
+        calls *= len(dimension)
+    if calls > MAX_SEARCH_CALLS:
+        raise MCPError(
+            f"Search needs {calls} separate public-provider calls; limit is "
+            f"{MAX_SEARCH_CALLS} per scan. Select fewer destinations or a shorter window."
+        )
+
+    result = []
+    for combination in product(*dimensions) if dimensions else [()]:
+        configured = dict(args)
+        for k, airport in combination:
+            configured[k] = airport
+        for day in day_variants:
+            variant = dict(configured)
+            if day is not None:
+                variant[single_date_key] = day
+            result.append(variant)
+    return result
 
 
 def _get(row: dict, *keys):
