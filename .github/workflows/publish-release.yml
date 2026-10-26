@@ -85,7 +85,12 @@ jobs:
               assert len(mobile_schema(FakeHA(), notify_enabled=False).schema) == 2
               from custom_components.eurobonus_ha.mobile_notifications import available_mobiles
               assert available_mobiles(FakeHA()) == [("mobile_app_iphone_18","Iphone 18")]
-              print("Compact form, mobile selection and options menu pass")
+              from custom_components.eurobonus_ha.sensor import EurobonusProviderStatus, EurobonusOfficialStandard
+              from custom_components.eurobonus_ha.provider_diagnostics import diagnostic_for
+              assert diagnostic_for(RuntimeError("MCP HTTP 403"),"seats_mcp")["code"] == "access_denied"
+              assert EurobonusProviderStatus._attr_translation_key == "provider_status"
+              assert EurobonusOfficialStandard.available.fget is not None
+              print("Compact form, diagnostic entity, and mobile selection pass")
           asyncio.run(main())
           PY
 

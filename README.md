@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.7 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.8 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -81,6 +81,48 @@ The next **points** page displays a **published standard comparison for every se
 The prior error "no award-search tool compatible with configured route/date filters" could be caused by our overly strict tool-name detection, lack of multiple-airport handling, or tool-specific single-date limitations. The adapter now recognizes additional cached/public flight-search tool names and builds bounded searches against only fields the server explicitly advertises. It uses the official Seats.aero **`eurobonus`** source label (corrected in v0.4.8), not `sas`. To prevent free-tier quota abuse, it never runs more than 100 provider calls per scan.
 
 **This is not a guarantee of compatible anonymous award inventory.** The official public MCP interface is intended for AI assistants and may not publish cached search tools that support Home Assistant polling on arbitrary routes, or flights on the selected route. Some routes simply are not present in the cache. The integration remains loaded and the mobile test button works during provider errors; the error now describes the unsupported tool/schema more precisely. You can instead use a local **awardflights CSV** export when allowed. No private SAS APIs or licensed Seats.aero Partner API are called without credentials.
+
+## When the search sensors show **Unavailable** (v0.4.8)
+
+**Unavailable does NOT mean that SAS has no bonus seats.** It means that no
+successful search result has been received from the selected provider. We
+corrected a real integration bug in v0.4.8: Seats.aero's official mileage
+source is **`eurobonus`**, not `sas`. Reference:
+[Seats.aero source concepts](https://developers.seats.aero/reference/concepts-copy).
+
+The integration now adds:
+
+- **Søkestatus** sensor: always available and shows `ok`,
+  `unsupported_provider`, `access_denied`, `network_error`,
+  `rate_limited`, or another diagnostic code. Its attributes contain the
+  latest error and a suggested next step. An error does not produce a fake
+  zero-seat result.
+- **Sjekk søk nå** button: refreshes the provider once and opens an in-app
+  persistent notification with the observed result count or exact problem.
+  It remains usable while the search sensors are unavailable. It does
+  **not** send an award-match push or reset alert history.
+- **Standardpris per enkeltreise** remains available without any external
+  provider because it is derived from the reference chart. If you select
+  multiple destinations with the same published standard price, the sensor
+  shows that common number and provides a per-route breakdown in attributes.
+  Different standard prices are listed in attributes while the main
+  sensor value remains `unknown`.
+
+### Provider limitation and compatible alternatives
+
+Seats.aero says SAS EuroBonus is tracked, but its public MCP server is
+principally intended for **AI-assistant integrations**, whereas normal
+applications are directed to the **Login with Seats.aero OAuth Apps** route.
+We **have not verified** that anonymous MCP tools can query arbitrary
+EuroBonus routes from Home Assistant. Cached searches may omit many routes
+and connecting itineraries. The integration cannot fix an upstream tool
+not being offered to an anonymous Home Assistant client.
+
+For users without approved Seats.aero API/OAuth access, the supported
+alternative remains **awardflights CSV import**, documented
+[here](docs/awardflights_compat.md). It requires separately generating
+the CSV from the original project; it is not an automated SAS lookup.
+Neither API credentials nor SAS login cookies are embedded in EuroBonus HA.
 
 ## Search options
 

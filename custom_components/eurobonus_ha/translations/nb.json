@@ -218,6 +218,9 @@
       },
       "total_points_estimate": {
         "name": "Beregnet poengbehov totalt"
+      },
+      "provider_status": {
+        "name": "Søkestatus"
       }
     },
     "binary_sensor": {
@@ -231,6 +234,9 @@
       },
       "test_notification": {
         "name": "Send testvarsel"
+      },
+      "check_search": {
+        "name": "Sjekk søk nå"
       }
     }
   }

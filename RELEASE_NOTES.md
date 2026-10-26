@@ -1,10 +1,10 @@
-# EuroBonus HA v0.4.7 – mobilvarsling under registrering
+# EuroBonus HA v0.4.8 – synlig søkestatus og rettet bonusprogram
 
-- Registreringsflyten har nå et tydelig valg **«Aktiver mobilvarsler for nye treff»** (av som standard).
-- Samme registreringsside lar brukeren velge en eksisterende Home Assistant Companion-telefon fra en dynamisk nedtrekksliste.
-- Hvis mobilvarsler er på, må en registrert telefon velges. Uten registrert telefon kan man fortsatt fullføre med varsler av.
-- Eksisterende **«Send testvarsel»**-knapp beholdes blant EuroBonus-enhetens entiteter og fungerer også ved manglende flysøksdata.
-- Mobile push-varsel fortsetter å gjelde bare nye aktuelle treff og registrerte poengprisfall, ikke hver oppdatering av alle eksisterende reiser.
-- Alle valgte destinasjoner søkes som **ett separat søk per flyplasspar**. Dermed støttes flere «Til»-flyplasser selv når datakilden mangler søk med flyplassliste. Maks 100 fjernkall per skanning for å beskytte tjenesten.
+- **Feil rettet:** Integrasjonen brukte tidligere kildenavnet `sas`; Seats.aero oppgir **`eurobonus`** som riktig identifikator. Dette er nå korrigert.
+- Ny sensor **Søkestatus** som er synlig selv når flysøket mislykkes. Den viser en konkret feilkategori samt råd og feilmelding i attributtene.
+- Ny knapp **Sjekk søk nå** blant enhetens kontroller. Starter en manuell oppdatering og lager et Home Assistant-varsel som forklarer hva som lyktes eller hvorfor søket ikke kan gjennomføres.
+- **Standardpris per enkeltreise** er nå tilgjengelig også uten søkedata, blant annet 15 000 poeng for TRD–ALC Economy. Ved flere valgte destinasjoner vises individuelle referanser i sensorattributtene.
+- Feil mot Seats.aero gir ikke falske nulltreff. Varslingsfunksjonen for nye bonusreiser og testknappen for mobilen beholdes.
+- Bedre dokumentasjon av offentlige Seats.aero-MCP-begrensninger og manuell `awardflights` CSV-import som alternativ.
 
-**Merk:** Offentlig Seats.aero MCP kan fortsatt mangle egnet anonymt bonusreiseverktøy. Denne versjonen er testet med simulerte provider-svar og Home Assistant sitt oppsettskjema, ikke med garantert live-tilgjengelighet.
+**Viktig:** Seats.aero oppgir at SAS EuroBonus spores, men offentlig MCP-støtte for automatisk Home Assistant-søk er ikke bekreftet med et reelt søk. At integrasjonen kan lastes og at enhetstestene er grønne, beviser ikke at den eksterne datakilden fungerer.

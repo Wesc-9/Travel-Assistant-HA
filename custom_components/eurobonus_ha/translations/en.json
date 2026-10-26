@@ -218,6 +218,9 @@
       },
       "total_points_estimate": {
         "name": "Estimated total points"
+      },
+      "provider_status": {
+        "name": "Search provider status"
       }
     },
     "binary_sensor": {
@@ -231,6 +234,9 @@
       },
       "test_notification": {
         "name": "Send test notification"
+      },
+      "check_search": {
+        "name": "Check award search now"
       }
     }
   }
