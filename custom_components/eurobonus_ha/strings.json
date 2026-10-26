@@ -1,0 +1,71 @@
+{
+  "title": "EuroBonus Award Search",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Monitor EuroBonus award seats",
+        "description": "Anonymous Seats.aero MCP searches only. No SAS credentials or API key needed. Search results are cached and limited to flights within 60 days. Leave both dates blank for a rolling look-ahead.",
+        "data": {
+          "origins": "Origin IATA airports (comma-separated)",
+          "destinations": "Destination IATA airports (comma-separated)",
+          "cabin": "Cabin",
+          "passengers": "Required seats",
+          "lookahead_days": "Rolling look-ahead in days",
+          "start_date": "Fixed start date YYYY-MM-DD (optional)",
+          "end_date": "Fixed end date YYYY-MM-DD (optional)",
+          "max_points": "Maximum points (0 = any)",
+          "interval_hours": "Refresh interval (hours, minimum 6)",
+          "notify": "Create Home Assistant notifications for new matches"
+        }
+      }
+    },
+    "error": {
+      "airports": "Enter 1–8 valid three-letter airport codes separated by commas.",
+      "same_airport": "Origin and destination cannot be the same airport.",
+      "dates": "Enter both start and end dates in YYYY-MM-DD format, or leave both empty.",
+      "date_range": "Dates must be between today and 60 days ahead, with the end after the start.",
+      "passengers": "Choose 1 to 9 passengers.",
+      "interval": "Refresh must be at least every 6 hours."
+    },
+    "abort": {
+      "already_configured": "This search is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Edit EuroBonus search",
+        "data": {
+          "origins": "Origin IATA airports (comma-separated)",
+          "destinations": "Destination IATA airports (comma-separated)",
+          "cabin": "Cabin",
+          "passengers": "Required seats",
+          "lookahead_days": "Rolling look-ahead in days",
+          "start_date": "Fixed start date YYYY-MM-DD (optional)",
+          "end_date": "Fixed end date YYYY-MM-DD (optional)",
+          "max_points": "Maximum points (0 = any)",
+          "interval_hours": "Refresh interval (hours)",
+          "notify": "Notifications for new matches"
+        }
+      }
+    },
+    "error": {
+      "airports": "Enter valid three-letter airport codes.",
+      "same_airport": "Origin and destination cannot match.",
+      "dates": "Specify both dates or neither.",
+      "date_range": "The selected dates must be within 60 days.",
+      "passengers": "Choose 1 to 9 passengers.",
+      "interval": "Minimum refresh interval is 6 hours."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "matches": {"name": "Matching award flights"},
+      "lowest_points": {"name": "Lowest points"},
+      "last_checked": {"name": "Last checked"}
+    },
+    "binary_sensor": {
+      "availability": {"name": "Award seats available"}
+    }
+  }
+}

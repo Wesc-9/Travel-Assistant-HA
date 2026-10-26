@@ -1,0 +1,108 @@
+"""UI setup and options for an anonymous EuroBonus search watch."""
+from __future__ import annotations
+
+from datetime import date, timedelta
+import re
+
+import voluptuous as vol
+
+from homeassistant import config_entries
+
+from .const import (
+    CABINS, CONF_CABIN, CONF_DESTINATIONS, CONF_END_DATE, CONF_INTERVAL,
+    CONF_LOOKAHEAD, CONF_MAX_POINTS, CONF_NOTIFY, CONF_ORIGINS,
+    CONF_PASSENGERS, CONF_START_DATE, DEFAULTS, DOMAIN, MAX_SEARCH_DAYS,
+)
+
+
+def validate(values: dict) -> dict:
+    """Validate preferences; never request or store airline login details."""
+    result = dict(values)
+    for key in (CONF_ORIGINS, CONF_DESTINATIONS):
+        parts = [x.strip().upper() for x in str(result[key]).split(",") if x.strip()]
+        if not 1 <= len(parts) <= 8 or any(not re.fullmatch(r"[A-Z]{3}", x) for x in parts):
+            raise ValueError("airports")
+        result[key] = ",".join(dict.fromkeys(parts))
+    if set(result[CONF_ORIGINS].split(",")) & set(result[CONF_DESTINATIONS].split(",")):
+        raise ValueError("same_airport")
+    start_text, end_text = result[CONF_START_DATE].strip(), result[CONF_END_DATE].strip()
+    if bool(start_text) != bool(end_text):
+        raise ValueError("dates")
+    if start_text:
+        try:
+            start, end = date.fromisoformat(start_text), date.fromisoformat(end_text)
+        except ValueError as err:
+            raise ValueError("dates") from err
+        if start < date.today() or end < start or end > date.today() + timedelta(days=MAX_SEARCH_DAYS):
+            raise ValueError("date_range")
+    if not (1 <= int(result[CONF_LOOKAHEAD]) <= MAX_SEARCH_DAYS):
+        raise ValueError("date_range")
+    if not (1 <= int(result[CONF_PASSENGERS]) <= 9):
+        raise ValueError("passengers")
+    if int(result[CONF_INTERVAL]) < 6:
+        raise ValueError("interval")
+    return result
+
+
+def schema(defaults: dict) -> vol.Schema:
+    """Build the same form for setup and later editing."""
+    return vol.Schema({
+        vol.Required(CONF_ORIGINS, default=defaults[CONF_ORIGINS]): str,
+        vol.Required(CONF_DESTINATIONS, default=defaults[CONF_DESTINATIONS]): str,
+        vol.Required(CONF_CABIN, default=defaults[CONF_CABIN]): vol.In(CABINS),
+        vol.Required(CONF_PASSENGERS, default=defaults[CONF_PASSENGERS]): vol.All(vol.Coerce(int), vol.Range(min=1, max=9)),
+        vol.Required(CONF_LOOKAHEAD, default=defaults[CONF_LOOKAHEAD]): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
+        vol.Optional(CONF_START_DATE, default=defaults[CONF_START_DATE]): str,
+        vol.Optional(CONF_END_DATE, default=defaults[CONF_END_DATE]): str,
+        vol.Required(CONF_MAX_POINTS, default=defaults[CONF_MAX_POINTS]): vol.All(vol.Coerce(int), vol.Range(min=0)),
+        vol.Required(CONF_INTERVAL, default=defaults[CONF_INTERVAL]): vol.All(vol.Coerce(int), vol.Range(min=6, max=48)),
+        vol.Required(CONF_NOTIFY, default=defaults[CONF_NOTIFY]): bool,
+    })
+
+
+class EurobonusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+    """Configure separate route watches as separate HA integration entries."""
+
+    VERSION = 1
+
+    async def async_step_user(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            try:
+                validated = validate(user_input)
+            except ValueError as err:
+                errors["base"] = str(err)
+            else:
+                await self.async_set_unique_id(
+                    "|".join(str(validated[key]) for key in (
+                        CONF_ORIGINS, CONF_DESTINATIONS, CONF_CABIN,
+                        CONF_START_DATE, CONF_END_DATE,
+                    ))
+                )
+                self._abort_if_unique_id_configured()
+                title = f"{validated[CONF_ORIGINS]} → {validated[CONF_DESTINATIONS]} ({validated[CONF_CABIN]})"
+                return self.async_create_entry(title=title, data=validated)
+        return self.async_show_form(step_id="user", data_schema=schema(DEFAULTS), errors=errors)
+
+    @staticmethod
+    def async_get_options_flow(config_entry):
+        return EurobonusOptionsFlow(config_entry)
+
+
+class EurobonusOptionsFlow(config_entries.OptionsFlow):
+    """Edit a watch without removing and adding it again."""
+
+    def __init__(self, config_entry):
+        self._entry = config_entry
+
+    async def async_step_init(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            try:
+                values = validate(user_input)
+            except ValueError as err:
+                errors["base"] = str(err)
+            else:
+                return self.async_create_entry(title="", data=values)
+        defaults = {**DEFAULTS, **self._entry.data, **self._entry.options}
+        return self.async_show_form(step_id="init", data_schema=schema(defaults), errors=errors)
