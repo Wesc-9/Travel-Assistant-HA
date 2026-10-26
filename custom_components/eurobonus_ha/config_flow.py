@@ -349,7 +349,8 @@ def comfort_schema(d: dict) -> vol.Schema:
 def finder_schema(d: dict) -> vol.Schema:
     """Manage only non-secret HA OS app settings from HACS."""
     result = {
-        vol.Optional(CONF_FINDER_APP, default=d[CONF_FINDER_APP]): AppSelector(),
+        (vol.Required(CONF_FINDER_APP, default=d[CONF_FINDER_APP])
+         if d[CONF_FINDER_APP] else vol.Required(CONF_FINDER_APP)): AppSelector(),
         vol.Required(CONF_FINDER_SCHEDULE, default=d[CONF_FINDER_SCHEDULE]): bool,
         vol.Required(CONF_FINDER_START, default=d[CONF_FINDER_START]): TimeSelector(),
         vol.Required(CONF_FINDER_STOP, default=d[CONF_FINDER_STOP]): TimeSelector(),

@@ -19,14 +19,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = EurobonusCoordinator(hass, entry)
     # Only non-secret scanner settings are shared. Supervisor continues to
     # own the app password, install state, and container authorization.
-    try:
-        await hass.async_add_executor_job(
-            write_settings, SCANNER_SETTINGS, coordinator.preferences
-        )
-    except (ValueError, OSError) as err:
-        _LOGGER.warning(
-            "Could not sync HACS scanner settings to the shared directory: %s", err
-        )
+    if coordinator.preferences.get("finder_app"):
+        try:
+            await hass.async_add_executor_job(
+                write_settings, SCANNER_SETTINGS, coordinator.preferences
+            )
+        except (ValueError, OSError) as err:
+            _LOGGER.warning(
+                "Could not sync HACS scanner settings to the shared directory: %s", err
+            )
     await coordinator.async_initialize()
     # Initialize data and report provider errors without blocking the mobile
     # test button. Search sensors will correctly be unavailable until a
