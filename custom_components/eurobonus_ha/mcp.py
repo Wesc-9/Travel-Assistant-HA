@@ -267,7 +267,9 @@ def _extract(obj: Any, depth: int = 0) -> list[dict]:
         return rows
     if not isinstance(obj, dict):
         return []
-    if _get(obj, "origin", "originAirport", "from") and _get(obj, "destination", "destinationAirport", "to"):
+    if (_get(obj, "origin", "originAirport", "departureAirport", "from")
+            and _get(obj, "destination", "destinationAirport", "arrivalAirport", "to")
+            and _get(obj, "date", "departureDate", "flightDate")):
         return [obj]
     rows = []
     for key in ("structuredContent", "content", "text", "results", "flights", "data", "availability", "trips", "items", "awards", "routes"):
@@ -323,8 +325,8 @@ def normalize_results(
     output: list[dict] = []
     seen: set[tuple] = set()
     for row in candidates:
-        origin = str(_get(row, "origin", "originAirport", "from") or "").upper()
-        destination = str(_get(row, "destination", "destinationAirport", "to") or "").upper()
+        origin = str(_get(row, "origin", "originAirport", "departureAirport", "from") or "").upper()
+        destination = str(_get(row, "destination", "destinationAirport", "arrivalAirport", "to") or "").upper()
         raw_date = _get(row, "date", "departureDate", "flightDate")
         try:
             when = date.fromisoformat(str(raw_date)[:10])

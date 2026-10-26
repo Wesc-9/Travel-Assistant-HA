@@ -1,0 +1,79 @@
+{
+  "title": "EuroBonus – søk etter bonusreiser",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Overvåk bonusseter med EuroBonus",
+        "description": "Anonyme søk via Seats.aero MCP. Ingen SAS-innlogging eller API-nøkkel. Resultatene er mellomlagret og gjelder reiser inntil 60 dager frem. La begge datofeltene stå tomme for løpende søk.",
+        "data": {
+          "origins": "Avreiseflyplasser (IATA-koder, atskilt med komma)",
+          "destinations": "Destinasjoner (IATA-koder, atskilt med komma)",
+          "cabin": "Reiseklasse",
+          "passengers": "Antall seter",
+          "lookahead_days": "Søk fremover (dager)",
+          "start_date": "Fast startdato ÅÅÅÅ-MM-DD (valgfritt)",
+          "end_date": "Fast sluttdato ÅÅÅÅ-MM-DD (valgfritt)",
+          "max_points": "Maksimalt antall poeng (0 = ingen grense)",
+          "interval_hours": "Tid mellom søk (timer, minst 6)",
+          "notify": "Varsle om nye treff"
+        }
+      }
+    },
+    "error": {
+      "airports": "Oppgi 1–8 gyldige IATA-flyplasskoder på tre bokstaver.",
+      "same_airport": "Avreise og destinasjon kan ikke være samme flyplass.",
+      "dates": "Oppgi både start- og sluttdato, eller la begge stå tomme.",
+      "date_range": "Datoene må være fra i dag og inntil 60 dager frem, og sluttdatoen kan ikke være før startdatoen.",
+      "passengers": "Velg mellom 1 og 9 passasjerer.",
+      "interval": "Det må gå minst 6 timer mellom søkene."
+    },
+    "abort": {
+      "already_configured": "Dette søket er allerede konfigurert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Endre EuroBonus-søk",
+        "data": {
+          "origins": "Avreiseflyplasser (IATA-koder)",
+          "destinations": "Destinasjoner (IATA-koder)",
+          "cabin": "Reiseklasse",
+          "passengers": "Antall seter",
+          "lookahead_days": "Søk fremover (dager)",
+          "start_date": "Fast startdato ÅÅÅÅ-MM-DD",
+          "end_date": "Fast sluttdato ÅÅÅÅ-MM-DD",
+          "max_points": "Maksimalt antall poeng (0 = ingen grense)",
+          "interval_hours": "Tid mellom søk (timer)",
+          "notify": "Varsle om nye treff"
+        }
+      }
+    },
+    "error": {
+      "airports": "Oppgi gyldige IATA-flyplasskoder.",
+      "same_airport": "Avreise og destinasjon kan ikke være like.",
+      "dates": "Oppgi begge datoene eller ingen.",
+      "date_range": "Datoene må være innenfor de neste 60 dagene.",
+      "passengers": "Velg mellom 1 og 9 passasjerer.",
+      "interval": "Minst 6 timer mellom søkene."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "matches": {
+        "name": "Bonusreiser med ledige seter"
+      },
+      "lowest_points": {
+        "name": "Laveste poengpris"
+      },
+      "last_checked": {
+        "name": "Sist kontrollert"
+      }
+    },
+    "binary_sensor": {
+      "availability": {
+        "name": "Bonusseter tilgjengelig"
+      }
+    }
+  }
+}
