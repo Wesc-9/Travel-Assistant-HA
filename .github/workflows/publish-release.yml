@@ -119,6 +119,54 @@ jobs:
               from custom_components.eurobonus_ha.sensor import EurobonusExternalScannerStatus
               assert EurobonusExternalScannerStatus.__name__ == "EurobonusExternalScannerStatus"
               print("Multi-source, comfort filters, external scanner and HA setup pass")
+              # Actual coordinator button behavior under the HA runtime:
+              # one route per click, never a background loop; saved progress.
+              from unittest.mock import patch
+              from types import SimpleNamespace
+              from homeassistant.exceptions import HomeAssistantError
+              from custom_components.eurobonus_ha.coordinator import EurobonusCoordinator
+              class MemoryStore:
+                  last = None
+                  async def async_save(self, value):
+                      self.last = value
+              stub = EurobonusCoordinator.__new__(EurobonusCoordinator)
+              stub.preferences = {
+                  **DEFAULTS, "origins": "TRD", "destinations": "ALC",
+                  "trip_type": "round_trip", "lookahead_days": 14,
+                  "scanner_url": "http://192.168.1.100:4000"
+              }
+              stub.store = MemoryStore()
+              stub._history = None
+              stub._scanner_plan_state = {}
+              stub._external_scanner_status = {}
+              stub.entry = SimpleNamespace(entry_id="fake-test-entry")
+              stub.hass = SimpleNamespace(config=SimpleNamespace(path=lambda *_: "/tmp/eurobonus_missing_scan_export.csv"))
+              stub.async_update_listeners = lambda: None
+              calls = []
+              latest_count = {"count":0}
+              async def fake_scan_call(_session, _url, *, method="GET", payload=None):
+                  if method == "GET":
+                      return {"scanning":False,"results_count":latest_count["count"]}
+                  calls.append(payload)
+                  return {"status":"started"}
+              with patch("custom_components.eurobonus_ha.coordinator.scanner_call",
+                         side_effect=fake_scan_call), patch(
+                         "custom_components.eurobonus_ha.coordinator.async_get_clientsession",
+                         return_value=object()), patch(
+                         "custom_components.eurobonus_ha.coordinator.persistent_notification.async_create"):
+                  await stub.async_start_external_scanner()
+                  assert calls[0]["origins"] == ["TRD"] and calls[0]["destinations"] == ["ALC"]
+                  await stub.async_start_external_scanner()
+                  assert calls[1]["origins"] == ["ALC"] and calls[1]["destinations"] == ["TRD"]
+                  assert len(calls) == 2 and stub.store.last["scanner_plan"]["next"] == 2
+                  latest_count["count"] = 3
+                  try:
+                      await stub.async_start_external_scanner()
+                  except HomeAssistantError as err:
+                      assert "Synkroniser" in str(err), str(err)
+                  else:
+                      raise AssertionError("Result-bearing scan was overwritten without CSV export")
+              print("Persistent manual route queue and results-sync guard pass")
           asyncio.run(main())
           PY
 
