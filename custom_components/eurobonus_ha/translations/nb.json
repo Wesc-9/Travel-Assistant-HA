@@ -41,8 +41,7 @@
           "max_points": "Maks estimerte poeng per person (0 = ingen grense)"
         },
         "data_description": {
-          "max_points": "Hvis vanlig pris er 15 000 poeng, kan du eksempelvis sette 10 000 for å finne rimeligere reiser.",
-          "only_below_standard": "Bruk SAS sin offisielle prisreferanse som filter, uavhengig av den egendefinerte maksgrensen."
+          "max_points": "Hvis vanlig pris er 15 000 poeng, kan du eksempelvis sette 10 000 for å finne rimeligere reiser."
         }
       }
     },
@@ -197,12 +196,6 @@
       "layover_time": "Velg ingen grense, 2, 3, 5 eller 8 timer.",
       "departure_window": "Velg en gyldig avgangsperiode.",
       "scanner_address": "Bruk en privat IP-adresse med port, uten brukernavn, passord eller ekstra sti. Eksempel: http://192.168.1.100:4000.",
-      "finder_app": "Velg installert SAS Award Finder-app for tidsstyring.",
-      "finder_schedule": "Start og stopp må ha forskjellige tider.",
-      "finder_interval": "Kontroller intervaller og dagsgrense.",
-      "too_many_airports": "Maksimalt åtte flyplasspar."
-    },
-    "errors": {
       "finder_app": "Velg den installerte SAS Award Finder-appen.",
       "finder_schedule": "Start- og stopptid må være ulike.",
       "finder_interval": "Kontroller skanneintervall og daglig forespørselsgrense.",
