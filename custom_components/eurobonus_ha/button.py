@@ -12,6 +12,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([
         EurobonusSearchBelowStandard(coordinator),
         EurobonusTestNotification(coordinator),
+        EurobonusCheckSearch(coordinator),
     ])
 
 
@@ -44,3 +45,20 @@ class EurobonusTestNotification(EurobonusEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.coordinator.async_send_test_notification()
+
+
+class EurobonusCheckSearch(EurobonusEntity, ButtonEntity):
+    """Manual provider check with an in-app explanation on failure."""
+
+    _attr_translation_key = "check_search"
+    _attr_icon = "mdi:cloud-search"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "check_search")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    async def async_press(self) -> None:
+        await self.coordinator.async_check_search_status()

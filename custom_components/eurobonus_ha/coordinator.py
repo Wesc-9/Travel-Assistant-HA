@@ -37,6 +37,7 @@ from .costs import price_breakdown
 from .awardflights_csv import read_export, parse_export, CSVImportError
 from pathlib import Path
 from .history import update_history
+from .provider_diagnostics import diagnostic_for, safe_error
 from .itineraries import pair_round_trips
 from .mcp import MCPError,SeatsMCPClient,normalize_results
 from .standards import all_published_standards
@@ -292,6 +293,37 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             )
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
+
+    async def async_check_search_status(self) -> None:
+        """Refresh now and report provider status through Home Assistant UI.
+
+        Never claim zero award seats when the search provider failed.
+        """
+        await self.async_request_refresh()
+        if not self.last_update_success:
+            problem = diagnostic_for(
+                self.last_exception,
+                self.preferences.get(CONF_DATA_SOURCE, "seats_mcp"),
+            )
+            message = (
+                f"**Datakilde:** {self.preferences.get(CONF_DATA_SOURCE)}\\n"
+                f"**Status:** {problem['reason']}\\n"
+                f"**Anbefalt handling:** {problem['action']}\\n"
+                f"**Teknisk feilmelding:** {safe_error(self.last_exception) or 'ukjent'}\\n\\n"
+                "Ingen ledighet er bekreftet. Dette er IKKE et søk med null treff."
+            )
+        else:
+            matches = len((self.data or {}).get("matches", []))
+            message = (
+                f"Søk hos {self.preferences.get(CONF_DATA_SOURCE)} fullført.\\n"
+                f"**Treff etter filtrering:** {matches}\\n"
+                "Resultatene er mellomlagrede og må bekreftes hos SAS."
+            )
+        persistent_notification.async_create(
+            self.hass, message,
+            title="EuroBonus – søkestatus",
+            notification_id=f"{DOMAIN}_diagnostic_{self.entry.entry_id}",
+        )
 
     async def async_search_below_standard(self)->None:
         await self.async_request_refresh()
