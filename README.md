@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.10 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.5.0 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -28,7 +28,7 @@ Each published release now also runs an integration import + first-form smoke te
 
 ## A simpler setup in v0.4.3
 
-The initial Home Assistant form now has only six fields: two **searchable airport/city dropdowns** (supports multiple choices and custom IATA codes), cabin class, **minimum available award seats** in a compact number box, one-way/return, and a 7/14/30/60-day rolling travel window.
+The initial Home Assistant form now has seven essential fields: two **searchable airport/city dropdowns** (supports multiple choices and custom IATA codes), cabin class, **minimum available award seats** in a compact number box, one-way/return, and a 7/14/30/60-day rolling travel window.
 
 All other choices live under integration **Configure** options, grouped into smaller pages: Trip, Exact dates, Points, Cash costs, Alerts, Data source, and Fare reference. No night-count sliders are shown. Outbound/return legs are paired within the selected travel window without manual night selection. Existing stored watches and custom point filters are preserved.
 
@@ -175,6 +175,45 @@ guarantee a protected single booking or that separate connection segments can
 be combined at the reference award fare. No itineraries are invented by
 pairing independently priced segment flights. Final fares and connection
 rules must be checked with SAS; different carriers may have different rules.
+
+## Multiple data sources, full travel details and comfort settings (v0.5.0)
+
+In **Configure → Datakilde**, select:
+
+- **Seats.aero** (public cached MCP)
+- **awardflights CSV** (separately installed independent scanner)
+- **Begge**: both sources are read in one refresh. A failed source is
+  recorded separately, while a successful one can still return results.
+
+The **Beste reiseforslag** sensor exposes the lowest-point matching flight,
+its actual published itinerary segments (when available), routes via
+intermediate airports, transfer minutes, duration, flight numbers, source
+names, observed cash fees in their original currency, and SAS booking-search
+link. If the provider returns only a stop count, no intermediate airports or
+waits are invented. This is **not** a guaranteed through-ticket.
+
+In **Configure → Reisetid og komfort**, optionally choose a maximum
+individual layover of 2/3/5/8 hours or any, and local departure window:
+night/morning/afternoon/evening/any. The default is **no connection-time or
+departure-time limit**. A strict time filter excludes unreported values
+rather than guessing. Round-trip filters apply to **each direction**.
+
+The only fare data that EuroBonus HA currently queries are EuroBonus
+**award-price observations**. It does *not* offer a separate SAS Cash+Points
+product search; you can compare awards against published reference fares,
+but cannot infer Cash+Points eligibility from a small points amount.
+
+To use the secondary source without copying or running SAS authentication
+inside Home Assistant, see
+[Independent scanner setup and automatic CSV sync](docs/extra_sources_and_scanner.md).
+The integration re-reads the local CSV on each scan and preserves source
+errors and status even in partially successful combined searches. It never
+merges different source prices into a fictitious guaranteed cheapest booking.
+We cannot automatically trigger upstream SAS scans without separately
+setting up that project's authorized scanner.
+
+**Bonussøk** and **AwardFares** are potential future *approved* sources, not
+selectable yet. We will add them only when an authorized API is available.
 
 ## Search options
 

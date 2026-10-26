@@ -62,7 +62,9 @@
       "cabin": "Invalid cabin.",
       "mobile": "This phone has no registered Home Assistant notification service.",
       "mobile_required": "Select a phone or turn off Enable mobile alerts.",
-      "stops": "Select nonstop, one stop or two stops."
+      "stops": "Select nonstop, one stop or two stops.",
+      "layover_time": "Choose unlimited, 2, 3, 5 or 8 hours.",
+      "departure_window": "Choose a valid departure period."
     },
     "abort": {
       "already_configured": "This search is already configured."
@@ -79,7 +81,8 @@
           "costs": "Taxes and cash estimates",
           "alerts": "Alerts",
           "source": "Data source",
-          "chart": "Fare reference"
+          "chart": "Fare reference",
+          "comfort": "Travel time and comfort"
         }
       },
       "route": {
@@ -151,7 +154,7 @@
       },
       "source": {
         "title": "Data source",
-        "description": "Choose public Seats.aero or a local awardflights export.",
+        "description": "Choose Seats.aero, a local awardflights export, or both. In combined mode one source can work even if the other fails. awardflights must run separately; its CSV is read when updated.",
         "data": {
           "data_source": "Data source"
         }
@@ -167,6 +170,18 @@
           "sas_category": "SAS fare group (manual)",
           "partner_origin_zone": "Partner origin region",
           "partner_destination_zone": "Partner destination region"
+        }
+      },
+      "comfort": {
+        "title": "Travel time and comfort",
+        "description": "Optional filters for maximum connection wait and local departure window. Both directions must comply; unknown connection durations are excluded under a strict limit.",
+        "data": {
+          "max_layover_minutes": "Maximum layover per connection",
+          "departure_window": "Departure time window"
+        },
+        "data_description": {
+          "max_layover_minutes": "0 means no limit. Choose 2, 3, 5 or 8 hours to require a source-reported layover length.",
+          "departure_window": "Uses the local departure clock reported by the source for both directions. Unknown departure times cannot satisfy a time filter."
         }
       }
     },
@@ -184,7 +199,9 @@
       "source": "Unsupported data source.",
       "cabin": "Invalid cabin.",
       "mobile": "This phone has no registered Home Assistant notification service.",
-      "stops": "Select nonstop, one stop or two stops."
+      "stops": "Select nonstop, one stop or two stops.",
+      "layover_time": "Choose unlimited, 2, 3, 5 or 8 hours.",
+      "departure_window": "Choose a valid departure period."
     }
   },
   "entity": {
@@ -227,6 +244,9 @@
       },
       "provider_status": {
         "name": "Search provider status"
+      },
+      "best_itinerary": {
+        "name": "Best award itinerary"
       }
     },
     "binary_sensor": {

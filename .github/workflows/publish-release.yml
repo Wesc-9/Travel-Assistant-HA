@@ -95,7 +95,20 @@ jobs:
                                CONF_MAX_STOPS:"0"})[CONF_MAX_STOPS] == 0
               assert validate({"origins":["TRD"],"destinations":["ALC"],
                                CONF_MAX_STOPS:"2"})[CONF_MAX_STOPS] == 2
-              print("Layover picker, compact form, diagnostic entity and mobile selection pass")
+              from custom_components.eurobonus_ha.config_flow import comfort_schema
+              from custom_components.eurobonus_ha.const import CONF_DATA_SOURCE, CONF_MAX_LAYOVER, CONF_DEPARTURE_WINDOW
+              assert len(comfort_schema(DEFAULTS).schema) == 2
+              updated = validate({"origins":["TRD"],"destinations":["ALC"],
+                                  CONF_DATA_SOURCE:"both",
+                                  CONF_MAX_LAYOVER:"180",
+                                  CONF_DEPARTURE_WINDOW:"morning"})
+              assert updated[CONF_DATA_SOURCE] == "both"
+              assert updated[CONF_MAX_LAYOVER] == 180
+              assert updated[CONF_DEPARTURE_WINDOW] == "morning"
+              assert "comfort" in menu["menu_options"]
+              from custom_components.eurobonus_ha.sensor import EurobonusBestItinerary
+              assert EurobonusBestItinerary.__name__ == "EurobonusBestItinerary"
+              print("Multi-source, comfort filters and Home Assistant setup pass")
           asyncio.run(main())
           PY
 

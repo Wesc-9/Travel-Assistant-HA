@@ -8,5 +8,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Wesc-9/Eurobonus_HA/issues",
   "requirements": [],
-  "version": "0.4.10"
+  "version": "0.5.0"
 }

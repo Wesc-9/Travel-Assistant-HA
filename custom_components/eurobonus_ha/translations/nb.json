@@ -62,7 +62,9 @@
       "cabin": "Ugyldig reiseklasse.",
       "mobile": "Denne mobilen er ikke registrert for varsling i Home Assistant.",
       "mobile_required": "Velg en mobil, eller slå av «Aktiver mobilvarsler».",
-      "stops": "Velg direkte, én eller to mellomlandinger."
+      "stops": "Velg direkte, én eller to mellomlandinger.",
+      "layover_time": "Velg ingen grense, 2, 3, 5 eller 8 timer.",
+      "departure_window": "Velg en gyldig avgangsperiode."
     },
     "abort": {
       "already_configured": "Dette søket er allerede konfigurert."
@@ -79,7 +81,8 @@
           "costs": "Avgifter og kostnader",
           "alerts": "Varsler",
           "source": "Datakilde",
-          "chart": "Standardpriser og regioner"
+          "chart": "Standardpriser og regioner",
+          "comfort": "Reisetid og komfort"
         }
       },
       "route": {
@@ -151,7 +154,7 @@
       },
       "source": {
         "title": "Datakilde",
-        "description": "Velg standardkilde eller CSV-import fra awardflights.",
+        "description": "Velg Seats.aero, en lokal awardflights-eksport, eller begge samtidig. Ved «Begge» kan én kilde fungere selv om den andre har feil. awardflights må kjøres separat; filen leses automatisk når den oppdateres.",
         "data": {
           "data_source": "Datakilde"
         }
@@ -167,6 +170,18 @@
           "sas_category": "SAS-prisområde (manuelt)",
           "partner_origin_zone": "Partner – fra region",
           "partner_destination_zone": "Partner – til region"
+        }
+      },
+      "comfort": {
+        "title": "Reisetid og komfort",
+        "description": "Valgfritt. Begrens ventetiden ved mellomlanding og velg når flyet kan ta av. Filtre gjelder hver vei. Reiser uten kjent ventetid utelates når du velger en tidsgrense.",
+        "data": {
+          "max_layover_minutes": "Maksimal ventetid per mellomlanding",
+          "departure_window": "Foretrukket avgangstid"
+        },
+        "data_description": {
+          "max_layover_minutes": "0 betyr ingen grense. Velg 2, 3, 5 eller 8 timer for kun å se reiser hvor kilden oppgir ventetid.",
+          "departure_window": "Lokale avgangstider slik datakilden oppgir dem, også på hjemreisen. Ukjent tid kan ikke passere et aktivt tidsfilter."
         }
       }
     },
@@ -184,7 +199,9 @@
       "source": "Ugyldig datakilde.",
       "cabin": "Ugyldig reiseklasse.",
       "mobile": "Denne mobilen er ikke registrert for varsling i Home Assistant.",
-      "stops": "Velg direkte, én eller to mellomlandinger."
+      "stops": "Velg direkte, én eller to mellomlandinger.",
+      "layover_time": "Velg ingen grense, 2, 3, 5 eller 8 timer.",
+      "departure_window": "Velg en gyldig avgangsperiode."
     }
   },
   "entity": {
@@ -227,6 +244,9 @@
       },
       "provider_status": {
         "name": "Søkestatus"
+      },
+      "best_itinerary": {
+        "name": "Beste reiseforslag"
       }
     },
     "binary_sensor": {
