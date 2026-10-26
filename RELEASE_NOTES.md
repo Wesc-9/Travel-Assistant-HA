@@ -11,3 +11,5 @@
 - Krever den separate Home Assistant OS-appen oppdatert til **0.2.1**. HACS-integrasjonen er **0.6.1**.
 
 **Ingen endring i SAS-innlogging:** Integrasjonen lagrer ikke SAS-login, app-passord eller private tokens. HACS installerer ikke selve appen. Søke- og tidsstyringsfunksjonene må fortsatt prøves på brukerens egen Home Assistant OS-installasjon.
+
+- v0.6.1: Samlet start/stoppstyring for flere søk, ekstra sjekk av at valgt app faktisk er SAS Award Finder, og tydelig feilhåndtering dersom Supervisor ikke starter/stopper appen.
