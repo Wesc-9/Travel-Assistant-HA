@@ -69,6 +69,7 @@ def validate(values: dict) -> dict:
     result[CONF_START_DATE], result[CONF_END_DATE] = begin, finish
     if not (1 <= int(result[CONF_LOOKAHEAD]) <= MAX_SEARCH_DAYS):
         raise ValueError("date_range")
+    result[CONF_LOOKAHEAD] = int(result[CONF_LOOKAHEAD])
     if result[CONF_CABIN] not in CABINS:
         raise ValueError("cabin")
     if not (1 <= int(result[CONF_PASSENGERS]) <= 9):
@@ -134,9 +135,9 @@ def route_schema(defaults: dict) -> vol.Schema:
         vol.Required(CONF_TRIP_TYPE, default=defaults[CONF_TRIP_TYPE]): dropdown([
             ("one_way", "Én vei"), ("round_trip", "Tur-retur"),
         ]),
-        vol.Required(CONF_LOOKAHEAD, default=defaults[CONF_LOOKAHEAD]): dropdown([
-            (7, "Neste 7 dager"), (14, "Neste 14 dager"),
-            (30, "Neste 30 dager"), (60, "Neste 60 dager"),
+        vol.Required(CONF_LOOKAHEAD, default=str(defaults[CONF_LOOKAHEAD])): dropdown([
+            ("7", "Neste 7 dager"), ("14", "Neste 14 dager"),
+            ("30", "Neste 30 dager"), ("60", "Neste 60 dager"),
         ]),
     })
 
