@@ -1,4 +1,4 @@
-"""EuroBonus award availability via the public Seats.aero MCP endpoint."""
+"""EuroBonus availability from the local SAS Award Finder HA OS app only."""
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
@@ -10,11 +10,23 @@ _LOGGER = logging.getLogger(__name__)
 
 from .const import DOMAIN, PLATFORMS
 from .coordinator import EurobonusCoordinator
+from .scanner_control import SCANNER_SETTINGS, write_settings
+from .ha_app_schedule import install_schedule
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Initialize one independent award search."""
     coordinator = EurobonusCoordinator(hass, entry)
+    # Only non-secret scanner settings are shared. Supervisor continues to
+    # own the app password, install state, and container authorization.
+    try:
+        await hass.async_add_executor_job(
+            write_settings, SCANNER_SETTINGS, coordinator.preferences
+        )
+    except (ValueError, OSError) as err:
+        _LOGGER.warning(
+            "Could not sync HACS scanner settings to the shared directory: %s", err
+        )
     await coordinator.async_initialize()
     # Initialize data and report provider errors without blocking the mobile
     # test button. Search sensors will correctly be unavailable until a
@@ -36,6 +48,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
+    install_schedule(hass, entry, coordinator.preferences)
     return True
 
 
