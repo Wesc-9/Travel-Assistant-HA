@@ -301,8 +301,11 @@ def _build_arguments(
             # Official public get_flights accepts at most 50, not 100.
             maximum = spec.get("maximum")
             args[key] = min(50, int(maximum)) if isinstance(maximum, (int, float)) else 50
+        elif normalized in ("maxstops", "maximumstops", "maxconnections"):
+            # Official get_flights defaults to zero stops (direct flights only).
+            # User did not request direct-only; permit reasonable connections.
+            args[key] = 2
         elif normalized in ("onlydirect", "onlydirectflights"):
-            # Do not constrain connecting routes for the selected airports.
             args[key] = False
 
     has_origin = any(
