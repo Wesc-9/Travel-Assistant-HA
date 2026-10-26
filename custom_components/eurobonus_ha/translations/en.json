@@ -51,7 +51,7 @@
       "airports": "Enter 1–8 valid three-letter airport codes separated by commas.",
       "same_airport": "Origin and destination cannot be the same airport.",
       "dates": "Enter both start and end dates in YYYY-MM-DD format, or leave both empty.",
-      "date_range": "Dates must be between today and 60 days ahead, with the end after the start.",
+      "date_range": "Choose a period within 365 days.",
       "passengers": "Choose 1 to 9 passengers.",
       "interval": "Refresh must be at least every 6 hours.",
       "point_range": "Check min/max points and your deal ceiling. Only-deals mode requires a ceiling above zero.",
@@ -65,7 +65,11 @@
       "stops": "Select nonstop, one stop or two stops.",
       "layover_time": "Choose unlimited, 2, 3, 5 or 8 hours.",
       "departure_window": "Choose a valid departure period.",
-      "scanner_address": "Use a private IP URL with a port, no username, password or additional path."
+      "scanner_address": "Use a private IP URL with a port, no username, password or additional path.",
+      "finder_app": "Select installed SAS Finder app.",
+      "finder_schedule": "Choose valid, different start and stop times.",
+      "finder_interval": "Invalid scanner intervals.",
+      "too_many_airports": "Maximum eight airport pairs."
     },
     "abort": {
       "already_configured": "This search is already configured."
@@ -153,19 +157,6 @@
           "notify_price_drops": "Alert when a previously seen itinerary drops in points price; no repeated notifications if the price is unchanged."
         }
       },
-      "chart": {
-        "title": "Fare reference",
-        "description": "Choose published fare chart and how route zones are determined.",
-        "data": {
-          "fare_program": "SAS or partner bonus",
-          "auto_zone": "Automatic fare region",
-          "standard_mode": "Published or custom reference",
-          "reference_points": "Custom reference points",
-          "sas_category": "SAS fare group (manual)",
-          "partner_origin_zone": "Partner origin region",
-          "partner_destination_zone": "Partner destination region"
-        }
-      },
       "comfort": {
         "title": "Travel time and comfort",
         "description": "Optional filters for maximum connection wait and local departure window. Both directions must comply; unknown connection durations are excluded under a strict limit.",
@@ -179,25 +170,16 @@
         }
       },
       "finder": {
-        "title": "SAS Award Finder settings",
-        "description": "SAS Award Finder is the only flight source. Choose the installed Home Assistant app, local start/stop times and bounded scanner settings. Route airports are synchronized from your search. The app password stays in Supervisor. Restart the app to apply changes.",
+        "title": "SAS Award Finder – app & schedule",
+        "description": "SAS Finder is the only source. Choose installed HA OS app and daily schedule here. Routes use Route settings. Scanner settings take effect at the next app startup. Password remains in app settings.",
         "data": {
-          "finder_app": "Installed SAS Award Finder app",
-          "finder_schedule_enabled": "Enable daily app start/stop",
-          "finder_start_time": "Daily start time (local)",
-          "finder_stop_time": "Daily stop time (local)",
+          "finder_app": "Select installed SAS Finder app",
+          "finder_schedule_enabled": "Enable daily start/stop",
+          "finder_start_time": "Start time",
+          "finder_stop_time": "Stop time",
           "finder_network_refresh_hours": "Network refresh (hours)",
           "finder_watch_refresh_minutes": "Watch refresh (minutes)",
-          "finder_daily_request_budget": "Max requests per day"
-        },
-        "data_description": {
-          "finder_app": "Choose the separately installed Home Assistant OS app.",
-          "finder_schedule_enabled": "Stops the app outside the selected window; scans selected routes on startup. Disable app start-at-boot and watchdog.",
-          "finder_start_time": "For example 02:00",
-          "finder_stop_time": "For example 04:00",
-          "finder_network_refresh_hours": "1–24 hours while the app runs",
-          "finder_watch_refresh_minutes": "15–240 minutes for the scanner's active route watches.",
-          "finder_daily_request_budget": "20–500 requests per day."
+          "finder_daily_request_budget": "Maximum requests per day"
         }
       }
     },
@@ -205,7 +187,7 @@
       "airports": "Enter valid three-letter airport codes.",
       "same_airport": "Origin and destination cannot match.",
       "dates": "Specify both dates or neither.",
-      "date_range": "The selected dates must be within 60 days.",
+      "date_range": "Choose a period within 365 days.",
       "passengers": "Choose 1 to 9 passengers.",
       "interval": "Minimum refresh interval is 6 hours.",
       "point_range": "Check min/max points and your deal ceiling. Only-deals mode requires a ceiling above zero.",
@@ -219,10 +201,10 @@
       "layover_time": "Choose unlimited, 2, 3, 5 or 8 hours.",
       "departure_window": "Choose a valid departure period.",
       "scanner_address": "Use a private IP URL with a port, no username, password or additional path.",
-      "finder_app": "Choose an installed SAS Award Finder app when scheduling is enabled.",
-      "finder_schedule": "Start and stop times must differ.",
-      "finder_interval": "Check refresh intervals and request budget.",
-      "too_many_airports": "At most eight airport pairs per configured search."
+      "finder_app": "Select installed SAS Finder app.",
+      "finder_schedule": "Choose valid, different start and stop times.",
+      "finder_interval": "Invalid scanner intervals.",
+      "too_many_airports": "Maximum eight airport pairs."
     }
   },
   "entity": {
