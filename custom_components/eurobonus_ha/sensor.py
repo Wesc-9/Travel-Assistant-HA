@@ -18,6 +18,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         EurobonusBestSavings(coordinator),
         EurobonusOfficialStandard(coordinator),
         EurobonusProviderStatus(coordinator),
+        EurobonusBestItinerary(coordinator),
         EurobonusBelowStandardCount(coordinator),
         EurobonusCashEstimate(coordinator),
         EurobonusKnownBookingFees(coordinator),
@@ -52,6 +53,9 @@ class EurobonusMatches(EurobonusEntity, SensorEntity):
             "min_points": self.coordinator.preferences["min_points"],
             "max_points": self.coordinator.preferences["max_points"],
             "note": "Cached results are not a booking guarantee.",
+            "source_status": self.coordinator.data.get("source_status", {}),
+            "source_errors": self.coordinator.data.get("source_errors", {}),
+            "partial_results": self.coordinator.data.get("partial_results", False),
         }
 
 
@@ -315,6 +319,54 @@ class EurobonusEstimatedTotalPoints(EurobonusEntity, SensorEntity):
                 "voucher_eligibility_not_verified":True}
 
 
+class EurobonusBestItinerary(EurobonusEntity, SensorEntity):
+    """A compact summary with complete evidence-backed itinerary attributes."""
+
+    _attr_translation_key = "best_itinerary"
+    _attr_icon = "mdi:airplane-clock"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "best_itinerary")
+
+    @property
+    def native_value(self):
+        matches = self.coordinator.data.get("matches", []) if self.coordinator.data else []
+        if not matches:
+            return None
+        f = min(matches, key=lambda x: (
+            x.get("points") is None, x.get("points") or 0, x.get("date", "")
+        ))
+        return f"{f['origin']} → {f['destination']} · {f['date']}"
+
+    @property
+    def extra_state_attributes(self):
+        matches = self.coordinator.data.get("matches", []) if self.coordinator.data else []
+        if not matches:
+            return {"message": "Ingen bekreftede treff fra søkekildene."}
+        f = min(matches, key=lambda x: (
+            x.get("points") is None, x.get("points") or 0, x.get("date", "")
+        ))
+        keep = (
+            "origin", "destination", "date", "return_date",
+            "cabin", "points", "seats", "stops", "return_stops",
+            "route_via", "return_route_via",
+            "segments", "return_segments", "layovers", "return_layovers",
+            "longest_layover_minutes", "return_longest_layover_minutes",
+            "departure_time", "arrival_time", "return_departure_time",
+            "return_arrival_time", "total_duration_minutes",
+            "return_duration_minutes", "source", "sources",
+            "provider_minutes_old", "provider_taxes_raw", "provider_warnings",
+            "fare_type", "cash_plus_points_quote", "standard_points",
+            "estimated_total_cash_nok", "total_points", "booking_url",
+            "booking_url_is_prefilled", "booking_status",
+            "itinerary_verified_as_single_booking", "joint_roundtrip_booking_unverified",
+        )
+        return {
+            **{key: f.get(key) for key in keep},
+            "note": "Cache/CSV observations. Route, seats, points and connections must be checked with SAS.",
+        }
+
+
 class EurobonusProviderStatus(EurobonusEntity, SensorEntity):
     """Always available, independently of seats.aero and flight availability."""
 
@@ -346,6 +398,9 @@ class EurobonusProviderStatus(EurobonusEntity, SensorEntity):
         last_checked = c.data.get("last_checked") if c.data else None
         return {
             "source": c.preferences.get("data_source", "seats_mcp"),
+            "source_status": (c.data or {}).get("source_status", {}),
+            "source_errors": (c.data or {}).get("source_errors", {}),
+            "partial_results": (c.data or {}).get("partial_results", False),
             "problem": None if c.last_update_success else detail["reason"],
             "recommendation": None if c.last_update_success else detail["action"],
             "last_error": None if c.last_update_success else safe_error(c.last_exception),
