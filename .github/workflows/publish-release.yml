@@ -69,7 +69,7 @@ jobs:
               flow._pending = route
               budget = await flow.async_step_budget()
               assert budget["type"] == "form" and budget["step_id"] == "budget", budget
-              assert len(budget["data_schema"].schema) == 2, budget
+              assert len(budget["data_schema"].schema) == 1, budget
               assert "15 000" in budget["description_placeholders"]["standard_description"]
               class FakeServices:
                   def async_services(self):

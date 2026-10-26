@@ -1,11 +1,13 @@
-# EuroBonus HA v0.5.6 – Home Assistant OS-app for SAS Award Finder
+# EuroBonus HA v0.5.7 – SAS Award Finder som eneste kilde
 
-- Lagt til et eget Home Assistant-app-repository i samme GitHub-repo: `repository.yaml` og `sas_finder/`.
-- På **Home Assistant OS (amd64)** kan brukeren installere appen fra **Innstillinger → Apper**, uten å installere Docker manuelt. Appen bygger et lite oppstarts-wrapperlag over originalprosjektets offentlige GHCR-image, og inneholder ikke kopiert tredjepartskode.
-- Innstillinger: avreiseflyplasser (TRD som standard), brukernavn/passord for den separate appen og konservative søkegrenser. Appen starter ikke hvis et unikt passord med minst 12 tegn mangler.
-- Bakgrunnssøk er av inntil brukeren selv slår det på. En nettleserbasert SAS-skanner kjører separat, uten Home Assistant-/SAS-innlogging i EuroBonus HA.
-- Skanneren bruker en delt Home Assistant-mappe `/share/eurobonus/sas_finder/` for SQLite-database, nettleserprofil og lokale data, uten å montere HA-konfigurasjonen med hemmeligheter.
-- EuroBonus HA leser nå `/share/eurobonus/sas_finder/award_finder.db` automatisk; eksisterende manuelt monterte lokale database er fortsatt støttet.
-- Den nye kilden kan testes alene eller sammen med Seats.aero via **Konfigurer → Datakilde**.
+- **SAS Award Finder er nå den eneste aktive datakilden**. Tidligere Seats.aero-, awardflights CSV-, Bonussøk- og ekstern skanner-valg er fjernet fra brukergrensesnittet; gamle valg migreres uten å slette eksisterende søk eller historikk.
+- **Styr appen fra HACS-integrasjonen:** Konfigurer → **SAS Award Finder – app og tidsplan**. Velg installert Home Assistant OS-app, aktiver daglig start/stopp, sett klokkeslett, oppdateringsintervaller og maks antall forespørsler.
+- Alle ikke-hemmelige skannerinnstillinger (inkludert valgte flyplasser) sendes lokalt via `/share/eurobonus/scanner_settings.json`, som appen leser ved neste oppstart.
+- Appens **passord på minst 12 tegn ligger fortsatt kun i Home Assistant OS-appens konfigurasjon** – HACS har ikke tilgang til å endre eller hente det.
+- **Fikset visning av returnerende SAS-seter**: inkluderer nå både outbound/inbound-observasjoner lagret under samme flyplasspar. Søkeperioder på opptil 365 dager støttes, inkludert reisene brukeren fant i 2027.
+- Poengfilteret gjelder **estimert poengpris fra pristabell**, ikke livepris fra SAS. Gamle tilbuds- og prisfallfiltre som ikke kan underbygges av SAS Award Finder, skjules.
+- Nye observerte seter kan varsles på valgt mobil med tydelig merking av estimerte poeng. Første import varsler ikke alle eksisterende seter på nytt. Ingen falske prisfallsvarsler.
+- Fjernet ikke-relevante eksterne skannerkontroller og redusert enhetssensorene til relevante lokale SAS Finder-resultater.
+- HA OS-appen oppdatert til 0.2.1; HACS-integrasjonen oppdateres separat til 0.5.7.
 
-**Begrensninger:** Oppstrømsprogrammet er tredjepart uten angitt kildekodelisens og avhenger av SAS' nettsider/Chrome, som kan endre seg eller avvise søk. Det er ikke bekreftet at dette faktisk kan installeres og hente bonusseter på brukerens mini-PC. `amd64` er foreløpig eneste deklarerte arkitektur. Test lokale søk manuelt før automatisering.
+**Etter oppdatering:** Oppdater HA OS-appen under Apper, HACS-integrasjonen i HACS og start Home Assistant på nytt. Gå til Konfigurer → SAS Award Finder – app og tidsplan; velg app og lagre. Endringer gjelder ved neste appstart. Følg med på appens Logg og trykk Sjekk søk nå for å bekrefte lokal datainnhenting.

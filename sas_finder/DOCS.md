@@ -171,3 +171,19 @@ daily budget and a Home Assistant OS **administrator** authorized to
 call Supervisor app actions. The separate source can fail due to provider
 availability or Google Chrome restrictions without affecting the
 other EuroBonus HA source.
+
+## HACS-managed mode (EuroBonus HA v0.5.7 / app 0.2.1)
+
+Once your SAS Finder app is installed and has a 12+ character **app-only** password,
+use **EuroBonus HA → Konfigurer → SAS Award Finder – app og tidsplan** to choose the
+installed Home Assistant OS app and set your airport list, scanning cadence,
+daily request budget, and automatic local-time start/stop window. The integration
+writes only non-secret settings to `/share/eurobonus/scanner_settings.json`; the
+app applies them on its **next start**. SAS Finder is the *only* source for
+EuroBonus HA now; no other bonus-flight service is polled by the HACS integration.
+
+Disable **Start ved oppstart** and **Overvåker** toggles when using HACS-managed
+start/stop so the scanner will stay off outside its chosen window. The app's
+regular web search works when it is running; HACS reads its locally cached
+observations at any time. The local reference points are **estimates**, not SAS
+quotes, and the app password stays in Supervisor.

@@ -36,10 +36,9 @@
       },
       "budget": {
         "title": "Poenggrense for reisen",
-        "description": "Offisiell referanse for valgte strekninger (per person, valgt reisetype): {standard_description}. Velg selv hvor mange poeng du maksimalt vil betale. Sett 0 for ubegrenset søk. Referansen er ikke en bekreftet pris eller et garantert tilbud.",
+        "description": "Referansepris: {standard_description}. SAS Award Finder viser estimerte poeng fra en lokal pristabell, ikke en bekreftet SAS-pris. Velg ditt eget maksimum.",
         "data": {
-          "max_points": "Maks poeng per person (0 = ingen grense)",
-          "only_below_standard": "Vis bare reiser under standardpris"
+          "max_points": "Maks estimerte poeng per person (0 = ingen grense)"
         },
         "data_description": {
           "max_points": "Hvis vanlig pris er 15 000 poeng, kan du eksempelvis sette 10 000 for å finne rimeligere reiser.",
@@ -51,7 +50,7 @@
       "airports": "Oppgi 1–8 gyldige IATA-flyplasskoder på tre bokstaver.",
       "same_airport": "Avreise og destinasjon kan ikke være samme flyplass.",
       "dates": "Oppgi både start- og sluttdato, eller la begge stå tomme.",
-      "date_range": "Velg en periode på inntil 365 dager.",
+      "date_range": "Datoene må være fra i dag til maksimalt 365 dager frem.",
       "passengers": "Velg mellom 1 og 9 passasjerer.",
       "interval": "Det må gå minst 6 timer mellom søkene.",
       "point_range": "Kontroller min/maks poeng og tilbudsgrensen. «Bare tilbud» krever en grense over null.",
@@ -82,12 +81,11 @@
         "menu_options": {
           "route": "Reise og flyplasser",
           "dates": "Faste datoer",
-          "points": "Poeng og lavprissøk",
-          "costs": "Avgifter og kostnader",
-          "alerts": "Varsler",
-          "chart": "Standardpriser og regioner",
-          "comfort": "Reisetid og komfort",
-          "finder": "SAS Award Finder – skanner og tidsstyring"
+          "points": "Poenggrense (anslag)",
+          "comfort": "Reisetid",
+          "costs": "Kostnader",
+          "alerts": "Mobilvarsler",
+          "finder": "SAS Award Finder – app og tidsplan"
         }
       },
       "route": {
@@ -119,15 +117,11 @@
         }
       },
       "points": {
-        "title": "Poeng og lavprissøk",
-        "description": "Vanlige poengpriser for valgte ruter: {standard_description}. Endre maksimalpris og andre filtre. 0 betyr ingen grense.",
+        "title": "Poenggrense (anslag)",
+        "description": "Referansepriser for valgte ruter: {standard_description}. Poengpriser er estimater, ikke faktiske priser fra SAS. Sett 0 for ingen grense.",
         "data": {
-          "min_points": "Minste poengpris (0 = ingen)",
-          "max_points": "Høyeste poengpris (0 = ingen)",
-          "only_below_standard": "Bare reiser under standardpris",
-          "min_saving_percent": "Minst rabatt mot standard (%)",
-          "deal_threshold_points": "Egen tilbudsgrense i poeng (0 = av)",
-          "only_deals": "Vis bare egne tilbud"
+          "min_points": "Minimum estimerte poeng / person",
+          "max_points": "Maksimum estimerte poeng / person"
         }
       },
       "costs": {
@@ -142,19 +136,15 @@
       },
       "alerts": {
         "title": "Varsler",
-        "description": "Velg en registrert mobil og hvilke nye treff som skal gi varsel. Eksisterende treff sendes ikke på nytt ved hver oppdatering.",
+        "description": "Velg mobilen som skal varsles ved NYE observerte bonusseter fra SAS Award Finder. Første skanning sender ikke gamle treff. Estimerte poengsummer gir aldri falske prisfallsvarsler.",
         "data": {
-          "notify": "Aktiver varsler ved nye treff",
-          "notify_only_deals": "Varsle bare når det er gunstig",
-          "notify_price_drops": "Varsle ved poengprisfall",
-          "interval_hours": "Timer mellom søk (minst 6)",
-          "mobile_target": "Mobilen som skal motta varsler"
+          "notify": "Varsle ved nye seteobservasjoner",
+          "interval_hours": "Timer mellom avlesning av lokal database",
+          "mobile_target": "Mobil for varsel"
         },
         "data_description": {
           "mobile_target": "Listen viser mobiltelefoner med en registrert notify.mobile_app-tjeneste. Hvis telefonen ikke vises, kontroller Companion-appen og varslingstillatelser.",
-          "notify": "Varsler ved nye treff som oppfyller filtrene. Første oppdatering oppretter en referanse og sender ikke gamle treff.",
-          "notify_only_deals": "Begrenser nye treff til under standardpris eller egen tilbudsgrense. Slå av for alle nye treff innenfor søkefiltrene.",
-          "notify_price_drops": "Varsler når en tidligere observert flyreise får lavere poengpris. Ingen gjentatte varsler hvis prisen er uendret."
+          "notify": "Varsler ved nye treff som oppfyller filtrene. Første oppdatering oppretter en referanse og sender ikke gamle treff."
         }
       },
       "comfort": {
@@ -170,16 +160,22 @@
         }
       },
       "finder": {
-        "title": "SAS Award Finder – innstillinger",
-        "description": "Eneste søkekilde er SAS Award Finder. Velg installert Home Assistant-app, klokkeslett og søkegrenser. Flyplassene hentes fra søket. Passord må fortsatt lagres i appen. Endringer tas i bruk neste gang skannerappen starter.",
+        "title": "SAS Award Finder – app og tidsplan",
+        "description": "Velg installert Home Assistant OS-app. Ruter hentes fra «Reise og flyplasser». Her styrer du når hele appen starter og stopper, og hvor ofte den kan hente nye data mens den kjører. Endringene trer i kraft ved neste appstart. Passordet beholdes i appens egen konfigurasjon.",
         "data": {
-          "finder_app": "Velg installert SAS Award Finder-app",
-          "finder_schedule_enabled": "Start og stopp appen til faste tider",
-          "finder_start_time": "Starttid (lokal tid)",
-          "finder_stop_time": "Stopptid (lokal tid)",
-          "finder_network_refresh_hours": "Nettverksoppdatering (timer)",
-          "finder_watch_refresh_minutes": "Overvåkingsintervall (minutter)",
+          "finder_app": "Installert SAS Award Finder-app",
+          "finder_schedule_enabled": "Bruk daglig start-/stoppvindu",
+          "finder_start_time": "Start klokken",
+          "finder_stop_time": "Stopp klokken",
+          "finder_network_refresh_hours": "Oppdater nettverksoversikt (timer)",
+          "finder_watch_refresh_minutes": "Oppdater overvåkede ruter (minutter)",
           "finder_daily_request_budget": "Maks søkeforespørsler per døgn"
+        },
+        "data_description": {
+          "finder_app": "Velg appen du allerede har installert under Innstillinger → Apper.",
+          "finder_schedule_enabled": "Når aktivert styres start/stopp automatisk, og valgte ruter skannes etter oppstart. Slå av «Start ved oppstart» og «Overvåker» på appen.",
+          "finder_start_time": "Lokal Home Assistant-tid (f.eks. 02:00).",
+          "finder_stop_time": "Lokal Home Assistant-tid (f.eks. 04:00)."
         }
       }
     },
@@ -205,6 +201,12 @@
       "finder_schedule": "Start og stopp må ha forskjellige tider.",
       "finder_interval": "Kontroller intervaller og dagsgrense.",
       "too_many_airports": "Maksimalt åtte flyplasspar."
+    },
+    "errors": {
+      "finder_app": "Velg den installerte SAS Award Finder-appen.",
+      "finder_schedule": "Start- og stopptid må være ulike.",
+      "finder_interval": "Kontroller skanneintervall og daglig forespørselsgrense.",
+      "too_many_airports": "Maks åtte flyplasspar kan skannes automatisk."
     }
   },
   "entity": {

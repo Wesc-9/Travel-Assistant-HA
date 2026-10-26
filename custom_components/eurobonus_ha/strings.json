@@ -36,10 +36,9 @@
       },
       "budget": {
         "title": "Set your points limit",
-        "description": "Published one-way/itinerary reference for selected routes: {standard_description}. Choose any maximum points price, or set 0 to search without a limit. These are comparison amounts, not guaranteed offers.",
+        "description": "Reference: {standard_description}. SAS Award Finder estimates points from a local chart, not a confirmed SAS quote. Choose your limit.",
         "data": {
-          "max_points": "Max points per traveler (0 = unlimited)",
-          "only_below_standard": "Only show flights below standard fare"
+          "max_points": "Maximum estimated points per traveler (0 = unlimited)"
         },
         "data_description": {
           "max_points": "For example, if the published comparison is 15,000 points, set 10,000 to look for cheaper award seats.",
@@ -51,7 +50,7 @@
       "airports": "Enter 1–8 valid three-letter airport codes separated by commas.",
       "same_airport": "Origin and destination cannot be the same airport.",
       "dates": "Enter both start and end dates in YYYY-MM-DD format, or leave both empty.",
-      "date_range": "Choose a period within 365 days.",
+      "date_range": "Dates must be within the next 365 days.",
       "passengers": "Choose 1 to 9 passengers.",
       "interval": "Refresh must be at least every 6 hours.",
       "point_range": "Check min/max points and your deal ceiling. Only-deals mode requires a ceiling above zero.",
@@ -80,14 +79,13 @@
       "init": {
         "title": "Choose settings to edit",
         "menu_options": {
-          "route": "Trip and airports",
-          "dates": "Exact dates",
-          "points": "Points and bargain search",
-          "costs": "Taxes and cash estimates",
-          "alerts": "Alerts",
-          "chart": "Fare reference",
-          "comfort": "Travel time and comfort",
-          "finder": "SAS Award Finder – scanner and schedule"
+          "route": "Routes and airports",
+          "dates": "Specific dates",
+          "points": "Points budget (estimate)",
+          "comfort": "Travel preferences",
+          "costs": "Costs",
+          "alerts": "Mobile alerts",
+          "finder": "SAS Award Finder – app and schedule"
         }
       },
       "route": {
@@ -119,15 +117,11 @@
         }
       },
       "points": {
-        "title": "Points and bargain search",
-        "description": "Published reference for selected routes: {standard_description}. Adjust maximum points and other filters; 0 means unlimited.",
+        "title": "Points budget (estimate)",
+        "description": "Published points reference for selected routes: {standard_description}. Points are estimates, not live SAS quotes. 0 means unlimited.",
         "data": {
-          "min_points": "Minimum points (0 = none)",
-          "max_points": "Maximum points (0 = none)",
-          "only_below_standard": "Only below published standard",
-          "min_saving_percent": "Minimum saving (%)",
-          "deal_threshold_points": "Custom bargain ceiling (0 = off)",
-          "only_deals": "Only custom bargains"
+          "min_points": "Minimum estimated points per traveler",
+          "max_points": "Maximum estimated points per traveler"
         }
       },
       "costs": {
@@ -142,19 +136,15 @@
       },
       "alerts": {
         "title": "Alerts",
-        "description": "Select a registered phone and what should trigger a notification. Previously seen results are not resent on refresh.",
+        "description": "Choose a phone for NEW observed seats from SAS Award Finder. The first scan establishes a baseline; estimated prices never trigger price-drop alerts.",
         "data": {
-          "notify": "Enable new-match notifications",
-          "notify_only_deals": "Notify only on bargains",
-          "notify_price_drops": "Notify on points price drops",
-          "interval_hours": "Hours between scans (min 6)",
-          "mobile_target": "Phone receiving notifications"
+          "notify": "Notify for new seat observations",
+          "interval_hours": "Hours between local database reads",
+          "mobile_target": "Phone receiving alerts"
         },
         "data_description": {
           "mobile_target": "Shows phones with a registered notify.mobile_app service. Check Companion app registration and notification permissions if yours is missing.",
-          "notify": "Mobile deal pushes are not yet enabled for estimated-price observations. Test push still works.",
-          "notify_only_deals": "Only notify below the published standard or configured bargain ceiling. Turn off for all new matching results.",
-          "notify_price_drops": "Alert when a previously seen itinerary drops in points price; no repeated notifications if the price is unchanged."
+          "notify": "Mobile deal pushes are not yet enabled for estimated-price observations. Test push still works."
         }
       },
       "comfort": {
@@ -170,16 +160,22 @@
         }
       },
       "finder": {
-        "title": "SAS Award Finder – app & schedule",
-        "description": "SAS Finder is the only source. Choose installed HA OS app and daily schedule here. Routes use Route settings. Scanner settings take effect at the next app startup. Password remains in app settings.",
+        "title": "SAS Award Finder – app and schedule",
+        "description": "Select your installed Home Assistant OS app. Routes come from Routes and airports. Set the daily app start/stop times and scanning limits. Changes take effect on the next app start. The password stays in the app configuration.",
         "data": {
-          "finder_app": "Select installed SAS Finder app",
-          "finder_schedule_enabled": "Enable daily start/stop",
+          "finder_app": "Installed SAS Award Finder app",
+          "finder_schedule_enabled": "Enable daily start/stop window",
           "finder_start_time": "Start time",
           "finder_stop_time": "Stop time",
-          "finder_network_refresh_hours": "Network refresh (hours)",
-          "finder_watch_refresh_minutes": "Watch refresh (minutes)",
-          "finder_daily_request_budget": "Maximum requests per day"
+          "finder_network_refresh_hours": "Refresh network overview (hours)",
+          "finder_watch_refresh_minutes": "Refresh watched routes (minutes)",
+          "finder_daily_request_budget": "Maximum search requests per day"
+        },
+        "data_description": {
+          "finder_app": "Select the installed app under Settings → Apps.",
+          "finder_schedule_enabled": "When enabled, the app starts/stops automatically and scans selected routes on startup. Disable the app's Start on boot and Watchdog toggles.",
+          "finder_start_time": "Home Assistant local time, e.g. 02:00.",
+          "finder_stop_time": "Home Assistant local time, e.g. 04:00."
         }
       }
     },
@@ -205,6 +201,12 @@
       "finder_schedule": "Choose valid, different start and stop times.",
       "finder_interval": "Invalid scanner intervals.",
       "too_many_airports": "Maximum eight airport pairs."
+    },
+    "errors": {
+      "finder_app": "Select the installed SAS Award Finder app.",
+      "finder_schedule": "Start and stop times must differ.",
+      "finder_interval": "Check refresh intervals and daily budget.",
+      "too_many_airports": "At most eight airport pairs may be scanned automatically."
     }
   },
   "entity": {
