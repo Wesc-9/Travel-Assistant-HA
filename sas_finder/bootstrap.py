@@ -15,6 +15,7 @@ import sys
 OPTIONS = Path("/data/options.json")
 DATA_ROOT = Path("/share/eurobonus/sas_finder")
 CONFIG_ROOT = Path("/data/sas_finder_config")
+HACS_CONFIG = Path("/share/eurobonus/scanner_settings.json")
 ORIGINAL_ENTRYPOINT = "/usr/local/bin/docker-entrypoint.sh"
 AIRPORT = re.compile(r"^[A-Z]{3}$")
 USERNAME = re.compile(r"^[A-Za-z0-9_-]{3,64}$")
@@ -122,6 +123,24 @@ def main() -> int:
             f"planlagte søk={'på' if options.get('scheduler_enabled') else 'av'}.",
             flush=True,
         )
+        # Non-secret settings can be managed in EuroBonus HA's HACS options.
+        # Keep Supervisor's auth_username/auth_password as the ONLY auth source.
+        if HACS_CONFIG.is_file():
+            shared = json.loads(HACS_CONFIG.read_text(encoding="utf-8"))
+            permitted = {
+                "home_airports", "auto_destinations", "scheduler_enabled",
+                "scan_on_start", "network_refresh_hours",
+                "watch_refresh_minutes", "daily_request_budget",
+            }
+            if not isinstance(shared, dict) or set(shared) - permitted:
+                raise AddonConfigurationError(
+                    "Ugyldig HACS-skannerkonfigurasjon. Kontroller Konfigurer i EuroBonus HA."
+                )
+            options = {**options, **shared}
+            print(
+                "[EuroBonus HA] Bruker flyplasser og skanneplan fra HACS-integrasjonen.",
+                flush=True,
+            )
         env = build_env(options)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(
