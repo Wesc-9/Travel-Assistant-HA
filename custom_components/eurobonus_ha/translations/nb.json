@@ -51,7 +51,7 @@
       "airports": "Oppgi 1–8 gyldige IATA-flyplasskoder på tre bokstaver.",
       "same_airport": "Avreise og destinasjon kan ikke være samme flyplass.",
       "dates": "Oppgi både start- og sluttdato, eller la begge stå tomme.",
-      "date_range": "Datoene må være fra i dag og inntil 60 dager frem, og sluttdatoen kan ikke være før startdatoen.",
+      "date_range": "Velg en periode på inntil 365 dager.",
       "passengers": "Velg mellom 1 og 9 passasjerer.",
       "interval": "Det må gå minst 6 timer mellom søkene.",
       "point_range": "Kontroller min/maks poeng og tilbudsgrensen. «Bare tilbud» krever en grense over null.",
@@ -65,7 +65,11 @@
       "stops": "Velg direkte, én eller to mellomlandinger.",
       "layover_time": "Velg ingen grense, 2, 3, 5 eller 8 timer.",
       "departure_window": "Velg en gyldig avgangsperiode.",
-      "scanner_address": "Bruk en privat IP-adresse med port, uten brukernavn, passord eller ekstra sti. Eksempel: http://192.168.1.100:4000."
+      "scanner_address": "Bruk en privat IP-adresse med port, uten brukernavn, passord eller ekstra sti. Eksempel: http://192.168.1.100:4000.",
+      "finder_app": "Velg den installerte SAS Award Finder-appen.",
+      "finder_schedule": "Velg ulike, gyldige start- og stopptider.",
+      "finder_interval": "Ugyldige skanneintervaller.",
+      "too_many_airports": "Maks åtte flyplasspar i automatisk skanning."
     },
     "abort": {
       "already_configured": "Dette søket er allerede konfigurert."
@@ -154,26 +158,6 @@
           "notify_price_drops": "Varsler når en tidligere observert flyreise får lavere poengpris. Ingen gjentatte varsler hvis prisen er uendret."
         }
       },
-      "source": {
-        "title": "Datakilde",
-        "description": "Velg automatisk datakilde: Seats.aero, awardflights CSV, SAS Award Finder (lokal database), eller en kombinasjon. SAS Award Finder må installeres separat og skrive oppdaterte data til sin egen SQLite-fil. Dette er faktiske seteobservasjoner, ikke bekreftede pris- og bestillingstilbud.",
-        "data": {
-          "data_source": "Datakilde"
-        }
-      },
-      "chart": {
-        "title": "Standardpriser og regioner",
-        "description": "Velg SAS/partner og hvordan standardpris beregnes.",
-        "data": {
-          "fare_program": "SAS eller partnerbonus",
-          "auto_zone": "Automatisk poengsone",
-          "standard_mode": "Standard eller egen referanse",
-          "reference_points": "Egen referansepris i poeng",
-          "sas_category": "SAS-prisområde (manuelt)",
-          "partner_origin_zone": "Partner – fra region",
-          "partner_destination_zone": "Partner – til region"
-        }
-      },
       "comfort": {
         "title": "Reisetid og komfort",
         "description": "Valgfritt. Begrens ventetiden ved mellomlanding og velg når flyet kan ta av. Filtre gjelder hver vei. Reiser uten kjent ventetid utelates når du velger en tidsgrense.",
@@ -186,14 +170,17 @@
           "departure_window": "Lokale avgangstider slik datakilden oppgir dem, også på hjemreisen. Ukjent tid kan ikke passere et aktivt tidsfilter."
         }
       },
-      "scanner": {
-        "title": "Koble til original awardflights-skanner",
-        "description": "Valgfritt: Angi lokal IP-adresse og port for originalprogrammet. Eksempel: http://192.168.1.100:4000. Ingen SAS-passord lagres her. Den originale tjenesten har ikke API-innlogging – hold den utilgjengelig fra internett. Søk starter bare når du trykker knappen på EuroBonus-enheten.",
+      "finder": {
+        "title": "SAS Award Finder – app og tidsplan",
+        "description": "SAS Award Finder er eneste kilde. Her velger du den installerte Home Assistant OS-appen, automatisk kjørevindu og skanneintervaller. Flyplassvalg settes under Reise og flyplasser. Endringer tas i bruk når skanneren starter neste gang. Passordet blir i selve appen.",
         "data": {
-          "scanner_url": "Lokal skanneradresse (IP:port)"
-        },
-        "data_description": {
-          "scanner_url": "La stå tomt hvis du ikke har installert originalprogrammet. Krever f.eks. http://192.168.1.100:4000 og at Home Assistant når adressen. Ingen domenenavn eller offentlige adresser tillates."
+          "finder_app": "Velg SAS Award Finder-app",
+          "finder_schedule_enabled": "Bruk daglig start og stopp",
+          "finder_start_time": "Start klokken",
+          "finder_stop_time": "Stopp klokken",
+          "finder_network_refresh_hours": "Nettverksoppdatering (timer)",
+          "finder_watch_refresh_minutes": "Ruteovervåking (minutter)",
+          "finder_daily_request_budget": "Maks søk per dag"
         }
       }
     },
@@ -201,7 +188,7 @@
       "airports": "Oppgi gyldige IATA-flyplasskoder.",
       "same_airport": "Avreise og destinasjon kan ikke være like.",
       "dates": "Oppgi begge datoene eller ingen.",
-      "date_range": "Datoene må være innenfor de neste 60 dagene.",
+      "date_range": "Velg en periode på inntil 365 dager.",
       "passengers": "Velg mellom 1 og 9 passasjerer.",
       "interval": "Minst 6 timer mellom søkene.",
       "point_range": "Kontroller min/maks poeng og tilbudsgrensen. «Bare tilbud» krever en grense over null.",
@@ -214,7 +201,11 @@
       "stops": "Velg direkte, én eller to mellomlandinger.",
       "layover_time": "Velg ingen grense, 2, 3, 5 eller 8 timer.",
       "departure_window": "Velg en gyldig avgangsperiode.",
-      "scanner_address": "Bruk en privat IP-adresse med port, uten brukernavn, passord eller ekstra sti. Eksempel: http://192.168.1.100:4000."
+      "scanner_address": "Bruk en privat IP-adresse med port, uten brukernavn, passord eller ekstra sti. Eksempel: http://192.168.1.100:4000.",
+      "finder_app": "Velg den installerte SAS Award Finder-appen.",
+      "finder_schedule": "Velg ulike, gyldige start- og stopptider.",
+      "finder_interval": "Ugyldige skanneintervaller.",
+      "too_many_airports": "Maks åtte flyplasspar i automatisk skanning."
     }
   },
   "entity": {
