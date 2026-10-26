@@ -86,14 +86,11 @@ class EurobonusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     def async_get_options_flow(config_entry):
-        return EurobonusOptionsFlow(config_entry)
+        return EurobonusOptionsFlow()
 
 
 class EurobonusOptionsFlow(config_entries.OptionsFlow):
     """Edit a watch without removing and adding it again."""
-
-    def __init__(self, config_entry):
-        self._entry = config_entry
 
     async def async_step_init(self, user_input=None):
         errors = {}
@@ -104,5 +101,5 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
                 errors["base"] = str(err)
             else:
                 return self.async_create_entry(title="", data=values)
-        defaults = {**DEFAULTS, **self._entry.data, **self._entry.options}
+        defaults = {**DEFAULTS, **self.config_entry.data, **self.config_entry.options}
         return self.async_show_form(step_id="init", data_schema=schema(defaults), errors=errors)
