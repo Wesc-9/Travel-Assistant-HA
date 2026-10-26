@@ -51,6 +51,13 @@ class TestMCP(unittest.TestCase):
                                  max_points=0, origins={"OSL"}, destinations={"JFK"},
                                  start=date(2026, 11, 1), end=date(2026, 11, 2)), [])
 
+    def test_empty_structured_results_are_zero(self):
+        values = normalize_results([{"content": [{"type": "text", "text": '{"data":[]}'}]}],
+                      cabin="business", passengers=1, max_points=0,
+                      origins={"OSL"}, destinations={"JFK"},
+                      start=date(2026, 11, 1), end=date(2026, 11, 2))
+        self.assertEqual(values, [])
+
     def test_text_only_fails_closed(self):
         with self.assertRaises(MCPError):
             normalize_results([{"content": [{"text": "Found 5 great flights"}]}],

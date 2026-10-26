@@ -277,6 +277,26 @@ def _extract(obj: Any, depth: int = 0) -> list[dict]:
     return rows
 
 
+def _explicit_empty_results(value: Any, depth: int = 0) -> bool:
+    """Recognize a genuine structured empty result, not an unparsed text summary."""
+    if depth > 8:
+        return False
+    if isinstance(value, str):
+        try:
+            return _explicit_empty_results(json.loads(value), depth + 1)
+        except json.JSONDecodeError:
+            return False
+    if isinstance(value, list):
+        return any(_explicit_empty_results(v, depth + 1) for v in value)
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key.lower() in ("results", "data", "flights", "availability", "trips", "items", "awards") and item == []:
+                return True
+            if isinstance(item, (list, dict, str)) and _explicit_empty_results(item, depth + 1):
+                return True
+    return False
+
+
 CABIN_FIELDS = {
     "economy": ("Y", "Economy"),
     "premium_economy": ("W", "PremiumEconomy"),
@@ -292,6 +312,10 @@ def normalize_results(
     """Normalize only structured, evidenced availability, never synthesize flights."""
     candidates = _extract(payload)
     if not candidates:
+        # A successful search returning [] is valid, not a transport failure.
+        # A plain prose response is NOT proof of no flights.
+        if _explicit_empty_results(payload):
+            return []
         raise MCPError(
             "The MCP tool returned no structured flight records. "
             "Its output format may have changed; check integration logs."

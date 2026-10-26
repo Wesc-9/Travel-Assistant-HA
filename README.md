@@ -30,6 +30,7 @@ Copy `custom_components/eurobonus_ha/` into `<config>/custom_components/eurobonu
 - New-match notifications after the first successful scan, persisted across restarts; HA event `eurobonus_ha_new_availability`.
 - Poll interval of 6–48 hours, to avoid aggressive requests and respect anonymous usage limits.
 - UI config/Options flow, no login credentials stored.
+- Manual refresh using the `eurobonus_ha.search_now` action in Developer Tools → Actions, optionally passing an `entry_id`.
 
 ### Example push notification automation
 
@@ -47,6 +48,16 @@ actions:
       message: "{{ trigger.event.data.watch }}: {{ trigger.event.data.count }} new matches"
 mode: queued
 ```
+
+### Manually refresh a search
+
+Developer Tools → Actions → `eurobonus_ha.search_now`:
+
+```yaml
+action: eurobonus_ha.search_now
+```
+
+Run this sparingly. The action respects the service endpoint but does not enforce the scheduled six-hour interval, and too many manual requests may hit Seats.aero's IP quota.
 
 ## Limitations and important notes
 
