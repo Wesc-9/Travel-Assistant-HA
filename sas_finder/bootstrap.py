@@ -90,9 +90,24 @@ def main() -> int:
         options = json.loads(OPTIONS.read_text(encoding="utf-8"))
         if not isinstance(options, dict):
             raise AddonConfigurationError("Home Assistant app options er ugyldige.")
+        print(
+            "[EuroBonus HA] Leser appkonfigurasjon: "
+            f"avreiseflyplasser={options.get('home_airports', 'TRD')}, "
+            f"brukernavn={options.get('auth_username', '<mangler>')}, "
+            f"passord={'satt' if options.get('auth_password') else 'MANGLER'}, "
+            f"planlagte søk={'på' if options.get('scheduler_enabled') else 'av'}.",
+            flush=True,
+        )
         env = build_env(options)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
-        print(f"[EuroBonus HA] Konfigurasjonsfeil: {exc}", file=sys.stderr)
+        print(
+            f"[EuroBonus HA] OPPSTART STOPPET – KONFIGURASJON: {exc}. "
+            "Åpne Innstillinger → Apper → EuroBonus SAS Award Finder "
+            "→ Konfigurasjon, angi brukernavn og et unikt passord "
+            "på minst 12 tegn, lagre og start på nytt.",
+            file=sys.stderr,
+            flush=True,
+        )
         return 2
     try:
         DATA_ROOT.mkdir(parents=True, exist_ok=True)

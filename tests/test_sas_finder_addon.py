@@ -34,6 +34,11 @@ class AddonContractTests(unittest.TestCase):
         options=yaml.safe_load((APP/"config.yaml").read_text())["options"]
         with self.assertRaisesRegex(boot.AddonConfigurationError,"passord"):
             boot.build_env(options,parent={})
+        self.assertNotIn("auth_password", options)
+        self.assertEqual(
+            yaml.safe_load((APP/"config.yaml").read_text())["schema"]["auth_password"],
+            "password(12,)",
+        )
         options["auth_password"]="some-long-different-password"
         configured=boot.build_env(options,parent={"AF_PROVIDER":"seats_aero","PATH":"/usr/bin"})
         self.assertEqual(configured["AF_PROVIDER"],"sas_direct")

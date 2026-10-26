@@ -13,7 +13,7 @@ SAS terms and the upstream project's security considerations.
    This Git repository contains both the HACS integration and an app
    repository file; install the scanner from **Apps**, not from HACS.
 3. Select **Check for updates**, refresh the store, and look under **EuroBonus HA – separate Home Assistant OS apps**, then choose **EuroBonus – SAS Award Finder (test)**. If absent, open **Innstillinger → System → Logger → Supervisor**, and ensure HA OS mini-PC uses amd64 architecture.
-4. In its **Configuration**, set a unique **auth_password** (12+ characters).
+4. **Important:** in **Configuration**, set a unique **auth_password** (12+ characters) before starting. The app cannot start without one.
    It is the scanner dashboard password, **not your SAS password**.
 5. Set **home_airports** to `TRD` or e.g. `TRD,OSL`.
 6. Keep **scheduler_enabled: false** during the initial check.
@@ -88,3 +88,24 @@ scanner's search buttons.
   and `source_errors` attributes in the sensor.
 * **Cloudflare or browser errors:** the upstream scanner is responsible
   for SAS connectivity; our app does not work around anti-bot measures.
+
+### If the app shows «Feil» and port 8617 refuses connections
+
+A screenshot with **Nåværende versjon 0.1.0** shows the *old* app installed.
+The repaired app is **0.1.3**. Under **Appbutikk → ⋮ → Check for updates**
+refresh the app repository and then **Update** the app itself. A HACS
+update does **not** update the scanner app.
+
+The app requires a unique `auth_password` of **at least 12 characters**.
+Its latest manifest makes this field explicitly required by Home Assistant
+rather than allowing an empty default. Set it under **Konfigurasjon → Lagre**
+and then **Start**. Until the app says `Kjører`, the browser will show
+`ERR_CONNECTION_FAILED` on port 8617; this is not a wrong password error.
+
+If the state remains **Feil**, open the app's **Logg** tab, tap **Start**
+once and refresh logs, then share the *error lines only*. Remove any
+credentials or session tokens before sharing. Examples include
+`OPPSTART STOPPET`, `PermissionError`, `bind: address already in use`,
+`sqlite3.OperationalError` or `Error starting Chrome`.
+The GitHub test uses a different machine, so a real HA OS log is needed to
+tell which failure is happening on your mini-PC.

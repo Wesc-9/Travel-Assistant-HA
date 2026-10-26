@@ -18,3 +18,7 @@ only a startup/config wrapper; it does **not** copy upstream source or binaries.
 Open the **Documentation** tab for installation and security guidance.
 
 To install on Home Assistant OS, use **Innstillinger → Apper → Appbutikk → ⋮ → Repositories**, manually add `https://github.com/Wesc-9/Eurobonus_HA`, and refresh the store. Do not use HACS. The My Home Assistant auto-add redirect may silently fail on current versions.
+
+App 0.1.3 has a **required password field** (12 characters minimum),
+with an explicit startup error in the Logg tab if invalid options prevent
+the service from starting. It has no preselected password.

@@ -26,6 +26,8 @@ jobs:
           a = yaml.safe_load(Path("sas_finder/config.yaml").read_text())
           repo = yaml.safe_load(Path("repository.yaml").read_text())
           assert a["slug"] == "sas_finder" and a["arch"] == ["amd64"]
+          assert a["schema"]["auth_password"] == "password(12,)"
+          assert "auth_password" not in a["options"]
           assert {"type":"share","read_only":False} in a["map"]
           assert repo["url"].endswith("Wesc-9/Eurobonus_HA")
           print("Home Assistant OS app repository/manifest: valid")
