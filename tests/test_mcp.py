@@ -143,6 +143,52 @@ class TestMCP(unittest.TestCase):
                              date(2026,11,1),date(2026,12,10),
                              "economy",1)
 
+    def test_real_public_get_flights_structured_result(self):
+        """Shape verified against actual anonymous Seats.aero MCP response."""
+        sample=[{
+            "structuredContent":{
+                "status":"results","warnings":[],
+                "flights":[{
+                    "flight_ref":"sampleflightreference",
+                    "origin":"CPH","destination":"JFK",
+                    "cabin":"economy",
+                    "departs_at":"2026-11-03 12:55",
+                    "arrives_at":"2026-11-03 15:45",
+                    "flights":"SK915",
+                    "mileage_program":"eurobonus",
+                    "miles_price":30000,
+                    "remaining_seats":8,
+                    "stops":0,
+                    "taxes":"$0.00 USD",
+                    "minutes_old":397,
+                    "warnings":["unknown_taxes"]
+                }]
+            },
+            "content":[{"type":"text","text":"Found an award flight"}]
+        }]
+        matches=normalize_results(sample,cabin="economy",passengers=2,max_points=0,
+            origins={"CPH"},destinations={"JFK"},
+            start=date(2026,11,1),end=date(2026,11,9))
+        self.assertEqual(len(matches),1)
+        flight=matches[0]
+        self.assertEqual(flight["date"],"2026-11-03")
+        self.assertEqual(flight["points"],30000)
+        self.assertEqual(flight["seats"],8)
+        self.assertEqual(flight["flight_number"],"SK915")
+        self.assertEqual(flight["stops"],0)
+        self.assertEqual(flight["provider_warnings"],["unknown_taxes"])
+        self.assertEqual(flight["provider_taxes_raw"],"$0.00 USD")
+        self.assertEqual(flight["provider_minutes_old"],397)
+
+    def test_real_public_get_flights_no_availability(self):
+        result=[{"structuredContent":{
+            "status":"no_availability","flights":[],"warnings":"Route not cached."
+        },"content":[{"type":"text","text":"No availability found."}]}]
+        matches=normalize_results(result,cabin="economy",passengers=1,max_points=0,
+            origins={"TRD"},destinations={"ALC"},
+            start=date(2026,10,26),end=date(2026,11,3))
+        self.assertEqual(matches,[])
+
     def test_normalize_cached_availability(self):
         sample = [{"content": [{"type": "text", "text": '{"data":[{"OriginAirport":"OSL","DestinationAirport":"JFK","Date":"2026-11-01","Source":"eurobonus","JAvailable":true,"JSeats":2,"JMileageCost":60000}]}'}]}]
         rows = normalize_results(sample, cabin="business", passengers=2,
