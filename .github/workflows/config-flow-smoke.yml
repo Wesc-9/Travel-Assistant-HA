@@ -1,0 +1,35 @@
+name: Runtime config-flow smoke test
+on:
+  push:
+    branches: [release]
+  workflow_dispatch:
+jobs:
+  config_flow_runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install Home Assistant Core (real API)
+        run: python -m pip install 'homeassistant==2026.10.3'
+      - name: Import config flow and evaluate initial form
+        run: |
+          python - <<'PY'
+          import asyncio
+          import traceback
+          from custom_components.eurobonus_ha.config_flow import EurobonusConfigFlow, schema
+          from custom_components.eurobonus_ha.const import DEFAULTS, DOMAIN
+          initial = schema(DEFAULTS)
+          print("Domain:", DOMAIN)
+          print("ConfigFlow:", EurobonusConfigFlow)
+          print("Schema:", initial)
+          async def check():
+              flow = EurobonusConfigFlow()
+              result = await flow.async_step_user()
+              assert result["type"] == "form", result
+              assert result["step_id"] == "user", result
+              print("Initial config flow returns a form with fields:", len(result["data_schema"].schema))
+          asyncio.run(check())
+          PY
