@@ -1,12 +1,11 @@
-# EuroBonus HA v0.5.5 – automatisk tredjekilde: SAS Award Finder
+# EuroBonus HA v0.5.6 – Home Assistant OS-app for SAS Award Finder
 
-- Fjernet den manuelle Bonussøk-knappen fra v0.5.4, slik brukeren ønsket.
-- Lagt til **SAS Award Finder – lokal database** som selvstendig datakilde. EuroBonus HA leser automatisk fra en separat installasjons SQLite-database ved hver ordinære oppdatering.
-- Velg kilden via **Konfigurer → Datakilde**, alene eller sammen med Seats.aero og den eksisterende awardflights CSV-kilden.
-- Flere avreise- og destinasjonsflyplasser støttes; bare faktisk observerte seter vises.
-- Sikkerhet: databasetilgang er skrivebeskyttet, med fast monteringsplassering under Home Assistant-konfigurasjonen, uten SAS-innlogging eller udokumenterte forespørsler fra denne integrasjonen.
-- Datakvalitet: avviser manglende/utdaterte (eldre enn 48 timer) observasjoner. Ruter som ikke er skannet, rapporteres som ukontrollert i stedet for «ingen ledige seter».
-- SAS Award Finder lagrer ikke reelle poengsitater i `award_current`. EuroBonus HA markerer derfor prisen som estimert fra SAS-pristabellen og sender **ikke** nye-tilbud- eller prisfallsvarsler basert på denne tredjekilden.
-- Regresjonstester for reelle SQLite-tabellnavn, ferskhet, flere ruter, seteantall og ingen oppdiktet pris.
+- Lagt til et eget Home Assistant-app-repository i samme GitHub-repo: `repository.yaml` og `sas_finder/`.
+- På **Home Assistant OS (amd64)** kan brukeren installere appen fra **Innstillinger → Apper**, uten å installere Docker manuelt. Appen bygger et lite oppstarts-wrapperlag over originalprosjektets offentlige GHCR-image, og inneholder ikke kopiert tredjepartskode.
+- Innstillinger: avreiseflyplasser (TRD som standard), brukernavn/passord for den separate appen og konservative søkegrenser. Appen starter ikke hvis et unikt passord med minst 12 tegn mangler.
+- Bakgrunnssøk er av inntil brukeren selv slår det på. En nettleserbasert SAS-skanner kjører separat, uten Home Assistant-/SAS-innlogging i EuroBonus HA.
+- Skanneren bruker en delt Home Assistant-mappe `/share/eurobonus/sas_finder/` for SQLite-database, nettleserprofil og lokale data, uten å montere HA-konfigurasjonen med hemmeligheter.
+- EuroBonus HA leser nå `/share/eurobonus/sas_finder/award_finder.db` automatisk; eksisterende manuelt monterte lokale database er fortsatt støttet.
+- Den nye kilden kan testes alene eller sammen med Seats.aero via **Konfigurer → Datakilde**.
 
-**Krever egen installasjon:** SAS Award Finder må kjøres separat, og databasen må være tilgjengelig på `<HA config>/eurobonus/sas_award_finder.db`. Har datakilden ikke tilgang, fungerer Seats.aero fortsatt i kombinasjonsmodus. Ingen bestilling hos SAS er bekreftet.
+**Begrensninger:** Oppstrømsprogrammet er tredjepart uten angitt kildekodelisens og avhenger av SAS' nettsider/Chrome, som kan endre seg eller avvise søk. Det er ikke bekreftet at dette faktisk kan installeres og hente bonusseter på brukerens mini-PC. `amd64` er foreløpig eneste deklarerte arkitektur. Test lokale søk manuelt før automatisering.

@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.5.5 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.5.6 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -430,3 +430,54 @@ with authorized access. We do not implement Cloudflare bypasses.
 Unlike the removed Bonussøk button, this source **returns data into HA**,
 but **only after you set up and run the external scanner**. A HACS
 update alone cannot produce an independent SAS data feed.
+
+
+## Home Assistant OS scanner app (v0.5.6)
+
+EuroBonus HA now includes an **optional Home Assistant OS app repository**.
+If you run HA OS on an **amd64 mini-PC**, you do **not** have to
+install or manage Docker manually.
+
+1. Open **Innstillinger → Apper → Appbutikk → ⋮ → Repositories**.
+2. Add `https://github.com/Wesc-9/Eurobonus_HA` as an **app repository**
+   (separate from the same URL as a HACS integration).
+3. Install **EuroBonus – SAS Award Finder (test)**. Set a unique
+   **auth_password** (12+ characters) before starting, and
+   **home_airports: TRD**. By default, background scans are disabled.
+4. Open its web interface from the HA app page and run a manual SAS
+   award availability search. Access is protected by the app username
+   and password. The upstream Chrome-based scanner may still be blocked
+   or become unavailable.
+5. Under **EuroBonus HA → Konfigurer → Datakilde** select
+   **Seats.aero + SAS Award Finder** or **SAS Award Finder**.
+   Press **Sjekk søk nå**.
+
+The app pulls the upstream `ghcr.io/kcb064/sas-award-finder:latest`
+image as a Docker build base on the HA OS machine, and adds only a
+small independent configuration launcher. **No upstream SAS source or
+login information is embedded in this repository.** Since its GitHub
+repository has no published source license, review terms and get
+permission before redistribution beyond personal setup.
+
+### How data moves safely
+
+The app mounts only `/share:rw` and writes its SQLite database,
+Chrome browser profile, and snapshots at
+`/share/eurobonus/sas_finder/award_finder.db`.
+EuroBonus HA now automatically reads this fixed Home Assistant OS
+path; the legacy config-local `eurobonus/sas_award_finder.db` remains
+supported when the new app is not installed. The two HA parts share
+the file locally, not credentials or Docker control.
+
+The scanner's web UI runs on LAN TCP port **8617**, is required to
+have a unique 12+-character password, and must **never** be made
+public. Only `amd64` is supported by this initial wrapper.
+Actual compatibility with your mini-PC and SAS's live service has
+**not** been verified remotely; the app must be installed and manually
+tested. It is not an official SAS service and does not guarantee
+points, seats or bookability.
+
+The scanner provides observations (not quoted points prices) into
+Home Assistant. Estimated chart prices are clearly labelled;
+automated phone pushes remain disabled for estimates.
+Full steps and troubleshooting: [SAS Finder app documentation](sas_finder/DOCS.md).

@@ -252,8 +252,17 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                     # Independent, separately installed SAS Award Finder
                     # writes its own SQLite/WAL database. We read it in an
                     # executor, without running the scanner or SAS HTTP calls.
-                    finder_path = Path(
+                    # Home Assistant OS app writes to the shared /share
+                    # directory. Keep the previous config-relative path for
+                    # installations with an independent external scanner.
+                    haos_path = Path(
+                        "/share/eurobonus/sas_finder/award_finder.db"
+                    )
+                    legacy_path = Path(
                         self.hass.config.path("eurobonus", "sas_award_finder.db")
+                    )
+                    finder_path = (
+                        haos_path if haos_path.is_file() else legacy_path
                     )
                     def finder_leg(orig, dest, first, last):
                         return read_sas_finder(
