@@ -217,30 +217,25 @@ async def _scan_configured_routes(services) -> None:
     # Upstream server is ready after lifespan initialization. Avoid pounding
     # SAS during app startup or first-run database migration.
     await asyncio.sleep(15)
-    origins = services.settings.home_airports
-    destinations = [
-        v.strip().upper() for v in os.environ.get("AF_HA_DESTINATIONS", "ALC").split(",")
-        if _IATA.fullmatch(v.strip().upper())
-    ]
-    for origin in origins:
-        for destination in destinations:
-            if origin == destination:
-                continue
-            try:
-                result = await services.search.search(
-                    origin, destination, trip_type="RT", collapse=True
-                )
-                _LOGGER.info(
-                    "Initial planned SAS snapshot %s-%s: %s observed journeys (%s)",
-                    origin, destination, len(result.trips), result.source,
-                )
-            except Exception:
-                # Network/Cloudflare conditions are controlled by upstream.
-                # The app stays up and keeps its previous snapshots.
-                _LOGGER.exception(
-                    "Scheduled startup snapshot failed for %s-%s",
-                    origin, destination,
-                )
+    # HACS writes exact pairs; never create accidental Cartesian-product routes.
+    pairs = []
+    for raw in os.environ.get("AF_HA_ROUTE_PAIRS", "").split(","):
+        if ":" not in raw:
+            continue
+        origin, destination = raw.split(":", 1)
+        if _IATA.fullmatch(origin) and _IATA.fullmatch(destination) and origin != destination:
+            pairs.append((origin, destination))
+    for origin, destination in pairs[:8]:
+        try:
+            result = await services.search.search(
+                origin, destination, trip_type="RT", collapse=True
+            )
+            _LOGGER.info(
+                "Initial SAS snapshot %s-%s: %s journeys (%s)",
+                origin, destination, len(result.trips), result.source,
+            )
+        except Exception:
+            _LOGGER.exception("Startup snapshot failed for %s-%s", origin, destination)
 
 
 _original_lifespan = app.router.lifespan_context
