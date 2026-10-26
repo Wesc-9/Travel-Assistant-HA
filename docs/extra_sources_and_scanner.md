@@ -1,0 +1,103 @@
+# Flere datakilder og automatisert import
+
+EuroBonus HA is an independent, unofficial Home Assistant search aggregator.
+No SAS/Bonussøk/AwardFares credentials are stored in this HACS integration.
+
+## Supported sources
+
+| Configure → Datakilde | What happens |
+|---|---|
+| Seats.aero MCP | Searches the public 60-day cached EuroBonus inventory via the published MCP tool. |
+| awardflights CSV | Reads the independent upstream project's latest `results.csv` from your HA configuration. |
+| **Begge** | Searches Seats.aero and reads `results.csv`; if one source fails, the other still works. The sensor reports source_status/source_errors. |
+
+**These sources are not independent verified booking confirmations.**
+Some routes (including certain feeder segments) may not be indexed by the
+public Seats.aero cache. We never fabricate a through-fare from a collection
+of separately priced flights.
+
+## Running the separate awardflights scanner
+
+Original upstream work (credit): **ericmj/awardflights**:
+https://github.com/ericmj/awardflights
+
+The upstream project is a Phoenix LiveView scanner supporting SAS Direct and
+Partner award scans. It requires an authorized SAS user session. Follow the
+upstream project's README and terms. Avoid high-frequency scanning, and do not
+put SAS credentials into Home Assistant or this repository.
+
+1. Install and run the **original** awardflights project separately on a
+   machine you manage. Configure the routes (e.g. TRD → ALC, TRD → AGP),
+   the date range and cabin in its own scanner UI.
+2. Export/save its **results.csv**, which contains prices, seats, and complete
+   segment/stops data. Verify it is valid and newly generated.
+3. Make Home Assistant's configuration folder available to the scanner
+   machine via a trusted volume or secure file-transfer process.
+4. Copy it atomically to `<Home Assistant config>/eurobonus/results.csv`:
+
+   ```bash
+   python3 scripts/sync_awardflights.py \
+     /path/to/awardflights/results.csv \
+     /path/to/homeassistant/config/eurobonus/results.csv
+   ```
+
+   The independent script validates the CSV, copies to a temporary file in
+   the destination directory, and atomically replaces it. It does not log in
+   to SAS, trigger scans, or need credentials.
+5. Set **Konfigurer → Datakilde → Begge**. EuroBonus HA will now read new CSV
+   data on the next scheduled scan (minimum every six hours) or when you press
+   **Sjekk søk nå**.
+
+If the scanner and Home Assistant are on different machines, synchronize the
+file securely *from a machine authorized to write to the HA config folder*.
+A Home Assistant OS installation may need a Samba share, SSH, or a shared
+volume; the above paths must refer to real mounted directories.
+
+For scheduled synchronization, run **this copy script** via cron or systemd
+after the upstream scanner has completed and written a complete CSV file.
+Example for twice daily *copy-only* (you still arrange lawful scan execution
+separately):
+
+```cron
+15 8,20 * * * /usr/bin/python3 /opt/eurobonus/scripts/sync_awardflights.py /opt/awardflights/results.csv /mnt/ha-config/eurobonus/results.csv
+```
+
+Do not confuse copy polling with triggering a live SAS scan. This is a bridge
+for independently produced files, **not** direct SAS account access.
+
+## Trip details and comfort filters
+
+Results expose **verified fields actually provided by each source**:
+origin/destination, timestamps, awarded points, available seats, number of
+connections, complete flight segments if present, layover airports and
+minutes, plus cash taxes in the original currency when available.
+The dedicated **Beste reiseforslag** sensor shows these attributes.
+
+**Konfigurer → Reisetid og komfort** offers:
+- Maximum layover: unlimited (default) / 2 / 3 / 5 / 8 hours
+- Departure: any (default) / 00–06 / 06–12 / 12–18 / 18–24
+
+Maximum connection time is only applied when the data source includes
+transfer duration. An itinerary with an unreported connection length is
+excluded when a strict maximum is chosen, **not estimated**. For round trips,
+both legs must satisfy the time window. The flight's local clock is used as
+provided; it is not guessed from UTC when the source lacks its timezone.
+
+## Sources without open public award-data interfaces
+
+As of 26 October 2026, we have **not confirmed an authorized machine API**
+for Bonussøk or AwardFares which may be used by this HACS integration.
+Both are useful external manual search services; neither should be scraped
+behind sign-in pages or implemented via guessed internal endpoints. We can
+add an approved connector if the service supplies API terms and credentials.
+For now the external provider list intentionally contains only working
+adapters, not decorative nonfunctional source options.
+
+## Result quality and alerts
+
+A matching flight is deduplicated across providers **only when** a positive
+flight number, departure time, route, cabin, date and price agree. Different
+observed prices are shown separately rather than inventing which is correct.
+Provider-specific failures are recorded while the other source can succeed.
+Alerts use persisted price history and do not resend existing identical
+itineraries on each scan. All booking links require confirmation with SAS.
