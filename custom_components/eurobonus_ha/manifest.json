@@ -5,8 +5,8 @@
   "config_flow": true,
   "documentation": "https://github.com/Wesc-9/Eurobonus_HA",
   "integration_type": "hub",
-  "iot_class": "cloud_polling",
+  "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Wesc-9/Eurobonus_HA/issues",
   "requirements": [],
-  "version": "0.5.6"
+  "version": "0.6.0"
 }
