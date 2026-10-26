@@ -32,8 +32,35 @@ jobs:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
 
+  config_flow_runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install real Home Assistant 2026.10 runtime
+        run: python -m pip install 'homeassistant==2026.10.3'
+      - name: Validate imports and open config flow
+        run: |
+          python - <<'PY'
+          import asyncio
+          from custom_components.eurobonus_ha.config_flow import EurobonusConfigFlow, schema
+          from custom_components.eurobonus_ha.const import DEFAULTS
+          schema(DEFAULTS)
+          async def main():
+              flow = EurobonusConfigFlow()
+              result = await flow.async_step_user()
+              assert result["type"] == "form", result
+              assert result["step_id"] == "user", result
+              assert len(result["data_schema"].schema) >= 20
+              print("EuroBonus configuration form loads successfully")
+          asyncio.run(main())
+          PY
+
   publish:
-    needs: [tests, hassfest]
+    needs: [tests, hassfest, config_flow_runtime]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

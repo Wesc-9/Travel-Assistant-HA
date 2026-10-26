@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.1 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.2 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -17,6 +17,14 @@ The image above is the chosen independent EuroBonus HA community-project logo. H
 ## One-click HACS installation
 
 Click the badge above. You must have **HACS** installed. In your own Home Assistant confirm installation, restart Home Assistant, then go to **Settings → Devices & services → Add integration → EuroBonus Award Search**. If HACS cannot resolve it, add `https://github.com/Wesc-9/Eurobonus_HA` as a custom **Integration** repository.
+
+### Troubleshooting setup
+
+Version **0.4.2** fixes `Config flow could not be loaded: {"message":"Invalid handler specified"}` caused by importing the removed `homeassistant.helpers.dt` path. The correct date utility comes from `homeassistant.util.dt` in the 2026.10 Home Assistant runtime.
+
+If you installed 0.4.1 and could not open the setup form, update to **v0.4.2** in HACS and restart Home Assistant Core; then try **Settings → Devices & services → Add integration → EuroBonus Award Search**. You do **not** need to delete the HACS repository or remove an existing configuration. If it still fails, copy the Home Assistant Core log line beginning `Error occurred loading flow for integration eurobonus_ha`, including its traceback, from Settings → System → Logs.
+
+Each published release now also runs an integration import + first-form smoke test against a real Home Assistant 2026.10 environment, in addition to syntax tests and Hassfest.
 
 ## Search options
 

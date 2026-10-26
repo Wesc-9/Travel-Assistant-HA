@@ -1,11 +1,12 @@
-# EuroBonus HA v0.4.1 – ny visuell profil
+# EuroBonus HA v0.4.2 – rettet konfigurasjonsfeil
 
-- Lagt til valgt, selvstendig EuroBonus HA-logo (blått EB-monogram, gullfarget flybane, lite Home Assistant-symbol og EuroBonus HA-tekst).
-- Eget kvadratisk ikon uten tekst for bedre lesbarhet i Home Assistant.
-- Installeres fra `custom_components/eurobonus_ha/brand/icon.png` og `brand/logo.png` i Home Assistant 2026.3 og nyere.
-- Logo vist på prosjektsiden på GitHub.
-- Eksisterende søkefunksjoner fra v0.4.0 beholdes.
+- Rettet importfeilen som gjorde at Home Assistant viste **«Konfigurasjonsflyt kunne ikke lastes inn: Invalid handler specified»**.
+- Endret datohjelpebibliotek fra `homeassistant.helpers.dt` til `homeassistant.util.dt`.
+- Kjørte og bestod en ny faktisk oppstartstest av EuroBonus-konfigurasjonsskjemaet mot **Home Assistant 2026.10.3**.
+- La inn den samme testen som et nødvendig kvalitetssteg før automatisk publisering av senere HACS-releaser.
+- Bevarer valgt EuroBonus HA-logo og funksjonene fra v0.4.1.
 
-Dette er et uoffisielt fellesskapsprosjekt, ikke tilknyttet eller godkjent av SAS, EuroBonus eller Home Assistant. Et eget design reduserer risikoen for etterligning, men innebærer ingen garanti mot varemerkerettslige krav.
+## Oppdatering
+Oppdater fra HACS til `v0.4.2`, start Home Assistant på nytt og forsøk å legge til «EuroBonus Award Search» under Innstillinger → Enheter og tjenester. Du trenger ikke slette integrasjonen først.
 
-**Merk:** Gratis Seats.aero MCP-søk er ennå ikke kontrollert ende-til-ende i en virkelig Home Assistant-installasjon. Bekreft alltid tilgjengelighet, poeng og avgifter hos SAS.
+Datakilden Seats.aero MCP er fortsatt eksperimentell; ekte søk mot SAS er ikke bekreftet i brukerens Home Assistant.
