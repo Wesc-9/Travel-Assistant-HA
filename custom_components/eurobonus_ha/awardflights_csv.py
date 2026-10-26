@@ -6,7 +6,7 @@ Upstream: https://github.com/ericmj/awardflights
 """
 from __future__ import annotations
 import csv
-from datetime import date
+from datetime import date, datetime, timezone, timedelta
 import re
 from pathlib import Path
 
@@ -20,21 +20,33 @@ CABINS={
     "first":"first","first class":"first","f":"first",
 }
 MAX_CSV_SIZE=8*1024*1024
+MAX_EXPORT_AGE_HOURS = 48
+MAX_FUTURE_SKEW_MINUTES = 10
 
 
 class CSVImportError(ValueError):
     """An incompatible, invalid or missing upstream export."""
 
 
-def read_export(file_path:Path)->list[dict]:
+def read_export(file_path:Path, now:datetime|None=None)->list[dict]:
     """Read bounded CSV records. Caller must supply a HA-owned fixed path."""
     if not file_path.is_file():
         raise CSVImportError(
             f"No exported results.csv found at {file_path}. "
             "Run awardflights separately and copy its export to this location."
         )
-    if file_path.stat().st_size>MAX_CSV_SIZE:
+    stat = file_path.stat()
+    if stat.st_size>MAX_CSV_SIZE:
         raise CSVImportError("Export exceeds 8MB maximum size.")
+    reference = now or datetime.now(timezone.utc)
+    age_seconds = reference.timestamp() - stat.st_mtime
+    if age_seconds > MAX_EXPORT_AGE_HOURS * 3600:
+        raise CSVImportError(
+            "awardflights results.csv is stale (older than 48 hours). "
+            "Complete a fresh scan and copy the newly generated export."
+        )
+    if age_seconds < -MAX_FUTURE_SKEW_MINUTES * 60:
+        raise CSVImportError("CSV file modification time is in the future.")
     try:
         with file_path.open("r",encoding="utf-8-sig",newline="") as handle:
             reader=csv.DictReader(handle)
@@ -47,10 +59,12 @@ def read_export(file_path:Path)->list[dict]:
 
 def parse_export(rows:list[dict],*,origins:set[str],destinations:set[str],
                  start:date,end:date,cabin:str,passengers:int,
-                 program:str,max_stops:int=2)->list[dict]:
+                 program:str,max_stops:int=2,
+                 now:datetime|None=None)->list[dict]:
     """Convert externally produced CSV observations to our independent format."""
     found=[]
     seen=set()
+    reference=now or datetime.now(timezone.utc)
     for row in rows:
         origin=str(row.get("departure") or "").upper().strip()
         destination=str(row.get("arrival") or "").upper().strip()
@@ -64,6 +78,23 @@ def parse_export(rows:list[dict],*,origins:set[str],destinations:set[str],
             continue
         if not start<=day<=end:
             continue
+        # Upstream keeps older rows for routes not included in the latest
+        # scan. A newly copied file does not make those rows fresh.
+        observed_at=None
+        raw_timestamp=str(row.get("timestamp") or "").strip()
+        if raw_timestamp:
+            try:
+                observed_at=datetime.fromisoformat(
+                    raw_timestamp.replace("Z","+00:00")
+                )
+                if observed_at.tzinfo is None:
+                    observed_at=observed_at.replace(tzinfo=timezone.utc)
+            except ValueError:
+                continue
+            age=reference-observed_at.astimezone(timezone.utc)
+            if (age>timedelta(hours=MAX_EXPORT_AGE_HOURS)
+                    or age < -timedelta(minutes=MAX_FUTURE_SKEW_MINUTES)):
+                continue
         category=CABINS.get(str(row.get("cabin") or "").lower().strip())
         if not category or (cabin!="any" and category!=cabin):
             continue
@@ -117,7 +148,10 @@ def parse_export(rows:list[dict],*,origins:set[str],destinations:set[str],
             "stops":stops_count,
             "layover_details":stops_raw or None,
             "trip_type":"one_way",
-            "source":"awardflights CSV export (user-supplied; may be stale)",
+            "source":"awardflights CSV export (user-supplied)",
+            "source_observed_at":observed_at.isoformat() if observed_at else None,
+            "notification_eligible": observed_at is not None,
+            "observation_freshness":"fresh" if observed_at else "unverified",
             "program":"EuroBonus",
         })
     return sorted(found,key=lambda f:(f["points"] is None,f["points"] or 0,f["date"]))[:1000]

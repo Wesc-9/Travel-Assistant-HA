@@ -30,6 +30,7 @@ def sync(source: Path, target: Path) -> int:
         raise ValueError("Source and destination must be different")
     if not source.is_file() or source.is_symlink():
         raise ValueError("Source must be an existing regular CSV file")
+    original_stat = source.stat()
     data = source.read_bytes()
     if not data or len(data) > MAX_BYTES:
         raise ValueError("CSV is empty or larger than 8 MB")
@@ -51,6 +52,9 @@ def sync(source: Path, target: Path) -> int:
             tmp.flush()
             os.fsync(tmp.fileno())
         os.chmod(tmp_name, 0o600)
+        # Preserve ORIGINAL export freshness. A stale upstream export cannot
+        # be made "new" simply by copying it again.
+        os.utime(tmp_name, ns=(original_stat.st_atime_ns, original_stat.st_mtime_ns))
         # Atomic replacement avoids readers seeing partially written CSV.
         os.replace(tmp_name, target)
     finally:
