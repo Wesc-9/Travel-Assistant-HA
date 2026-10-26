@@ -41,8 +41,7 @@
           "max_points": "Maximum estimated points per traveler (0 = unlimited)"
         },
         "data_description": {
-          "max_points": "For example, if the published comparison is 15,000 points, set 10,000 to look for cheaper award seats.",
-          "only_below_standard": "Independently compare against the official published fare even if you choose your own points ceiling."
+          "max_points": "For example, if the published comparison is 15,000 points, set 10,000 to look for cheaper award seats."
         }
       }
     },
@@ -197,12 +196,6 @@
       "layover_time": "Choose unlimited, 2, 3, 5 or 8 hours.",
       "departure_window": "Choose a valid departure period.",
       "scanner_address": "Use a private IP URL with a port, no username, password or additional path.",
-      "finder_app": "Select installed SAS Finder app.",
-      "finder_schedule": "Choose valid, different start and stop times.",
-      "finder_interval": "Invalid scanner intervals.",
-      "too_many_airports": "Maximum eight airport pairs."
-    },
-    "errors": {
       "finder_app": "Select the installed SAS Award Finder app.",
       "finder_schedule": "Start and stop times must differ.",
       "finder_interval": "Check refresh intervals and daily budget.",
