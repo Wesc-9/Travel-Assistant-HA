@@ -20,8 +20,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raise ConfigEntryNotReady(f"EuroBonus MCP unavailable: {err}") from err
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     if not hass.services.has_service(DOMAIN, "search_now"):
+        async def handle_search_now(call: ServiceCall) -> None:
+            await _async_search_now(hass, call)
+
         hass.services.async_register(
-            DOMAIN, "search_now", lambda call: _async_search_now(hass, call),
+            DOMAIN, "search_now", handle_search_now,
             schema=vol.Schema({vol.Optional("entry_id"): str}),
         )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
