@@ -54,7 +54,7 @@ jobs:
               result = await flow.async_step_user()
               assert result["type"] == "form", result
               assert result["step_id"] == "user", result
-              assert len(result["data_schema"].schema) == 6
+              assert len(result["data_schema"].schema) == 7
               from custom_components.eurobonus_ha.config_flow import EurobonusOptionsFlow, validate, mobile_schema
               assert validate({"origins":["TRD","OSL"],"destinations":["BCN"],"lookahead_days":"30"})["origins"] == "TRD,OSL"
               menu = await EurobonusOptionsFlow().async_step_init()
@@ -90,7 +90,12 @@ jobs:
               assert diagnostic_for(RuntimeError("MCP HTTP 403"),"seats_mcp")["code"] == "access_denied"
               assert EurobonusProviderStatus.__name__ == "EurobonusProviderStatus"
               assert EurobonusOfficialStandard.available.fget is not None
-              print("Compact form, diagnostic entity, and mobile selection pass")
+              from custom_components.eurobonus_ha.const import CONF_MAX_STOPS
+              assert validate({"origins":["TRD"],"destinations":["ALC"],
+                               CONF_MAX_STOPS:"0"})[CONF_MAX_STOPS] == 0
+              assert validate({"origins":["TRD"],"destinations":["ALC"],
+                               CONF_MAX_STOPS:"2"})[CONF_MAX_STOPS] == 2
+              print("Layover picker, compact form, diagnostic entity and mobile selection pass")
           asyncio.run(main())
           PY
 

@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.9 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.10 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -154,6 +154,27 @@ The `Søkestatus` sensor and `Sjekk søk nå` button make this distinction
 visible directly in Home Assistant. If TRD–ALC is missing, consider
 searching larger SAS hub routes, check directly with SAS, or import a
 separately generated awardflights CSV. Do not report invented availability.
+
+## Connections / layover filter (v0.4.10)
+
+Both initial setup and **Configure → Reise og flyplasser** include a simple
+`Mellomlandinger` dropdown with **only nonstop / up to one / up to two**
+layovers. Newly created searches default to **one** stop, including
+itineraries from Trondheim via Oslo or Copenhagen. Existing watches can
+change the limit without recreating or deleting the configuration.
+
+The selected limit is sent as `max_stops` to Seats.aero's published public
+`get_flights` tool, and results are filtered a second time to avoid displaying
+unwanted connections. Imported awardflights CSV rows interpret
+`stops` as a semicolon-separated layover list; a missing stop count cannot
+be certified as nonstop. For round trips, the restriction applies separately
+to outbound and return legs, whose stop counts are kept distinct in attributes.
+
+**Important:** An availability result from a connection-search tool does not
+guarantee a protected single booking or that separate connection segments can
+be combined at the reference award fare. No itineraries are invented by
+pairing independently priced segment flights. Final fares and connection
+rules must be checked with SAS; different carriers may have different rules.
 
 ## Search options
 

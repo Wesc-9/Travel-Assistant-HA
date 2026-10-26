@@ -11,13 +11,15 @@
           "cabin": "Reiseklasse",
           "passengers": "Minst ledige bonusseter",
           "trip_type": "Reisetype",
-          "lookahead_days": "Søk i perioden"
+          "lookahead_days": "Søk i perioden",
+          "max_stops": "Mellomlandinger"
         },
         "data_description": {
           "origins": "Søk etter by eller flyplass. Velg flere etter behov, eller skriv inn en IATA-kode som mangler.",
           "destinations": "Velg én eller flere destinasjoner fra listen, for eksempel Alicante, Málaga og Barcelona. Alle blir tatt med i samme søk.",
           "passengers": "Velg for eksempel 2 når dere trenger minst to ledige bonusseter. Brukes også i prisberegning.",
-          "trip_type": "Tur-retur finner mulige utreiser og hjemreiser innen valgt periode. Antall netter trenger du ikke velge."
+          "trip_type": "Tur-retur finner mulige utreiser og hjemreiser innen valgt periode. Antall netter trenger du ikke velge.",
+          "max_stops": "Velg om bonusreisen må være direkte eller kan ha én eller to mellomlandinger. Hver retning i en tur-retur må oppfylle grensen."
         }
       },
       "mobile": {
@@ -59,7 +61,8 @@
       "source": "Ugyldig datakilde.",
       "cabin": "Ugyldig reiseklasse.",
       "mobile": "Denne mobilen er ikke registrert for varsling i Home Assistant.",
-      "mobile_required": "Velg en mobil, eller slå av «Aktiver mobilvarsler»."
+      "mobile_required": "Velg en mobil, eller slå av «Aktiver mobilvarsler».",
+      "stops": "Velg direkte, én eller to mellomlandinger."
     },
     "abort": {
       "already_configured": "Dette søket er allerede konfigurert."
@@ -88,13 +91,15 @@
           "cabin": "Reiseklasse",
           "passengers": "Minst ledige bonusseter",
           "trip_type": "Reisetype",
-          "lookahead_days": "Søk i perioden"
+          "lookahead_days": "Søk i perioden",
+          "max_stops": "Mellomlandinger"
         },
         "data_description": {
           "origins": "Søk etter by eller flyplass. Velg flere etter behov, eller skriv inn en IATA-kode som mangler.",
           "destinations": "Velg én eller flere destinasjoner fra listen, for eksempel Alicante, Málaga og Barcelona. Alle blir tatt med i samme søk.",
           "passengers": "Velg for eksempel 2 når dere trenger minst to ledige bonusseter. Brukes også i prisberegning.",
-          "trip_type": "Tur-retur finner mulige utreiser og hjemreiser innen valgt periode. Antall netter trenger du ikke velge."
+          "trip_type": "Tur-retur finner mulige utreiser og hjemreiser innen valgt periode. Antall netter trenger du ikke velge.",
+          "max_stops": "Velg om bonusreisen må være direkte eller kan ha én eller to mellomlandinger. Hver retning i en tur-retur må oppfylle grensen."
         }
       },
       "dates": {
@@ -178,7 +183,8 @@
       "voucher": "2-for-1-estimat krever nøyaktig 2 reisende.",
       "source": "Ugyldig datakilde.",
       "cabin": "Ugyldig reiseklasse.",
-      "mobile": "Denne mobilen er ikke registrert for varsling i Home Assistant."
+      "mobile": "Denne mobilen er ikke registrert for varsling i Home Assistant.",
+      "stops": "Velg direkte, én eller to mellomlandinger."
     }
   },
   "entity": {

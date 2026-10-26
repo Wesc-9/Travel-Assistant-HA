@@ -11,13 +11,15 @@
           "cabin": "Cabin class",
           "passengers": "Minimum available award seats",
           "trip_type": "Trip type",
-          "lookahead_days": "Search within"
+          "lookahead_days": "Search within",
+          "max_stops": "Connections"
         },
         "data_description": {
           "origins": "Search by city or airport name. You may select several and enter missing IATA codes.",
           "destinations": "Select one or multiple destinations, for example Alicante, Málaga and Barcelona. All destinations are searched.",
           "passengers": "The number of award seats you need (also used for passenger cost estimates).",
-          "trip_type": "Round trips automatically pair available outbound/return seats within the date window."
+          "trip_type": "Round trips automatically pair available outbound/return seats within the date window.",
+          "max_stops": "Choose nonstop flights, up to one stop, or up to two stops. Each direction of a return journey must meet the limit."
         }
       },
       "mobile": {
@@ -59,7 +61,8 @@
       "source": "Unsupported data source.",
       "cabin": "Invalid cabin.",
       "mobile": "This phone has no registered Home Assistant notification service.",
-      "mobile_required": "Select a phone or turn off Enable mobile alerts."
+      "mobile_required": "Select a phone or turn off Enable mobile alerts.",
+      "stops": "Select nonstop, one stop or two stops."
     },
     "abort": {
       "already_configured": "This search is already configured."
@@ -88,13 +91,15 @@
           "cabin": "Cabin class",
           "passengers": "Minimum available award seats",
           "trip_type": "Trip type",
-          "lookahead_days": "Search within"
+          "lookahead_days": "Search within",
+          "max_stops": "Connections"
         },
         "data_description": {
           "origins": "Search by city or airport name. You may select several and enter missing IATA codes.",
           "destinations": "Select one or multiple destinations, for example Alicante, Málaga and Barcelona. All destinations are searched.",
           "passengers": "The number of award seats you need (also used for passenger cost estimates).",
-          "trip_type": "Round trips automatically pair available outbound/return seats within the date window."
+          "trip_type": "Round trips automatically pair available outbound/return seats within the date window.",
+          "max_stops": "Choose nonstop flights, up to one stop, or up to two stops. Each direction of a return journey must meet the limit."
         }
       },
       "dates": {
@@ -178,7 +183,8 @@
       "voucher": "2-for-1 estimate requires exactly two travelers.",
       "source": "Unsupported data source.",
       "cabin": "Invalid cabin.",
-      "mobile": "This phone has no registered Home Assistant notification service."
+      "mobile": "This phone has no registered Home Assistant notification service.",
+      "stops": "Select nonstop, one stop or two stops."
     }
   },
   "entity": {
