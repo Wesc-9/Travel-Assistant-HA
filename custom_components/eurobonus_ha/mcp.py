@@ -274,12 +274,18 @@ def _build_arguments(
         elif normalized in ("passengers", "adults", "seatcount", "seats", "numberofpassengers"):
             args[key] = passengers
         elif normalized in ("program", "programs", "source", "sources", "loyaltyprogram", "mileageprogram"):
-            # Seats.aero calls the mileage program 'sas', not 'eurobonus'.
+            # Official Seats.aero source ID is 'eurobonus', not 'sas'.
+            # See https://developers.seats.aero/reference/concepts-copy
+            # Do not silently search unrelated mileage programs.
             enum = spec.get("enum", [])
-            value = next(
-                (x for x in enum if str(x).lower() in ("sas", "eurobonus")),
-                "sas",
-            )
+            if enum:
+                value = next(
+                    (x for x in enum if str(x).lower() == "eurobonus"), None
+                )
+                if value is None:
+                    raise MCPError("Seats.aero search tool does not list EuroBonus as an available source.")
+            else:
+                value = "eurobonus"
             args[key] = [value] if field_type == "array" else value
         elif normalized in ("limit", "maxresults", "pagesize", "take"):
             args[key] = 100

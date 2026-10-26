@@ -49,7 +49,7 @@ class TestMCP(unittest.TestCase):
         ))
         self.assertEqual(len(results),3)
         self.assertEqual([v["destination"] for v in seen],["ALC","AGP","BCN"])
-        self.assertTrue(all(v["origin"] == "TRD" and v["source"] == "sas" for v in seen))
+        self.assertTrue(all(v["origin"] == "TRD" and v["source"] == "eurobonus" for v in seen))
 
     def test_range_schema(self):
         schema = {"properties": {
@@ -60,7 +60,7 @@ class TestMCP(unittest.TestCase):
         args = _build_arguments(schema, ["OSL", "TRD"], ["JFK"], date(2026, 11, 1),
                                 date(2026, 11, 10), "business", 2)
         self.assertEqual(args[0]["origins"], ["OSL", "TRD"])
-        self.assertEqual(args[0]["source"], "sas")
+        self.assertEqual(args[0]["source"], "eurobonus")
 
     def test_single_date_schema(self):
         schema = {"properties": {
@@ -86,7 +86,7 @@ class TestMCP(unittest.TestCase):
                                  "economy", 2)
         self.assertEqual(len(calls), 3)
         self.assertEqual({x["destination"] for x in calls}, {"ALC", "AGP", "BCN"})
-        self.assertTrue(all(x["source"] == "sas" for x in calls))
+        self.assertTrue(all(x["source"] == "eurobonus" for x in calls))
 
     def test_cached_get_flights_csv_search(self):
         tool = {
@@ -104,7 +104,7 @@ class TestMCP(unittest.TestCase):
         self.assertEqual(len(args), 1)
         self.assertEqual(args[0]["originAirport"], "TRD,OSL")
         self.assertEqual(args[0]["destinationAirport"], "ALC,AGP")
-        self.assertEqual(args[0]["sources"], "sas")
+        self.assertEqual(args[0]["sources"], "eurobonus")
 
     def test_avoid_live_and_bound_provider_calls(self):
         self.assertEqual(_score({"name":"live_search","description":"live flights"}),0)
