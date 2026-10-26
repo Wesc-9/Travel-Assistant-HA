@@ -66,6 +66,29 @@ jobs:
                   if tool.get("name") == "get_flights":
                       # Published input schema, not personal or authenticated data.
                       print("PUBLIC_GET_FLIGHTS_SCHEMA",json.dumps(schema,ensure_ascii=False)[:7000])
+              # One bounded 7-day public cached search, with no credentials.
+              # This validates the real response envelope without inventing award space.
+              from datetime import date,timedelta
+              today=date.today()
+              args={
+                  "origins":["TRD"],"destinations":["ALC"],
+                  "start_date":today.isoformat(),
+                  "end_date":(today+timedelta(days=7)).isoformat(),
+                  "programs":["eurobonus"],"min_seats":1,
+                  "cabin":"economy","max_results":3,
+              }
+              sample=call("tools/call",{"name":"get_flights","arguments":args})
+              print("GET_FLIGHTS_IS_ERROR",sample.get("isError",False))
+              print("GET_FLIGHTS_RESPONSE_KEYS",sorted(sample.keys()))
+              for item in sample.get("content",[])[:1]:
+                  text=item.get("text","")
+                  print("GET_FLIGHTS_CONTENT_KIND",item.get("type"))
+                  print("GET_FLIGHTS_CONTENT_FIRST_600",str(text)[:600])
+              if "structuredContent" in sample:
+                  print("GET_FLIGHTS_STRUCTURED_TYPE",type(sample["structuredContent"]).__name__)
+                  print("GET_FLIGHTS_STRUCTURED_KEYS",
+                        list(sample["structuredContent"].keys())[:12]
+                        if isinstance(sample["structuredContent"],dict) else "-")
           except (HTTPError,URLError,ValueError,TimeoutError,OSError,KeyError) as exc:
               print("Public MCP discovery unavailable:",type(exc).__name__,str(exc)[:250])
               # A real service can reject GitHub IPs; never block HACS release.
