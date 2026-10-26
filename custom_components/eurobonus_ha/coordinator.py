@@ -101,7 +101,14 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                 # Custom reference is understood to mean total trip price.
                 standard=p["reference_points"]
             elif p["fare_program"]=="partner":
-                standard=reference.get("return_points")
+                # These results are two INDEPENDENT one-way observations.
+                # Compare like-for-like with 2 × partner one-way chart (60% each),
+                # NOT the standard 100% return chart, which requires actual
+                # return booking and is not quoted by this data provider.
+                standard=2*standard if standard is not None else None
+                row["published_partner_return_reference_points"]=reference.get("return_points")
+                row["trip_quote_basis"]="sum_of_two_one_way_results"
+                row["booking_fee_assumption"]="single_combined_booking_unconfirmed"
             else:
                 other=fare_reference(
                     p,row["destination"],row["origin"],row["cabin"])
@@ -125,6 +132,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             "booking_url":booking_url(p),
             "data_source":p[CONF_DATA_SOURCE],
             "booking_url_is_prefilled":False,
+            "joint_roundtrip_booking_unverified":bool(row.get("return_date")),
         })
         row.update(price_breakdown(
             points_per_person=price,passengers=int(p[CONF_PASSENGERS]),
