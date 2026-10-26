@@ -58,10 +58,25 @@ def build_env(options: dict, parent: dict | None = None) -> dict:
         raise AddonConfigurationError(
             "Velg 1–8 ankomstflyplasser, f.eks. ALC eller ALC,AGP."
         )
-    if len(airports) * len(destinations) > 8:
-        raise AddonConfigurationError(
-            "Maks åtte flyplasspar for automatisk oppstartsskanning."
-        )
+    route_pairs = options.get("route_pairs")
+    if route_pairs is not None:
+        if not isinstance(route_pairs, list) or not 1 <= len(route_pairs) <= 8:
+            raise AddonConfigurationError("Forventet 1–8 rutepar fra HACS.")
+        if any(
+            not isinstance(pair, str)
+            or not re.fullmatch(r"[A-Z]{3}:[A-Z]{3}", pair)
+            or pair.split(":")[0] == pair.split(":")[1]
+            for pair in route_pairs
+        ) or len(route_pairs) != len(set(route_pairs)):
+            raise AddonConfigurationError("Ugyldige rutepar fra HACS.")
+    else:
+        route_pairs = [
+            f"{origin}:{destination}"
+            for origin in airports for destination in destinations
+            if origin != destination
+        ]
+    if len(route_pairs) > 8:
+        raise AddonConfigurationError("Maks åtte flyplasspar for automatisk skanning.")
     try:
         refresh = int(options.get("network_refresh_hours", 2))
         watch_minutes = int(options.get("watch_refresh_minutes", 30))
@@ -89,6 +104,7 @@ def build_env(options: dict, parent: dict | None = None) -> dict:
         "AF_PORT": "8617",
         "AF_HOME_AIRPORTS": ",".join(airports),
         "AF_HA_DESTINATIONS": ",".join(destinations),
+        "AF_HA_ROUTE_PAIRS": ",".join(route_pairs),
         "AF_HA_SCAN_ON_START": (
             "true" if options.get("scan_on_start", False) else "false"
         ),
@@ -131,6 +147,7 @@ def main() -> int:
                 "home_airports", "auto_destinations", "scheduler_enabled",
                 "scan_on_start", "network_refresh_hours",
                 "watch_refresh_minutes", "daily_request_budget",
+                "route_pairs",
             }
             if not isinstance(shared, dict) or set(shared) - permitted:
                 raise AddonConfigurationError(
