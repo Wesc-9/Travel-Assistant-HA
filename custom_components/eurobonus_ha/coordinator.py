@@ -58,6 +58,16 @@ class EurobonusCoordinator(DataUpdateCoordinator):
     def __init__(self,hass:HomeAssistant,entry:ConfigEntry)->None:
         self.entry=entry
         self.preferences={**DEFAULTS,**entry.data,**entry.options}
+        # Previously saved sources and deal flags must never hide genuine
+        # fresh SAS Finder seat observations when migrating existing watches.
+        self.preferences.update({
+            CONF_DATA_SOURCE: "sas_finder_sqlite",
+            CONF_ONLY_DEALS: False,
+            CONF_ONLY_BELOW_STANDARD: False,
+            CONF_NOTIFY_ONLY_DEALS: False,
+            CONF_NOTIFY_PRICE_DROPS: False,
+            CONF_MIN_SAVING_PERCENT: 0,
+        })
         self.store=Store(hass,1,f"{DOMAIN}.{entry.entry_id}")
         self._history:dict|None=None
         self._external_scanner_status:dict = {"connected": False, "scanning": False}
@@ -256,12 +266,17 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                 flight["price_source"] = "SAS fare table estimate (not live quote)"
                 # We cannot deduce a genuine discount or price drop from the
                 # seat-only upstream database. Never advertise a false deal.
-                flight["notification_eligible"] = False
+                # Fresh, scoped observations can be reported as new SEATS,
+                # not as confirmed prices or discounted award offers.
+                flight["notification_eligible"] = True
 
             outbound = [enrich_itinerary_details(f) for f in outbound]
             inbound = [enrich_itinerary_details(f) for f in inbound]
             if p[CONF_TRIP_TYPE] == "round_trip":
-                all_flights = pair_round_trips(outbound, inbound, 1, 59)
+                all_flights = pair_round_trips(
+                    outbound, inbound, int(p[CONF_MIN_NIGHTS]),
+                    min(364, int(p[CONF_MAX_NIGHTS])),
+                )
             else:
                 all_flights = [
                     {**f, "trip_type": "one_way", "return_date": None}

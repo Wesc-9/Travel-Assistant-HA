@@ -71,6 +71,8 @@ def format_award(flight: dict) -> str:
         date_range += f" – {flight['return_date']}"
     cost = flight.get("points")
     price = f"{cost:,}".replace(",", " ") + " poeng" if cost is not None else "ukjent poengpris"
+    if flight.get("points_is_estimate"):
+        price += " (estimert)"
     seats = flight.get("seats")
     seat_text = f", {seats} seter" if seats is not None else ""
     return f"{direction} | {date_range} | {flight.get('cabin', 'bonusreise')} | {price}{seat_text}"

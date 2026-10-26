@@ -96,8 +96,13 @@ def validate(values: dict) -> dict:
             raise ValueError("point_range")
     if int(result[CONF_DEAL_THRESHOLD]) < 0 or int(result[CONF_REFERENCE_POINTS]) < 1:
         raise ValueError("point_range")
-    if result[CONF_ONLY_DEALS] and not int(result[CONF_DEAL_THRESHOLD]):
-        raise ValueError("point_range")
+    # Legacy deal filters cannot be verified against seat-only data.
+    # Reset them when migrating; preserve min/max estimated point ceilings.
+    result[CONF_ONLY_DEALS] = False
+    result[CONF_ONLY_BELOW_STANDARD] = False
+    result[CONF_MIN_SAVING_PERCENT] = 0
+    result[CONF_NOTIFY_ONLY_DEALS] = False
+    result[CONF_NOTIFY_PRICE_DROPS] = False
     if result[CONF_FARE_PROGRAM] not in ("sas", "partner"):
         raise ValueError("standard")
     if result[CONF_STANDARD_MODE] not in ("official", "custom"):
@@ -228,8 +233,6 @@ def quick_budget_schema(d: dict) -> vol.Schema:
     return vol.Schema({
         vol.Required(CONF_MAX_POINTS, default=d[CONF_MAX_POINTS]):
             number_box(0, 5000000),
-        vol.Required(CONF_ONLY_BELOW_STANDARD, default=d[CONF_ONLY_BELOW_STANDARD]):
-            bool,
     })
 
 
@@ -267,12 +270,6 @@ def points_schema(d: dict) -> vol.Schema:
             number_box(0, 5000000),
         vol.Required(CONF_MAX_POINTS, default=d[CONF_MAX_POINTS]):
             number_box(0, 5000000),
-        vol.Required(CONF_ONLY_BELOW_STANDARD, default=d[CONF_ONLY_BELOW_STANDARD]): bool,
-        vol.Required(CONF_MIN_SAVING_PERCENT, default=d[CONF_MIN_SAVING_PERCENT]):
-            number_box(0, 99),
-        vol.Required(CONF_DEAL_THRESHOLD, default=d[CONF_DEAL_THRESHOLD]):
-            number_box(0, 5000000),
-        vol.Required(CONF_ONLY_DEALS, default=d[CONF_ONLY_DEALS]): bool,
     })
 
 
@@ -313,8 +310,6 @@ def mobile_schema(
 def alerts_schema(d: dict, hass=None) -> vol.Schema:
     form = {
         vol.Required(CONF_NOTIFY, default=d[CONF_NOTIFY]): bool,
-        vol.Required(CONF_NOTIFY_ONLY_DEALS, default=d[CONF_NOTIFY_ONLY_DEALS]): bool,
-        vol.Required(CONF_NOTIFY_PRICE_DROPS, default=d[CONF_NOTIFY_PRICE_DROPS]): bool,
         vol.Required(CONF_INTERVAL, default=d[CONF_INTERVAL]): number_box(6, 48),
     }
     if hass is not None:
