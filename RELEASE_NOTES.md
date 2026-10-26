@@ -1,22 +1,11 @@
-# EuroBonus HA v0.4.0
+# EuroBonus HA v0.4.1 – ny visuell profil
 
-Første publiserte HACS-versjon av EuroBonus HA.
+- Lagt til valgt, selvstendig EuroBonus HA-logo (blått EB-monogram, gullfarget flybane, lite Home Assistant-symbol og EuroBonus HA-tekst).
+- Eget kvadratisk ikon uten tekst for bedre lesbarhet i Home Assistant.
+- Installeres fra `custom_components/eurobonus_ha/brand/icon.png` og `brand/logo.png` i Home Assistant 2026.3 og nyere.
+- Logo vist på prosjektsiden på GitHub.
+- Eksisterende søkefunksjoner fra v0.4.0 beholdes.
 
-## Nytt i denne versjonen
-- HACS-installasjon direkte fra GitHub.
-- Egendefinerte poengfiltre, datoperioder, reiseklasse og passasjerantall.
-- Automatisk poengsonereferanse for kjente flyplasser, og manuell overstyring.
-- Egen knapp for å søke etter bonusreiser under standardpoengpris.
-- Tur-retur-kombinasjoner innen valgt oppholdslengde.
-- Separat fremstilling av beregnede partnergebyrer og brukerdefinerte skatteanslag.
-- Veiledende Amex Companion Ticket-beregninger for to reisende.
-- Enkel poengprishistorikk og varsling om observerte prisfall.
-- Valgfri CSV-import fra ericmj/awardflights, med originalprosjektet tydelig kreditert.
-- Norske tekster for Home Assistant.
+Dette er et uoffisielt fellesskapsprosjekt, ikke tilknyttet eller godkjent av SAS, EuroBonus eller Home Assistant. Et eget design reduserer risikoen for etterligning, men innebærer ingen garanti mot varemerkerettslige krav.
 
-## Viktig før installasjon
-Eksperimentell versjon. Gratis Seats.aero MCP-data er ennå ikke testet ende-til-ende i en virkelig Home Assistant-installasjon. Bonusseter, priser, avgifter og voucherbetingelser må kontrolleres hos SAS før bestilling.
-
-HACS-brukere: installer eller oppdater via integrasjonen og start Home Assistant på nytt.
-
-Prosjekt: https://github.com/Wesc-9/Eurobonus_HA
+**Merk:** Gratis Seats.aero MCP-søk er ennå ikke kontrollert ende-til-ende i en virkelig Home Assistant-installasjon. Bekreft alltid tilgjengelighet, poeng og avgifter hos SAS.

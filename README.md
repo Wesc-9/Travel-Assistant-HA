@@ -1,12 +1,18 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.0 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.1 **experimental**.
+
+![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
 [![Open in Home Assistant / HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Wesc-9&repository=Eurobonus_HA&category=integration)
 
-This integration helps you compare award flights against published reference prices and find cheaper dates, without needing a paid API key. It is not endorsed by SAS, Seats.aero, or the creators of other open-source projects.
+This integration helps you compare award flights against published reference prices and find cheaper dates, without needing a paid API key. It is not endorsed by SAS, Seats.aero, or the creators of other open-source projects. The emblem is independently created and is **not** an SAS or EuroBonus corporate logo. The EuroBonus name belongs to its respective trademark owner.
 
 **Important:** The free anonymous Seats.aero MCP provider is **not yet verified end-to-end** on an actual Home Assistant installation. Results may be cached or missing, and its schema may change. Never treat matches as confirmed bookable flights.
+
+## Branding
+
+The image above is the chosen independent EuroBonus HA community-project logo. Home Assistant 2026.3+ loads local branding from `custom_components/eurobonus_ha/brand/`: a square `icon.png` without the small wordmark and `logo.png` with the complete selected symbol and wording. Local branding is supported in HA, but HACS may still display a generic placeholder in some versions. **Do not present this integration as an official SAS product.**
 
 ## One-click HACS installation
 
