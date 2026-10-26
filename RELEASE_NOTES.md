@@ -1,12 +1,10 @@
-# EuroBonus HA v0.4.4 – mobilvarsler og testknapp
+# EuroBonus HA v0.4.5 – mobilvarsler og robust oppstart
 
-- Nytt mobilvalg i et kort, valgfritt steg etter flyplassoppsettet. Viser bare registrerte Home Assistant Companion-tjenester på telefoner.
-- Mobil kan også endres via **Konfigurer → Varsler**; ingen manuell tjenestekode kreves.
-- Ny entitet/knapp **Send testvarsel**, som sender et ekte push-varsel uten å starte søk eller endre søkehistorikken.
-- Ved nye, relevante bonusreiser sender integrasjonen nå varsler automatisk til valgt mobil. Tidligere treff fra samme søk varsles ikke på nytt for hver oppdatering.
-- Prisfall fra en tidligere registrert reise kan også varsles. Maksimalt fem individuelle mobilvarsler per gjennomgang for å begrense spam.
-- Trykk på varslingen (iOS/Android) eller «Åpne hos SAS» for å åpne en trygg, offisiell SAS-bestillingslenke. Har datakilden ingen flyspesifikk SAS-lenke, åpnes SAS sitt bonusreisesøk og dato/reise må velges der.
-- Mobilnotifikasjoner bruker `url` for iOS og `clickAction` for Android. Eksterne lenker valideres før de brukes.
-- Eksisterende Home Assistant-varsler, søkefiltre og prishistorikk beholdes.
+- Velg en allerede registrert Home Assistant Companion-mobil under oppsett eller **Konfigurer → Varsler**.
+- Nytt **Send testvarsel**-knapp under enheten i Home Assistant. Testen kjører ikke flysøk og endrer ikke historikk.
+- En mobilvarsling sendes bare ved ny bonusreise som oppfyller søkefiltrene, eller ved registrert poengprisfall. Den samme reisen sendes ikke på nytt på hver oppdatering.
+- Trykk varselet eller handlingsknappen **Åpne hos SAS** på iOS og Android. Gyldig, original SAS-bestillingslenke prioriteres hvis tilgjengelig; ellers åpnes offisielt SAS bonusreisesøk, og reisedetaljer må velges der.
+- Varsler begrenses til fem per skanning for å unngå varslingsstormer; øvrige resultater vises i sensorene.
+- Viktig robusthetsretting: **integrasjonen og testknappen lastes selv om Seats.aero/CSV-søket feiler**. Søkesensorene vises utilgjengelige til kilden lykkes, og søk prøves igjen automatisk.
 
-**Merk:** Gratis Seats.aero MCP-data er ikke bekreftet mot reell SAS-bestilling. Lenker garanterer ikke ledighet eller pris. Test knappen etter HACS-oppdatering og omstart.
+**Datakilden er fortsatt eksperimentell.** Ledighet, poengpris og eventuelle avgifter må bekreftes hos SAS.

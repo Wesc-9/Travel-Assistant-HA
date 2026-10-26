@@ -4,7 +4,9 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
 import voluptuous as vol
-from homeassistant.exceptions import ConfigEntryNotReady
+import logging
+
+_LOGGER = logging.getLogger(__name__)
 
 from .const import DOMAIN, PLATFORMS
 from .coordinator import EurobonusCoordinator
@@ -14,10 +16,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Initialize one independent award search."""
     coordinator = EurobonusCoordinator(hass, entry)
     await coordinator.async_initialize()
-    try:
-        await coordinator.async_config_entry_first_refresh()
-    except Exception as err:
-        raise ConfigEntryNotReady(f"EuroBonus MCP unavailable: {err}") from err
+    # Initialize data and report provider errors without blocking the mobile
+    # test button. Search sensors will correctly be unavailable until a
+    # successful refresh, while the button can always test HA mobile push.
+    await coordinator.async_refresh()
+    if not coordinator.last_update_success:
+        _LOGGER.warning(
+            "EuroBonus provider did not return availability; the integration "
+            "will retry scheduled searches. Mobile test button remains usable."
+        )
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     if not hass.services.has_service(DOMAIN, "search_now"):
         async def handle_search_now(call: ServiceCall) -> None:

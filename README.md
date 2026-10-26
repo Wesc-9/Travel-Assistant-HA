@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.4 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.4.5 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -32,7 +32,7 @@ The initial Home Assistant form now has only six fields: two **searchable airpor
 
 All other choices live under integration **Configure** options, grouped into smaller pages: Trip, Exact dates, Points, Cash costs, Alerts, Data source, and Fare reference. No night-count sliders are shown. Outbound/return legs are paired within the selected travel window without manual night selection. Existing stored watches and custom point filters are preserved.
 
-## Mobile notifications and direct booking access (v0.4.4)
+## Mobile notifications and direct booking access (v0.4.5)
 
 After selecting the route, Home Assistant shows a **small optional second
 screen** listing smartphones already registered for push notifications with
@@ -41,7 +41,7 @@ phone, or choose no phone and set it later under **Configure → Varsler**.
 Only existing registered notification targets are selectable; the integration
 never asks for your Apple/Google account, push token or SAS login.
 
-The integration creates a separate **Send test notification / Send testvarsel**
+Even if the external flight data source is temporarily unavailable, the integration remains configured and keeps the mobile test button usable. Award-search sensors show unavailable until data returns.\n\nThe integration creates a separate **Send test notification / Send testvarsel**
 button on each EuroBonus HA device in Home Assistant's Entities list. Press it
 to send one test push to the selected phone. The test **does not run a flight
 search and does not reset notification history**.

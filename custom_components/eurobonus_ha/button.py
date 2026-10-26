@@ -37,5 +37,10 @@ class EurobonusTestNotification(EurobonusEntity, ButtonEntity):
     def __init__(self, coordinator):
         super().__init__(coordinator, "test_notification")
 
+    @property
+    def available(self) -> bool:
+        # Test pushes must work even if Seats.aero or CSV data is unavailable.
+        return True
+
     async def async_press(self) -> None:
         await self.coordinator.async_send_test_notification()
