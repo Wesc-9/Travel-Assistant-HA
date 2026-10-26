@@ -94,16 +94,19 @@ class ExternalScannerTests(unittest.TestCase):
         jobs=scan_jobs(prefs(trip_type="round_trip",destinations="ALC,AGP"),
                        date(2026,10,26))
         pairs=[(x["origins"][0],x["destinations"][0]) for x in jobs]
-        self.assertEqual(pairs,[
-            ("TRD","ALC"),("TRD","AGP"),("ALC","TRD"),("AGP","TRD")
-        ])
+        expected=[("TRD","ALC"),("TRD","AGP"),("ALC","TRD"),("AGP","TRD")]
+        self.assertEqual(pairs,expected * 5)  # 30 days = five 7-day batches
         self.assertTrue(all(o!=d for o,d in pairs))
-        self.assertEqual(len(jobs),4)
+        self.assertEqual(len(jobs),20)
         self.assertTrue(all(len(x["origins"])==len(x["destinations"])==1 for x in jobs))
 
     def test_multi_destinations_one_way(self):
         jobs=scan_jobs(prefs(destinations="ALC,AGP,BCN"),date(2026,10,26))
-        self.assertEqual([x["destinations"] for x in jobs],[["ALC"],["AGP"],["BCN"]])
+        self.assertEqual(
+            [x["destinations"] for x in jobs],
+            [["ALC"],["AGP"],["BCN"]] * 5,
+        )
+        self.assertEqual(len(jobs),15)
         self.assertEqual(jobs[0]["end_date"],"2026-11-01")
 
     def test_sixty_day_window_fully_planned_as_manual_seven_day_jobs(self):
