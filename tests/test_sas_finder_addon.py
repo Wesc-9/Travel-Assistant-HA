@@ -37,7 +37,7 @@ class AddonContractTests(unittest.TestCase):
         blueprint=(ROOT/"blueprints/automation/wesc9/sas_finder_daily_window.yaml").read_text()
         self.assertIn("hassio.app_start",blueprint)
         self.assertIn("hassio.app_stop",blueprint)
-        self.assertIn("selector:\\n        app:",blueprint)
+        self.assertIn("selector:" + chr(10) + "        app:", blueprint)
         self.assertTrue((APP/"Dockerfile").is_file())
 
     def test_defaults_require_nontrivial_dashboard_password(self):
