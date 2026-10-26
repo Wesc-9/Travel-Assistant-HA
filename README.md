@@ -1,6 +1,6 @@
 # EuroBonus HA 🛫
 
-**Community-led, unofficial Home Assistant EuroBonus award search** — v0.5.3 **experimental**.
+**Community-led, unofficial Home Assistant EuroBonus award search** — v0.5.4 **experimental**.
 
 ![EuroBonus HA – unofficial independent community project](custom_components/eurobonus_ha/brand/logo.png)
 
@@ -212,8 +212,7 @@ merges different source prices into a fictitious guaranteed cheapest booking.
 We cannot automatically trigger upstream SAS scans without separately
 setting up that project's authorized scanner. Two conflicting quotes for the same identified flight remain visible but cannot create bogus new-availability or price-drop push alerts.
 
-**Bonussøk** and **AwardFares** are potential future *approved* sources, not
-selectable yet. We will add them only when an authorized API is available.
+**Bonussøk** is now offered as a **manual web comparison** (v0.5.4), not an automatic data feed. An authorized API is still needed before Bonussøk can be used as an automatic provider.
 
 ## Remote control of the independent awardflights app (v0.5.2)
 
@@ -367,3 +366,31 @@ This repository is MIT-licensed. It is a community convenience tool, not a repla
 ## Validate and contribute
 
 GitHub Actions runs Python unit tests and Home Assistant hassfest validation on each push. Contributions, issue reports, additional airport mappings and anonymized provider output examples are welcome. **No SAS credentials or personal booking details in issues.**
+
+## Manual third-source check: Bonussøk (v0.5.4)
+
+Open your EuroBonus HA device and press **Sammenlign hos Bonussøk**.
+Home Assistant then creates a notification linking to the official
+[Bonussøk SAS award-flight search](https://www.bonussok.no/search), with the
+same selected route, all departure/destination airports, dates, class, seats,
+one-way/return, points limit and connection limit displayed alongside it.
+Use those details to re-enter the search on the website and compare results
+with Seats.aero. The button and notification work even if the automated
+flight provider is unavailable.
+
+Bonussøk's normal SAS search currently offers one direct search per day on
+the free account (subject to its current conditions). The external website
+may require login; the integration never asks for SAS or Bonussøk credentials.
+
+This is **a manual independent source**, not an automatic integration.
+Bonussøk has no published open SAS award search API: its authenticated MCP is
+for selected partner/SkyTeam searches, not for SAS-operated flights.
+No API calls, background tasks or mobile push alerts originate from Bonussøk.
+Its search page does not document stable prefilled URL parameters: the link
+opens the search page, not a specific pre-populated itinerary. We do not
+pretend to retrieve flight data from the website.
+
+The **automatic** source choices (Seats.aero, awardflights CSV, both) and
+existing watch notifications remain unchanged. If Bonussøk finds a flight
+while Seats.aero does not, note that difference and confirm availability
+and price on SAS before booking.
