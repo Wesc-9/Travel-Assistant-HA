@@ -66,11 +66,20 @@ def scan_payload(prefs: dict, today: date) -> dict:
     direction_pairs = len(origins) * len(dests)
     if prefs.get("trip_type") == "round_trip":
         direction_pairs *= 2
+    # Upstream scans a Cartesian product of origins and destinations.
+    # Account for that actual cardinality before submitting the job.
+    all_origins = sorted(set(origins + (
+        dests if prefs.get("trip_type") == "round_trip" else []
+    )))
+    all_destinations = sorted(set(dests + (
+        origins if prefs.get("trip_type") == "round_trip" else []
+    )))
+    direction_pairs = len(all_origins) * len(all_destinations)
     if direction_pairs > 4:
         raise ScannerBridgeError(
-            "The external scanner button supports at most four airport pairs "
-            "including return directions per press. Reduce airports or use "
-            "the original scanner's UI for large jobs."
+            "The original scanner would generate more than four airport pairs "
+            "from these selections. Choose fewer airports or split the scan "
+            "into jobs in the original application's UI."
         )
     fixed_start = prefs.get("start_date")
     fixed_end = prefs.get("end_date")
@@ -82,11 +91,9 @@ def scan_payload(prefs: dict, today: date) -> dict:
         raise ScannerBridgeError("Selected travel dates are in the past.")
     if ((end - start).days + 1) * direction_pairs > MAX_ROUTE_DAYS:
         raise ScannerBridgeError("Too many airport/date combinations for one scan.")
-    all_origins = origins + (dests if prefs.get("trip_type") == "round_trip" else [])
-    all_destinations = dests + (origins if prefs.get("trip_type") == "round_trip" else [])
     return {
-        "origins": sorted(set(all_origins)),
-        "destinations": sorted(set(all_destinations)),
+        "origins": all_origins,
+        "destinations": all_destinations,
         "start_date": start.isoformat(),
         "end_date": end.isoformat(),
         "max_concurrency": 1,
