@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 package = types.ModuleType("custom_components.eurobonus_ha")
 package.__path__ = [str(ROOT / "custom_components/eurobonus_ha")]
 sys.modules.setdefault("custom_components.eurobonus_ha", package)
-from custom_components.eurobonus_ha.mcp import _build_arguments, normalize_results, MCPError
+from custom_components.eurobonus_ha.mcp import _build_arguments, normalize_results, MCPError, _score
 
 
 class TestMCP(unittest.TestCase):
@@ -25,7 +25,7 @@ class TestMCP(unittest.TestCase):
         args = _build_arguments(schema, ["OSL", "TRD"], ["JFK"], date(2026, 11, 1),
                                 date(2026, 11, 10), "business", 2)
         self.assertEqual(args[0]["origins"], ["OSL", "TRD"])
-        self.assertEqual(args[0]["source"], "eurobonus")
+        self.assertEqual(args[0]["source"], "sas")
 
     def test_single_date_schema(self):
         schema = {"properties": {
@@ -35,9 +35,51 @@ class TestMCP(unittest.TestCase):
         args = _build_arguments(schema, ["OSL"], ["LAX"], date(2026, 11, 1),
                                 date(2026, 11, 3), "business", 1)
         self.assertEqual(len(args), 3)
-        with self.assertRaises(MCPError):
-            _build_arguments(schema, ["OSL"], ["LAX"], date(2026, 11, 1),
+        extended = _build_arguments(schema, ["OSL"], ["LAX"], date(2026, 11, 1),
                              date(2026, 11, 10), "business", 1)
+        self.assertEqual(len(extended), 10)
+
+    def test_multi_destination_single_airport_search(self):
+        schema = {"properties": {
+            "origin": {"type":"string"},
+            "destination": {"type":"string"},
+            "startDate": {"type":"string"}, "endDate": {"type":"string"},
+            "source": {"type":"string"},
+        }, "required": ["origin","destination","startDate","endDate"]}
+        calls = _build_arguments(schema, ["TRD"], ["ALC","AGP","BCN"],
+                                 date(2026, 11, 1), date(2026, 11, 30),
+                                 "economy", 2)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual({x["destination"] for x in calls}, {"ALC", "AGP", "BCN"})
+        self.assertTrue(all(x["source"] == "sas" for x in calls))
+
+    def test_cached_get_flights_csv_search(self):
+        tool = {
+            "name": "get_flights", "description": "Search cached flights",
+            "inputSchema": {"properties": {
+                "originAirport": {"type":"string","description":"Comma-delimited airport codes"},
+                "destinationAirport": {"type":"string","description":"Comma-delimited airport codes"},
+                "startDate": {"type":"string"}, "endDate": {"type":"string"},
+                "sources": {"type":"string"},
+            }, "required":["originAirport","destinationAirport"]},
+        }
+        self.assertGreater(_score(tool), 0)
+        args = _build_arguments(tool["inputSchema"], ["TRD","OSL"], ["ALC","AGP"],
+                               date(2026,11,1), date(2026,11,30), "economy", 1)
+        self.assertEqual(len(args), 1)
+        self.assertEqual(args[0]["originAirport"], "TRD,OSL")
+        self.assertEqual(args[0]["destinationAirport"], "ALC,AGP")
+        self.assertEqual(args[0]["sources"], "sas")
+
+    def test_avoid_live_and_bound_provider_calls(self):
+        self.assertEqual(_score({"name":"live_search","description":"live flights"}),0)
+        schema = {"properties": {
+            "origin":{"type":"string"},"destination":{"type":"string"},
+            "departureDate":{"type":"string"}}}
+        with self.assertRaisesRegex(MCPError, "separate public-provider calls"):
+            _build_arguments(schema, ["TRD","OSL"], ["ALC","AGP"],
+                             date(2026,11,1),date(2026,12,10),
+                             "economy",1)
 
     def test_normalize_cached_availability(self):
         sample = [{"content": [{"type": "text", "text": '{"data":[{"OriginAirport":"OSL","DestinationAirport":"JFK","Date":"2026-11-01","Source":"eurobonus","JAvailable":true,"JSeats":2,"JMileageCost":60000}]}'}]}]
