@@ -55,50 +55,70 @@ def validate_scanner_url(value: str) -> str:
     return address
 
 
-def scan_payload(prefs: dict, today: date) -> dict:
-    """Bound each button-triggered scan to avoid accidental SAS request floods."""
-    origins = list(dict.fromkeys(x.strip().upper() for x in prefs["origins"].split(",")
-                                 if x.strip()))
-    dests = list(dict.fromkeys(x.strip().upper() for x in prefs["destinations"].split(",")
-                               if x.strip()))
-    if not origins or not dests:
-        raise ScannerBridgeError("Choose valid departure and arrival airports.")
-    direction_pairs = len(origins) * len(dests)
+def scan_jobs(prefs: dict, today: date) -> list[dict]:
+    """Plan bounded, *individual* route and 7-day batches.
+
+    The upstream ScanRunner produces a Cartesian product of origins and
+    destinations. Therefore, NEVER send a mixed airport list for round trips:
+    it would also scan TRD-TRD / ALC-ALC and other unrelated combinations.
+    Jobs are only executed by an explicit Home Assistant button press.
+    """
+    import re
+
+    def airports(csv: str) -> list[str]:
+        result = list(dict.fromkeys(x.strip().upper() for x in csv.split(",")
+                                    if x.strip()))
+        if not result or len(result) > 8 or any(
+            re.fullmatch(r"[A-Z]{3}", x) is None for x in result
+        ):
+            raise ScannerBridgeError("Choose between 1 and 8 valid IATA airports.")
+        return result
+
+    origins = airports(prefs["origins"])
+    destinations = airports(prefs["destinations"])
+    pairs = [(o, d) for o in origins for d in destinations if o != d]
     if prefs.get("trip_type") == "round_trip":
-        direction_pairs *= 2
-    # Upstream scans a Cartesian product of origins and destinations.
-    # Account for that actual cardinality before submitting the job.
-    all_origins = sorted(set(origins + (
-        dests if prefs.get("trip_type") == "round_trip" else []
-    )))
-    all_destinations = sorted(set(dests + (
-        origins if prefs.get("trip_type") == "round_trip" else []
-    )))
-    direction_pairs = len(all_origins) * len(all_destinations)
-    if direction_pairs > 4:
-        raise ScannerBridgeError(
-            "The original scanner would generate more than four airport pairs "
-            "from these selections. Choose fewer airports or split the scan "
-            "into jobs in the original application's UI."
-        )
+        pairs += [(d, o) for o in origins for d in destinations if o != d]
+    pairs = list(dict.fromkeys(pairs))
+    if not pairs:
+        raise ScannerBridgeError("No valid departure/destination pair selected.")
+
     fixed_start = prefs.get("start_date")
     fixed_end = prefs.get("end_date")
-    start = max(date.fromisoformat(fixed_start), today) if fixed_start else today
-    requested_end = (date.fromisoformat(fixed_end) if fixed_end
-                     else today + timedelta(days=int(prefs.get("lookahead_days", 7)) - 1))
-    end = min(requested_end, start + timedelta(days=MAX_DAYS_PER_BUTTON_PRESS - 1))
-    if end < start:
+    try:
+        start = max(date.fromisoformat(fixed_start), today) if fixed_start else today
+        requested_end = (
+            date.fromisoformat(fixed_end) if fixed_end else
+            today + timedelta(days=int(prefs.get("lookahead_days", 7)) - 1)
+        )
+    except (ValueError, TypeError) as err:
+        raise ScannerBridgeError("Invalid travel dates.") from err
+    if requested_end < start:
         raise ScannerBridgeError("Selected travel dates are in the past.")
-    if ((end - start).days + 1) * direction_pairs > MAX_ROUTE_DAYS:
-        raise ScannerBridgeError("Too many airport/date combinations for one scan.")
-    return {
-        "origins": all_origins,
-        "destinations": all_destinations,
-        "start_date": start.isoformat(),
-        "end_date": end.isoformat(),
-        "max_concurrency": 1,
-        "skip_days": 14,
-    }
+    # The original Home Assistant integration's search horizon is 60 days.
+    end = min(requested_end, today + timedelta(days=59))
+    jobs = []
+    current = start
+    while current <= end:
+        last = min(end, current + timedelta(days=MAX_DAYS_PER_BUTTON_PRESS - 1))
+        for origin, destination in pairs:
+            jobs.append({
+                "origins": [origin], "destinations": [destination],
+                "start_date": current.isoformat(), "end_date": last.isoformat(),
+                "max_concurrency": 1, "skip_days": 14,
+            })
+            if len(jobs) > 200:
+                raise ScannerBridgeError(
+                    "Search would need over 200 separate jobs. Reduce airport "
+                    "choices or shorten the date range."
+                )
+        current = last + timedelta(days=1)
+    return jobs
+
+
+def scan_payload(prefs: dict, today: date) -> dict:
+    """Backward-compatible preview: the first *one-route* planned job only."""
+    return scan_jobs(prefs, today)[0]
 
 
 async def scanner_call(
