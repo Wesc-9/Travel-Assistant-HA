@@ -14,8 +14,11 @@ This integration helps you compare award flights against published reference pri
 
 [**Open Home Assistant and add SAS Award Finder app repository**](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FWesc-9%2FEurobonus_HA)
 
-This opens **Settings → Apps → App store → Repositories** with the correct
-GitHub URL. Confirm **Add**, refresh the store, and find the third-party
+⚠️ My Home Assistant has a known 2026 regression where this redirect may
+open the app store without adding the repository. **Use the manual
+method if the link spins**: Settings → Apps → App store → ⋮ → Repositories,
+paste `https://github.com/Wesc-9/Eurobonus_HA`, select Add, then **Check
+for updates** and refresh. Find the third-party
 repository **EuroBonus HA – separate Home Assistant OS apps**. Install
 **EuroBonus – SAS Award Finder (test)** and set a unique 12+ character
 password in Configuration before attempting to start it.

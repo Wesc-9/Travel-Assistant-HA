@@ -17,4 +17,4 @@ only a startup/config wrapper; it does **not** copy upstream source or binaries.
 
 Open the **Documentation** tab for installation and security guidance.
 
-To install from Home Assistant OS rather than HACS, [add the app repository](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FWesc-9%2FEurobonus_HA) and install this app from **Innstillinger → Apper**.
+To install on Home Assistant OS, use **Innstillinger → Apper → Appbutikk → ⋮ → Repositories**, manually add `https://github.com/Wesc-9/Eurobonus_HA`, and refresh the store. Do not use HACS. The My Home Assistant auto-add redirect may silently fail on current versions.
