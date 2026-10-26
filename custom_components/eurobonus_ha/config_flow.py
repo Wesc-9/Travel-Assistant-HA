@@ -389,8 +389,13 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
             else:
                 # Keeping all legacy fields avoids resetting filters in other pages.
                 return self.async_create_entry(title="", data=result)
+        placeholders = (
+            {"standard_description": route_reference_summary(self._prefs())}
+            if step == "points" else None
+        )
         return self.async_show_form(
             step_id=step, data_schema=factory(self._prefs()), errors=errors,
+            description_placeholders=placeholders,
         )
 
     async def async_step_route(self, user_input=None):
