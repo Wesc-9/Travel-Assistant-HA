@@ -244,8 +244,12 @@ def mobile_choices(hass, chosen: str = NO_MOBILE):
     )
 
 
-def mobile_schema(hass, chosen: str = NO_MOBILE) -> vol.Schema:
+def mobile_schema(
+    hass, chosen: str = NO_MOBILE, notify_enabled: bool = False
+) -> vol.Schema:
+    """Show the notification switch and available Companion app phones together."""
     return vol.Schema({
+        vol.Required(CONF_NOTIFY, default=notify_enabled): bool,
         vol.Required(CONF_MOBILE_TARGET, default=chosen):
             mobile_choices(hass, chosen),
     })
@@ -307,6 +311,10 @@ class EurobonusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except ValueError as err:
                 errors["base"] = str(err)
             else:
+                # New watches start without push alerts until the user
+                # explicitly opts in and selects a registered mobile.
+                # Existing entries and their preferences remain unchanged.
+                prefs[CONF_NOTIFY] = False
                 self._pending = prefs
                 return await self.async_step_budget()
         return self.async_show_form(
@@ -334,21 +342,35 @@ class EurobonusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_mobile(self, user_input=None):
-        """Optional second step for selecting an already-registered HA phone."""
+        """Registration: explicit alert switch + registered device dropdown."""
         phones = available_mobiles(self.hass)
-        if not phones:
-            # Users without a Companion app can still configure notifications later.
-            return await self._finish()
         errors = {}
         if user_input is not None:
             target = user_input.get(CONF_MOBILE_TARGET, NO_MOBILE)
+            enabled = bool(user_input.get(CONF_NOTIFY, False))
             if target != NO_MOBILE and target not in dict(phones):
                 errors["base"] = "mobile"
+            elif enabled and target == NO_MOBILE:
+                errors["base"] = "mobile_required"
             else:
                 self._pending[CONF_MOBILE_TARGET] = target
+                self._pending[CONF_NOTIFY] = enabled
                 return await self._finish()
         return self.async_show_form(
-            step_id="mobile", data_schema=mobile_schema(self.hass), errors=errors,
+            step_id="mobile",
+            data_schema=mobile_schema(
+                self.hass, self._pending.get(CONF_MOBILE_TARGET, NO_MOBILE),
+                self._pending.get(CONF_NOTIFY, False)
+            ),
+            errors=errors,
+            description_placeholders={
+                "phone_status": (
+                    f"{len(phones)} registrerte mobil(er) tilgjengelig."
+                    if phones else
+                    "Ingen Companion-mobiler er registrert ennå. La varsling "
+                    "være av, og velg mobil senere under Konfigurer → Varsler."
+                ),
+            },
         )
 
     async def _finish(self):

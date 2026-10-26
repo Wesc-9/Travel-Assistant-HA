@@ -108,12 +108,28 @@ class SeatsMCPClient:
                 "This source may not support an anonymous automated Home Assistant client."
             )
         failures = []
+        # One request per airport pair: this works even when the provider
+        # does not accept a comma-separated list or array of multiple airports.
+        # A cached result for one destination must never suppress searches for
+        # the other selected destinations.
+        airport_pairs = list(dict.fromkeys(
+            (origin, destination)
+            for origin in origins for destination in destinations
+        ))
         for tool in candidates:
             try:
-                variants = _build_arguments(
-                    tool.get("inputSchema", {}), origins, destinations,
-                    start, end, cabin, passengers,
-                )
+                variants = []
+                for origin, destination in airport_pairs:
+                    variants.extend(_build_arguments(
+                        tool.get("inputSchema", {}), [origin], [destination],
+                        start, end, cabin, passengers,
+                    ))
+                    if len(variants) > MAX_SEARCH_CALLS:
+                        raise MCPError(
+                            f"Search requires more than {MAX_SEARCH_CALLS} individual "
+                            "provider requests. Choose fewer airports or a shorter "
+                            "date range."
+                        )
             except MCPError as err:
                 failures.append(f"{tool.get('name')}: {err}")
                 continue
