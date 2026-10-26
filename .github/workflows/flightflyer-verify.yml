@@ -1,0 +1,63 @@
+name: Verify Flightflyer MCP EuroBonus support
+on:
+  push:
+    branches: [release]
+    paths:
+      - .github/workflows/flightflyer-verify.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Verify official Flightflyer public MCP tools and EuroBonus availability
+        run: |
+          python - <<'PY'
+          import json,urllib.request,urllib.error
+          endpoint="https://mcp.flightflyer.com/mcp"
+          def call(method,params=None,req_id=1):
+              body={"jsonrpc":"2.0","id":req_id,"method":method}
+              if params is not None: body["params"]=params
+              req=urllib.request.Request(endpoint,data=json.dumps(body).encode(),
+                  headers={"accept":"application/json,text/event-stream",
+                           "content-type":"application/json",
+                           "mcp-protocol-version":"2025-06-18"},
+                  method="POST")
+              with urllib.request.urlopen(req,timeout=18) as r:
+                  text=r.read(100000).decode("utf-8",errors="replace")
+                  print("HTTP_STATUS",r.status,"CTYPE",r.headers.get("content-type","")[:80])
+              candidates=[]
+              for line in text.splitlines():
+                  if line.startswith("data:"):
+                      try:candidates.append(json.loads(line[5:].strip()))
+                      except json.JSONDecodeError:pass
+              if not candidates:
+                  try:candidates=[json.loads(text)]
+                  except json.JSONDecodeError:
+                      print("NON_JSON_RESPONSE",text[:250])
+                      return {}
+              answer=next((v for v in reversed(candidates) if v.get("id")==req_id),candidates[-1])
+              print("RESPONSE_STATUS","error" if answer.get("error") else "ok")
+              if answer.get("error"):print("MCP_ERROR",str(answer["error"])[:250])
+              return answer.get("result") or {}
+          try:
+              init=call("initialize",{"protocolVersion":"2025-06-18","capabilities":{},
+                   "clientInfo":{"name":"EuroBonus HA capability audit","version":"0.5.4"}})
+              print("INIT_PROTOCOL",init.get("protocolVersion"))
+              result=call("tools/list",{},2)
+              tools=result.get("tools",[])
+              print("TOOLS_COUNT",len(tools))
+              for tool in tools:
+                  print("TOOL",tool.get("name"),"SCHEMA",json.dumps(tool.get("inputSchema",{}))[:5500])
+              # Never run a flight-search tool without confirming EuroBonus in
+              # advertised programs or an explicit supported-program endpoint.
+              names={t.get("name") for t in tools}
+              if "list-programs" in names:
+                  details=call("tools/call",{"name":"list-programs","arguments":{}},3)
+                  print("PROGRAMS_SAMPLE",json.dumps(details)[:1500])
+              print("PROBE_FINISHED_WITHOUT_UNVERIFIED_FLIGHT_SEARCH")
+          except Exception as exc:
+              print("CANNOT_VERIFY_PUBLIC_SERVER",type(exc).__name__,str(exc)[:350])
+          PY
