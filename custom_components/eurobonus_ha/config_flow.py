@@ -104,7 +104,10 @@ def validate(values: dict) -> dict:
     if (result[CONF_PARTNER_ORIGIN_ZONE] not in PARTNER_ZONES
             or result[CONF_PARTNER_DESTINATION_ZONE] not in PARTNER_ZONES):
         raise ValueError("standard")
-    if result[CONF_DATA_SOURCE] not in ("seats_mcp", "awardflights_csv", "both"):
+    if result[CONF_DATA_SOURCE] not in (
+        "seats_mcp", "awardflights_csv", "both", "sas_finder_sqlite",
+        "seats_and_finder", "all_three",
+    ):
         raise ValueError("source")
     try:
         result[CONF_SCANNER_URL] = validate_scanner_url(result[CONF_SCANNER_URL])
@@ -325,7 +328,10 @@ def source_schema(d: dict) -> vol.Schema:
         vol.Required(CONF_DATA_SOURCE, default=d[CONF_DATA_SOURCE]): dropdown([
             ("seats_mcp", "Seats.aero – offentlig MCP"),
             ("awardflights_csv", "awardflights – lokal CSV-import"),
-            ("both", "Begge – Seats.aero + awardflights CSV"),
+            ("both", "Seats.aero + awardflights CSV"),
+            ("sas_finder_sqlite", "SAS Award Finder – lokal database"),
+            ("seats_and_finder", "Seats.aero + SAS Award Finder"),
+            ("all_three", "Alle tre – Seats.aero + awardflights + SAS Finder"),
         ]),
     })
 

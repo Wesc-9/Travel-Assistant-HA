@@ -37,6 +37,7 @@ from .const import (
 )
 from .costs import price_breakdown
 from .awardflights_csv import read_export, parse_export, CSVImportError
+from .sas_finder_sqlite import read_sas_finder, SASFinderSourceError
 from pathlib import Path
 from .history import update_history
 from .provider_diagnostics import diagnostic_for, safe_error
@@ -156,7 +157,11 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                              if standard and price is not None else None,
             "booking_url":booking_link,
             "data_source":row.get("source", p[CONF_DATA_SOURCE]),
-            "fare_type":"SAS EuroBonus bonusreise (observert, ikke verifisert)",
+            "fare_type":(
+                "Seter observert; poengsum er kun estimert fra SAS-pristabell"
+                if row.get("points_is_estimate")
+                else "SAS EuroBonus bonusreise (observert, ikke verifisert)"
+            ),
             "cash_plus_points_quote":False,
             "booking_url_is_prefilled":booking_is_prefilled,
             "joint_roundtrip_booking_unverified":bool(row.get("return_date")),
@@ -217,8 +222,12 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         selected = p[CONF_DATA_SOURCE]
         # Every source produces independently observed itineraries. Never
         # construct an alleged through-ticket from unmatched hub segments.
-        for provider in (("seats_mcp", "awardflights_csv") if selected == "both"
-                         else (selected,)):
+        configured_sources = {
+            "both": ("seats_mcp", "awardflights_csv"),
+            "seats_and_finder": ("seats_mcp", "sas_finder_sqlite"),
+            "all_three": ("seats_mcp", "awardflights_csv", "sas_finder_sqlite"),
+        }.get(selected, (selected,))
+        for provider in configured_sources:
             try:
                 if provider == "awardflights_csv":
                     csv_path = Path(self.hass.config.path("eurobonus", "results.csv"))
@@ -239,6 +248,41 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                     # The export is read on every scheduled scan. A local scanner
                     # can replace it atomically; no SAS credentials in HA.
                     source_status[provider] = "ok"
+                elif provider == "sas_finder_sqlite":
+                    # Independent, separately installed SAS Award Finder
+                    # writes its own SQLite/WAL database. We read it in an
+                    # executor, without running the scanner or SAS HTTP calls.
+                    finder_path = Path(
+                        self.hass.config.path("eurobonus", "sas_award_finder.db")
+                    )
+                    def finder_leg(orig, dest, first, last):
+                        return read_sas_finder(
+                            finder_path, origins=set(orig),
+                            destinations=set(dest), start=first, end=last,
+                            cabin=p[CONF_CABIN],
+                            passengers=int(p[CONF_PASSENGERS]),
+                        )
+                    outbound = await self.hass.async_add_executor_job(
+                        finder_leg, origins, destinations, start, end
+                    )
+                    inbound = (
+                        await self.hass.async_add_executor_job(
+                            finder_leg, destinations, origins,
+                            start + timedelta(days=1), end
+                        ) if p[CONF_TRIP_TYPE] == "round_trip" else []
+                    )
+                    # SAS Finder records seat counts but NO points quotes.
+                    # Display the official fare as an *estimate*, and never
+                    # produce mobile price-drop alerts from this estimate.
+                    for flight in outbound + inbound:
+                        ref = fare_reference(
+                            p, flight["origin"], flight["destination"],
+                            flight["cabin"]
+                        )
+                        flight["points"] = ref.get("points")
+                        flight["points_is_estimate"] = True
+                        flight["price_source"] = "SAS published fare chart (not quote)"
+                    source_status[provider] = "ok"
                 else:
                     client = SeatsMCPClient(async_get_clientsession(self.hass))
                     outbound = await self._fetch(client, origins, destinations, start, end)
@@ -257,7 +301,8 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                     travel = [{**f, "trip_type": "one_way", "return_date": None}
                               for f in outbound]
                 all_flights.extend(travel)
-            except (MCPError, CSVImportError, ValueError, TimeoutError, OSError) as err:
+            except (MCPError, CSVImportError, SASFinderSourceError,
+                    ValueError, TimeoutError, OSError) as err:
                 source_errors[provider] = str(err)[:360]
                 source_status[provider] = "error"
                 _LOGGER.warning("EuroBonus provider %s failed: %s", provider, err)

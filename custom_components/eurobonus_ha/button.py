@@ -2,10 +2,7 @@
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
-from homeassistant.components import persistent_notification
-
-from .bonussok_comparison import comparison_message
-
+ 
 from .const import DOMAIN
 from .entity import EurobonusEntity
 
@@ -18,8 +15,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         EurobonusCheckSearch(coordinator),
         EurobonusStartExternalScanner(coordinator),
         EurobonusCheckExternalScanner(coordinator),
-        EurobonusOpenBonussok(coordinator),
-    ])
+     ])
 
 
 class EurobonusSearchBelowStandard(EurobonusEntity, ButtonEntity):
@@ -102,29 +98,3 @@ class EurobonusCheckExternalScanner(EurobonusEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.coordinator.async_external_scanner_status()
-
-
-class EurobonusOpenBonussok(EurobonusEntity, ButtonEntity):
-    """Show verified Bonussøk search page and route; never claim API results."""
-
-    _attr_translation_key = "open_bonussok"
-    _attr_icon = "mdi:open-in-new"
-
-    def __init__(self, coordinator):
-        super().__init__(coordinator, "open_bonussok")
-
-    @property
-    def available(self) -> bool:
-        # An independent manual provider can be checked even if MCP is down.
-        return True
-
-    async def async_press(self) -> None:
-        instructions = comparison_message(self.coordinator.preferences)
-        persistent_notification.async_create(
-            self.coordinator.hass,
-            instructions,
-            title="EuroBonus – sammenlign med Bonussøk.no",
-            notification_id=(
-                f"{DOMAIN}_bonussok_manual_{self.coordinator.entry.entry_id}"
-            ),
-        )
