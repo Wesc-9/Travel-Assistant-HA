@@ -364,6 +364,7 @@ def normalize_results(
                 continue
             flight_no = str(_get(row, "flightNumber", "flight", "flightNo") or "")
             dep_time = str(_get(row, "departureTime", "departureDateTime") or "")
+            effective_reference = (standard_points if standards is not None else reference_points)
             entry = {
                 "date": when.isoformat(), "origin": origin, "destination": destination,
                 "cabin": cabin_name, "seats": seats, "points": points,
@@ -371,9 +372,10 @@ def normalize_results(
                 "departure_time": dep_time or None,
                 "source": "Seats.aero (cached)", "program": "EuroBonus",
                 "is_deal": points is not None and points <= deal_threshold_points,
-                "points_saved": max(0, reference_points - points) if points is not None else None,
-                "saving_percent": round(max(0, reference_points - points) * 100 / reference_points, 1)
-                                  if points is not None else None,
+                "points_saved": max(0, effective_reference - points)
+                                if points is not None and effective_reference else None,
+                "saving_percent": round(max(0, effective_reference - points) * 100 / effective_reference, 1)
+                                  if points is not None and effective_reference else None,
             }
             key = (when, origin, destination, cabin_name, flight_no, dep_time)
             if key not in seen:

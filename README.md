@@ -1,7 +1,7 @@
 # EuroBonus HA 🛫
 
 **Unofficial Home Assistant integration for EuroBonus award-seat searches.**  
-Status: **v0.2.0 experimental**. No SAS account, scraping, subscription, or Seats.aero Partner API key required.
+Status: **v0.3.0 experimental**. No SAS account, scraping, subscription, or Seats.aero Partner API key required.
 
 The initial data source is the **public, anonymous Seats.aero MCP server** at `https://seats.aero/mcp`. Seats.aero documents public award-flight searches within 60 days, with an anonymous IP rate limit. This integration uses runtime MCP tool discovery to avoid hardcoding unofficial SAS API endpoints. It has **not yet been live-tested against the remote MCP server from Home Assistant**; providers can change their tool schemas and restrict clients.
 
@@ -10,6 +10,41 @@ The initial data source is the **public, anonymous Seats.aero MCP server** at `h
 [![Open in HACS / Installer i Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Wesc-9&repository=Eurobonus_HA&category=integration)
 
 The button opens this repository in HACS in **your own Home Assistant**. You must have HACS installed. Confirm the download, restart Home Assistant, and add **EuroBonus Award Search** in Settings → Devices & services.
+
+## Søk under SAS' standardpoengpris
+
+**SAS og partnerflyselskaper har forskjellige pristabeller.** Ved oppsett velger
+du pristabell og riktig område/region manuelt. Integrasjonen gjetter aldri
+region fra flyplasskoden.
+
+Home Assistant viser standardprisen i sensoren **Standardpris per enkeltreise**.
+For en Economy-bonusreise med SAS fra Norden+ til øvrige Europa er denne
+**15 000 poeng én vei**. For partnerbonus mellom regionene Europa og Europa
+er standarden **40 000 poeng tur-retur, eller 24 000 poeng én vei** (60 %).
+
+**Slik finner du reiser under standard:**
+
+1. Trykk **Finn reiser under standard** (en knapp-entitet på EuroBonus-enheten).
+   Det kjøres et manuelt søk. Treff der den rapporterte poengprisen er
+   *strengt lavere* enn riktig standardpris presenteres i en varsling i
+   Home Assistant; også hvis de er over en separat 8 000-poenggrense.
+2. Slå på **Vis bare flygninger under standardprisen** i integrasjonsvalgene
+   for å skjule alle andre treff i den vanlige trefflisten. Sensoren **Reiser
+   under standard** telles fra søket uavhengig av lavprisgrensen.
+
+Sensoren **Standardpris per enkeltreise** inneholder også alle offisielle
+referansepriser i attributtene for Economy, Premium, Business og First,
+der SAS har publisert en pris. Velg **Egen sammenligningspris** dersom
+referansebeløpet skal overstyres manuelt.
+
+Hele pristabellen, regionale begrensninger og lenker til offisielle
+SAS-kilder: [Poengpriser og sammenligningsregler](docs/standard_pricing.md).
+
+*Obs:* Sammenligningsbeløpet er et referansetall, ikke et løfte om en
+rabattpris eller en garanti for bestilling. Data fra gratis Seats.aero MCP
+er mellomlagret, og kan mangle spesielt rimelige «Betal med poeng»-tilbud
+som ikke inngår i bonusinventaret. Skatter, gebyrer, eventuelle partnerpriser
+med dobbel poengkostnad og vouchere tas ikke automatisk med.
 
 ## Low-points deal finder
 
@@ -48,6 +83,7 @@ Copy `custom_components/eurobonus_ha/` into `<config>/custom_components/eurobonu
 - Economy, Premium Economy, Business or First; seat count, minimum and maximum points, deal threshold, reference fare, and discounted-only filters.
 - A match-count sensor with details in the `flights` attribute (up to 15 results).
 - A cheapest-points sensor, deal count, cheapest deal, best percentage saving, last-successful-check sensor, and a binary availability sensor.
+- A standard points sensor, below-standard count and a Home Assistant button for running a below-standard search independently of the 8,000-point deal filter.
 - New-match and qualifying price-drop notifications after the first successful scan, persisted across restarts; HA events `eurobonus_ha_new_availability` and `eurobonus_ha_deal_found`.
 - Poll interval of 6–48 hours, to avoid aggressive requests and respect anonymous usage limits.
 - UI config/Options flow, no login credentials stored.

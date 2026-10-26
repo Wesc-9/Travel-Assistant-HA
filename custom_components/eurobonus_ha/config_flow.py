@@ -7,8 +7,13 @@ import re
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectOptionDict
 
+from .standards import SAS_CATEGORIES, SAS_CATEGORY_LABELS, PARTNER_ZONES
 from .const import (
+    CONF_FARE_PROGRAM, CONF_SAS_CATEGORY,
+    CONF_PARTNER_ORIGIN_ZONE, CONF_PARTNER_DESTINATION_ZONE,
+    CONF_STANDARD_MODE, CONF_ONLY_BELOW_STANDARD,
     CABINS, CONF_CABIN, CONF_DESTINATIONS, CONF_END_DATE, CONF_INTERVAL,
     CONF_LOOKAHEAD, CONF_MAX_POINTS, CONF_MIN_POINTS, CONF_DEAL_THRESHOLD,
     CONF_REFERENCE_POINTS, CONF_ONLY_DEALS, CONF_NOTIFY_ONLY_DEALS,
@@ -45,6 +50,13 @@ def validate(values: dict) -> dict:
         raise ValueError("point_range")
     if int(result[CONF_DEAL_THRESHOLD]) < 1 or int(result[CONF_REFERENCE_POINTS]) < 1:
         raise ValueError("point_range")
+    if result[CONF_FARE_PROGRAM] not in ("sas", "partner") or result[CONF_STANDARD_MODE] not in ("official", "custom"):
+        raise ValueError("standard")
+    if result[CONF_SAS_CATEGORY] not in SAS_CATEGORIES:
+        raise ValueError("standard")
+    if (result[CONF_PARTNER_ORIGIN_ZONE] not in PARTNER_ZONES or
+            result[CONF_PARTNER_DESTINATION_ZONE] not in PARTNER_ZONES):
+        raise ValueError("standard")
     if int(result[CONF_INTERVAL]) < 6:
         raise ValueError("interval")
     return result
@@ -62,6 +74,34 @@ def schema(defaults: dict) -> vol.Schema:
         vol.Optional(CONF_END_DATE, default=defaults[CONF_END_DATE]): str,
         vol.Required(CONF_MIN_POINTS, default=defaults[CONF_MIN_POINTS]): vol.All(vol.Coerce(int), vol.Range(min=0)),
         vol.Required(CONF_MAX_POINTS, default=defaults[CONF_MAX_POINTS]): vol.All(vol.Coerce(int), vol.Range(min=0)),
+        vol.Required(CONF_FARE_PROGRAM, default=defaults[CONF_FARE_PROGRAM]): SelectSelector(
+            SelectSelectorConfig(options=[
+                SelectOptionDict(value="sas", label="SAS Bonus – én vei"),
+                SelectOptionDict(value="partner", label="Partnerbonus – 60 % av tur-retur"),
+            ])
+        ),
+        vol.Required(CONF_SAS_CATEGORY, default=defaults[CONF_SAS_CATEGORY]): SelectSelector(
+            SelectSelectorConfig(options=[
+                SelectOptionDict(value=k, label=v) for k, v in SAS_CATEGORY_LABELS.items()
+            ])
+        ),
+        vol.Required(CONF_PARTNER_ORIGIN_ZONE, default=defaults[CONF_PARTNER_ORIGIN_ZONE]): SelectSelector(
+            SelectSelectorConfig(options=[
+                SelectOptionDict(value=k, label=v) for k, v in PARTNER_ZONES.items()
+            ])
+        ),
+        vol.Required(CONF_PARTNER_DESTINATION_ZONE, default=defaults[CONF_PARTNER_DESTINATION_ZONE]): SelectSelector(
+            SelectSelectorConfig(options=[
+                SelectOptionDict(value=k, label=v) for k, v in PARTNER_ZONES.items()
+            ])
+        ),
+        vol.Required(CONF_STANDARD_MODE, default=defaults[CONF_STANDARD_MODE]): SelectSelector(
+            SelectSelectorConfig(options=[
+                SelectOptionDict(value="official", label="SAS – offisiell poengtabell"),
+                SelectOptionDict(value="custom", label="Egen sammenligningspris"),
+            ])
+        ),
+        vol.Required(CONF_ONLY_BELOW_STANDARD, default=defaults[CONF_ONLY_BELOW_STANDARD]): bool,
         vol.Required(CONF_DEAL_THRESHOLD, default=defaults[CONF_DEAL_THRESHOLD]): vol.All(vol.Coerce(int), vol.Range(min=1)),
         vol.Required(CONF_REFERENCE_POINTS, default=defaults[CONF_REFERENCE_POINTS]): vol.All(vol.Coerce(int), vol.Range(min=1)),
         vol.Required(CONF_ONLY_DEALS, default=defaults[CONF_ONLY_DEALS]): bool,

@@ -17,9 +17,11 @@ from .const import (
     CONF_LOOKAHEAD, CONF_MAX_POINTS, CONF_MIN_POINTS, CONF_DEAL_THRESHOLD,
     CONF_REFERENCE_POINTS, CONF_ONLY_DEALS, CONF_NOTIFY_ONLY_DEALS,
     CONF_NOTIFY, CONF_ORIGINS, CONF_PASSENGERS, CONF_START_DATE,
-    DEFAULTS, DOMAIN, EVENT_NEW_AWARDS, EVENT_DEALS,
+    DEFAULTS, DOMAIN, EVENT_NEW_AWARDS, EVENT_DEALS, EVENT_BELOW_STANDARD,
+    CONF_ONLY_BELOW_STANDARD,
 )
 from .mcp import MCPError, SeatsMCPClient, normalize_results
+from .standards import all_published_standards
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -32,6 +34,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         self.preferences = {**DEFAULTS, **entry.data, **entry.options}
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self._seen_prices: dict[str, int | None] | None = None
+        self.standards = all_published_standards(self.preferences)
         super().__init__(
             hass,
             _LOGGER,
@@ -55,7 +58,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         start = date.fromisoformat(p[CONF_START_DATE]) if p[CONF_START_DATE] else date.today()
         end = date.fromisoformat(p[CONF_END_DATE]) if p[CONF_END_DATE] else date.today() + timedelta(days=int(p[CONF_LOOKAHEAD]) - 1)
         if end < date.today():
-            return {"matches": [], "last_checked": datetime.now(timezone.utc), "source": "expired_date_range"}
+            return {"matches": [], "below_standard": [], "last_checked": datetime.now(timezone.utc), "source": "expired_date_range"}
         start = max(start, date.today())
         end = min(end, date.today() + timedelta(days=60))
         try:
@@ -68,17 +71,26 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                 cabin=p[CONF_CABIN],
                 passengers=int(p[CONF_PASSENGERS]),
             )
-            matches = normalize_results(
+            # Normalize once, then apply user filters. The dedicated "under
+            # standard" button must not lose flights to the 8,000-point filter.
+            available = normalize_results(
                 result, cabin=p[CONF_CABIN], passengers=int(p[CONF_PASSENGERS]),
-                max_points=int(p[CONF_MAX_POINTS]),
-                min_points=int(p[CONF_MIN_POINTS]),
+                max_points=0, min_points=0,
                 deal_threshold_points=int(p[CONF_DEAL_THRESHOLD]),
                 reference_points=int(p[CONF_REFERENCE_POINTS]),
-                only_deals=bool(p[CONF_ONLY_DEALS]),
+                standards=self.standards,
                 origins=set(p[CONF_ORIGINS].split(",")),
                 destinations=set(p[CONF_DESTINATIONS].split(",")),
                 start=start, end=end,
             )
+            below_standard = [f for f in available if f["is_below_standard"]]
+            matches = [
+                f for f in available
+                if (not p[CONF_MAX_POINTS] or (f["points"] is not None and f["points"] <= int(p[CONF_MAX_POINTS])))
+                and (not p[CONF_MIN_POINTS] or (f["points"] is not None and f["points"] >= int(p[CONF_MIN_POINTS])))
+                and (not p[CONF_ONLY_DEALS] or f["is_deal"])
+                and (not p[CONF_ONLY_BELOW_STANDARD] or f["is_below_standard"])
+            ]
         except (MCPError, ValueError, TimeoutError, OSError) as err:
             raise UpdateFailed(str(err)) from err
 
@@ -87,7 +99,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             previous = self._seen_prices
             new = [item for item in matches if self._fingerprint(item) not in previous]
             if p[CONF_NOTIFY_ONLY_DEALS]:
-                new = [item for item in new if item["is_deal"]]
+                new = [item for item in new if item["is_deal"] or item["is_below_standard"]]
             if new:
                 self._announce(new)
             drops = [
@@ -96,13 +108,43 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                 and previous[self._fingerprint(item)] is not None
                 and item["points"] is not None
                 and item["points"] < previous[self._fingerprint(item)]
-                and item["is_deal"]
+                and (item["is_deal"] or item["is_below_standard"])
             ]
             if drops:
                 self._announce_price_drops(drops)
         self._seen_prices = current
         await self.store.async_save({"prices": current})
-        return {"matches": matches, "last_checked": datetime.now(timezone.utc), "source": "seats_aero_public_mcp"}
+        return {"matches": matches, "below_standard": below_standard,
+                "last_checked": datetime.now(timezone.utc),
+                "source": "seats_aero_public_mcp"}
+
+    async def async_search_below_standard(self) -> None:
+        """Manual HA button: refresh the watch and surface cheaper-than-chart awards."""
+        await self.async_request_refresh()
+        if not self.last_update_success:
+            raise UpdateFailed("EuroBonus provider did not complete the search")
+        below = self.data.get("below_standard", [])
+        self.hass.bus.async_fire(EVENT_BELOW_STANDARD, {
+            "entry_id": self.entry.entry_id, "watch": self.entry.title,
+            "count": len(below), "flights": below[:15],
+        })
+        summary = "\n".join(
+            f"- {x['date']} {x['origin']} → {x['destination']} "
+            f"{x['points']:,} poeng (standard {x['standard_points']:,}, "
+            f"{x['percent_below_standard']}% under)"
+            for x in below[:8]
+        )
+        if not below:
+            summary = ("Ingen prissatte reiser under den valgte standarden i "
+                       "sist tilgjengelige datagrunnlag. Dette utelukker ikke "
+                       "tilbud som ikke er indeksert.")
+        persistent_notification.async_create(
+            self.hass,
+            f"{len(below)} reiser under standard for {self.entry.title}\n{summary}\n"
+            "Kilde: mellomlagrede Seats.aero-data. Bekreft pris og ledighet hos SAS.",
+            title="EuroBonus – under standard",
+            notification_id=f"{DOMAIN}_below_{self.entry.entry_id}",
+        )
 
     @staticmethod
     def _fingerprint(item: dict) -> str:

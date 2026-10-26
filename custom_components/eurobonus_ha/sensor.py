@@ -14,6 +14,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
         EurobonusDealCount(coordinator),
         EurobonusCheapestDeal(coordinator),
         EurobonusBestSavings(coordinator),
+        EurobonusOfficialStandard(coordinator),
+        EurobonusBelowStandardCount(coordinator),
         EurobonusLastChecked(coordinator),
     ])
 
@@ -38,6 +40,8 @@ class EurobonusMatches(EurobonusEntity, SensorEntity):
             "watch": self.coordinator.entry.title,
             "deal_threshold_points": self.coordinator.preferences["deal_threshold_points"],
             "reference_points": self.coordinator.preferences["reference_points"],
+            "official_standards": self.coordinator.standards,
+            "below_standard": self.coordinator.data.get("below_standard", [])[:15],
             "min_points": self.coordinator.preferences["min_points"],
             "max_points": self.coordinator.preferences["max_points"],
             "note": "Cached results are not a booking guarantee.",
@@ -120,3 +124,49 @@ class EurobonusBestSavings(EurobonusEntity, SensorEntity):
             if flight["is_deal"] and flight["saving_percent"] is not None
         ]
         return max(percentages) if percentages else None
+
+class EurobonusOfficialStandard(EurobonusEntity, SensorEntity):
+    """Official one-way award fare for the selected route group and cabin."""
+
+    _attr_translation_key = "standard_points"
+    _attr_native_unit_of_measurement = "points"
+    _attr_icon = "mdi:information-outline"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "standard_points")
+
+    @property
+    def native_value(self):
+        cabin = self.coordinator.preferences["cabin"]
+        return self.coordinator.standards.get(cabin, {}).get("points")
+
+    @property
+    def extra_state_attributes(self):
+        cabin = self.coordinator.preferences["cabin"]
+        return {
+            "selected": self.coordinator.standards.get(cabin),
+            "all_cabins": self.coordinator.standards,
+            "comparison_is_per_one_way": True,
+            "route_group_is_manually_selected": True,
+        }
+
+
+class EurobonusBelowStandardCount(EurobonusEntity, SensorEntity):
+    """How many priced available flights fall strictly under the selected chart."""
+
+    _attr_translation_key = "below_standard_count"
+    _attr_icon = "mdi:trending-down"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "below_standard_count")
+
+    @property
+    def native_value(self):
+        return len(self.coordinator.data.get("below_standard", []))
+
+    @property
+    def extra_state_attributes(self):
+        return {
+            "flights": self.coordinator.data.get("below_standard", [])[:15],
+            "note": "Only cached provider records; not a bookability guarantee.",
+        }

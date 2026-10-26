@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Monitor EuroBonus award seats",
-        "description": "Anonymous Seats.aero MCP searches only. No SAS credentials or API key needed. Search results are cached and limited to flights within 60 days. Leave both dates blank for a rolling look-ahead.",
+        "description": "Choose SAS or partner and manually select the applicable fare zone. Compare against published reference pricing; results are cached and not guaranteed.",
         "data": {
           "origins": "Origin IATA airports (comma-separated)",
           "destinations": "Destination IATA airports (comma-separated)",
@@ -20,7 +20,21 @@
           "deal_threshold_points": "Deal price ceiling (default 8,000)",
           "reference_points": "Comparison fare for savings (default 15,000)",
           "only_deals": "Show only results at or below deal ceiling",
-          "notify_only_deals": "Notify only about deals and qualifying price drops"
+          "notify_only_deals": "Notify only about deals and qualifying price drops",
+          "fare_program": "Award chart: SAS or partner",
+          "sas_category": "SAS route band (manual selection)",
+          "partner_origin_zone": "Partner origin region",
+          "partner_destination_zone": "Partner destination region",
+          "standard_mode": "Official chart or custom benchmark",
+          "only_below_standard": "Only show results below standard"
+        },
+        "data_description": {
+          "fare_program": "SAS quotes one-way awards, partners publish round-trip pricing and charge 60% for one-way.",
+          "sas_category": "For SAS Bonus only; manually choose the category for the route.",
+          "partner_origin_zone": "For partner awards; route regions are not guessed from IATA codes.",
+          "partner_destination_zone": "For partner awards; route regions are not guessed from IATA codes.",
+          "only_below_standard": "Show only priced departures strictly under standard, or press the manual search button.",
+          "standard_mode": "Official fares checked 26 October 2026, or set a custom comparison."
         }
       }
     },
@@ -31,7 +45,8 @@
       "date_range": "Dates must be between today and 60 days ahead, with the end after the start.",
       "passengers": "Choose 1 to 9 passengers.",
       "interval": "Refresh must be at least every 6 hours.",
-      "point_range": "Minimum points cannot exceed maximum. Deal ceiling and comparison price must exceed zero."
+      "point_range": "Minimum points cannot exceed maximum. Deal ceiling and comparison price must exceed zero.",
+      "standard": "Invalid award chart or route zone."
     },
     "abort": {
       "already_configured": "This search is already configured."
@@ -56,7 +71,21 @@
           "deal_threshold_points": "Deal price ceiling (default 8,000)",
           "reference_points": "Comparison fare for savings (default 15,000)",
           "only_deals": "Show only results at or below deal ceiling",
-          "notify_only_deals": "Notify only about deals and qualifying price drops"
+          "notify_only_deals": "Notify only about deals and qualifying price drops",
+          "fare_program": "Award chart: SAS or partner",
+          "sas_category": "SAS route band (manual selection)",
+          "partner_origin_zone": "Partner origin region",
+          "partner_destination_zone": "Partner destination region",
+          "standard_mode": "Official chart or custom benchmark",
+          "only_below_standard": "Only show results below standard"
+        },
+        "data_description": {
+          "fare_program": "SAS quotes one-way awards, partners publish round-trip pricing and charge 60% for one-way.",
+          "sas_category": "For SAS Bonus only; manually choose the category for the route.",
+          "partner_origin_zone": "For partner awards; route regions are not guessed from IATA codes.",
+          "partner_destination_zone": "For partner awards; route regions are not guessed from IATA codes.",
+          "only_below_standard": "Show only priced departures strictly under standard, or press the manual search button.",
+          "standard_mode": "Official fares checked 26 October 2026, or set a custom comparison."
         }
       }
     },
@@ -67,7 +96,8 @@
       "date_range": "The selected dates must be within 60 days.",
       "passengers": "Choose 1 to 9 passengers.",
       "interval": "Minimum refresh interval is 6 hours.",
-      "point_range": "Minimum points cannot exceed maximum. Deal ceiling and comparison price must exceed zero."
+      "point_range": "Minimum points cannot exceed maximum. Deal ceiling and comparison price must exceed zero.",
+      "standard": "Invalid award chart or route zone."
     }
   },
   "entity": {
@@ -89,11 +119,22 @@
       },
       "best_savings": {
         "name": "Best saving (%)"
+      },
+      "standard_points": {
+        "name": "Official standard points per one-way"
+      },
+      "below_standard_count": {
+        "name": "Flights below standard"
       }
     },
     "binary_sensor": {
       "availability": {
         "name": "Award seats available"
+      }
+    },
+    "button": {
+      "search_below_standard": {
+        "name": "Search flights below standard"
       }
     }
   }

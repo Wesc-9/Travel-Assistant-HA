@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Overvåk bonusseter med EuroBonus",
-        "description": "Anonyme søk via Seats.aero MCP. Ingen SAS-innlogging eller API-nøkkel. Resultatene er mellomlagret og gjelder reiser inntil 60 dager frem. La begge datofeltene stå tomme for løpende søk.",
+        "description": "Velg SAS eller partner, riktig prisområde og ønsket poenggrense. Standardprisen kan vises automatisk ut fra offisiell tabell for valgt område. Flygninger hentes fra en mellomlagret datakilde og er ikke garanterte.",
         "data": {
           "origins": "Avreiseflyplasser (IATA-koder, atskilt med komma)",
           "destinations": "Destinasjoner (IATA-koder, atskilt med komma)",
@@ -20,7 +20,21 @@
           "deal_threshold_points": "Lavprisgrense (standard 8 000 poeng)",
           "reference_points": "Sammenligningspris (standard 15 000 poeng)",
           "only_deals": "Vis bare reiser under lavprisgrensen",
-          "notify_only_deals": "Varsle bare om lavpristreff og prisfall"
+          "notify_only_deals": "Varsle bare om lavpristreff og prisfall",
+          "fare_program": "Pristabell: SAS eller partner",
+          "sas_category": "SAS prisområde (velges manuelt)",
+          "partner_origin_zone": "Partner avreiseregion",
+          "partner_destination_zone": "Partner destinasjonsregion",
+          "standard_mode": "Offisiell pristabell eller eget beløp",
+          "only_below_standard": "Vis bare reiser under standardprisen"
+        },
+        "data_description": {
+          "fare_program": "SAS-bonus er oppgitt per én vei; partnerbonus har tur-returpriser med 60 % for én vei. Velg typen du vil sammenligne.",
+          "sas_category": "Gjelder SAS Bonus. Velg riktig område for valgte flyplasser.",
+          "partner_origin_zone": "Bare for partnerbonus. Regionen gjettes ikke fra flyplasskoden.",
+          "partner_destination_zone": "Bare for partnerbonus. Regionen gjettes ikke fra flyplasskoden.",
+          "only_below_standard": "Vis kun prissatte flygninger strengt under standard, eller bruk knappen for manuelt søk.",
+          "standard_mode": "Velg offisiell referanse eller sett egen referansepris. Tabell sist kontrollert 26.10.2026."
         }
       }
     },
@@ -31,7 +45,8 @@
       "date_range": "Datoene må være fra i dag og inntil 60 dager frem, og sluttdatoen kan ikke være før startdatoen.",
       "passengers": "Velg mellom 1 og 9 passasjerer.",
       "interval": "Det må gå minst 6 timer mellom søkene.",
-      "point_range": "Minimum poeng kan ikke overstige maksimum. Lavpris- og sammenligningsgrense må være større enn null."
+      "point_range": "Minimum poeng kan ikke overstige maksimum. Lavpris- og sammenligningsgrense må være større enn null.",
+      "standard": "Ugyldig pristabell eller område."
     },
     "abort": {
       "already_configured": "Dette søket er allerede konfigurert."
@@ -56,7 +71,21 @@
           "deal_threshold_points": "Lavprisgrense (standard 8 000 poeng)",
           "reference_points": "Sammenligningspris (standard 15 000 poeng)",
           "only_deals": "Vis bare reiser under lavprisgrensen",
-          "notify_only_deals": "Varsle bare om lavpristreff og prisfall"
+          "notify_only_deals": "Varsle bare om lavpristreff og prisfall",
+          "fare_program": "Pristabell: SAS eller partner",
+          "sas_category": "SAS prisområde (velges manuelt)",
+          "partner_origin_zone": "Partner avreiseregion",
+          "partner_destination_zone": "Partner destinasjonsregion",
+          "standard_mode": "Offisiell pristabell eller eget beløp",
+          "only_below_standard": "Vis bare reiser under standardprisen"
+        },
+        "data_description": {
+          "fare_program": "SAS-bonus er oppgitt per én vei; partnerbonus har tur-returpriser med 60 % for én vei. Velg typen du vil sammenligne.",
+          "sas_category": "Gjelder SAS Bonus. Velg riktig område for valgte flyplasser.",
+          "partner_origin_zone": "Bare for partnerbonus. Regionen gjettes ikke fra flyplasskoden.",
+          "partner_destination_zone": "Bare for partnerbonus. Regionen gjettes ikke fra flyplasskoden.",
+          "only_below_standard": "Vis kun prissatte flygninger strengt under standard, eller bruk knappen for manuelt søk.",
+          "standard_mode": "Velg offisiell referanse eller sett egen referansepris. Tabell sist kontrollert 26.10.2026."
         }
       }
     },
@@ -67,7 +96,8 @@
       "date_range": "Datoene må være innenfor de neste 60 dagene.",
       "passengers": "Velg mellom 1 og 9 passasjerer.",
       "interval": "Minst 6 timer mellom søkene.",
-      "point_range": "Minimum poeng kan ikke overstige maksimum. Lavpris- og sammenligningsgrense må være større enn null."
+      "point_range": "Minimum poeng kan ikke overstige maksimum. Lavpris- og sammenligningsgrense må være større enn null.",
+      "standard": "Ugyldig pristabell eller område."
     }
   },
   "entity": {
@@ -89,11 +119,22 @@
       },
       "best_savings": {
         "name": "Største besparelse (%)"
+      },
+      "standard_points": {
+        "name": "Standardpris per enkeltreise"
+      },
+      "below_standard_count": {
+        "name": "Reiser under standard"
       }
     },
     "binary_sensor": {
       "availability": {
         "name": "Bonusseter tilgjengelig"
+      }
+    },
+    "button": {
+      "search_below_standard": {
+        "name": "Finn reiser under standard"
       }
     }
   }
