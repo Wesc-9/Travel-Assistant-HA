@@ -258,6 +258,12 @@
       },
       "unverified_price_count": {
         "name": "Award seats with unverified points price"
+      },
+      "observed_point_offers": {
+        "name": "Previously observed SAS points fares"
+      },
+      "lowest_observed_points": {
+        "name": "Lowest previously observed points fare"
       }
     },
     "binary_sensor": {
