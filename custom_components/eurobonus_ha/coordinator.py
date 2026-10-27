@@ -193,8 +193,12 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             "saving_percent":None,
             "booking_url":booking_link,
             "data_source":row.get("source", p[CONF_DATA_SOURCE]),
+            "partner_bookability_unverified": p["fare_program"] == "partner",
             "fare_type":(
-                "Seter observert; poengsum er kun estimert fra SAS-pristabell"
+                "SkyTeam-partnerseter funnet i annet bonusprogram; "
+                "poengpris fra SAS partnerpristabell er IKKE et tilbud"
+                if p["fare_program"] == "partner"
+                else "SAS-seter observert; poengsum er kun standardpris"
                 if row.get("points_is_estimate")
                 else "SAS EuroBonus bonusreise (observert, ikke verifisert)"
             ),
