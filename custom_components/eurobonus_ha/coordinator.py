@@ -31,13 +31,14 @@ from .const import (
     CONF_NOTIFY,CONF_NOTIFY_ONLY_DEALS,CONF_NOTIFY_PRICE_DROPS,CONF_MOBILE_TARGET,
     CONF_MIN_SAVING_PERCENT,CONF_MAX_CASH_NOK,CONF_VOUCHER,
     CONF_TAXES_NOK,CONF_EXTRA_CASH_NOK,CONF_DATA_SOURCE,CONF_FARE_PROGRAM,
-    CONF_SCANNER_URL,
+    CONF_SCANNER_URL, CONF_AWARD_COVERAGE,
     DOMAIN,DEFAULTS,EVENT_NEW_AWARDS,EVENT_DEALS,EVENT_BELOW_STANDARD,
     EVENT_PRICE_DROP,
 )
 from .costs import price_breakdown
 from .awardflights_csv import read_export, parse_export, CSVImportError
 from .sas_finder_sqlite import read_sas_finder, SASFinderSourceError
+from .skyteam_cache import read_skyteam_cache, SkyTeamCacheError
 from pathlib import Path
 from .history import update_history
 from .provider_diagnostics import diagnostic_for, safe_error
@@ -110,6 +111,8 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             # time. Include the actual segments instead of collapsing them.
             identity.append(f.get("itinerary_segments") or f.get("segments"))
             identity.append(f.get("return_segments"))
+            identity.append(f.get("fare_program", "sas"))
+            identity.append(f.get("operating_carriers"))
         return hashlib.sha256(
             json.dumps(identity,sort_keys=False,default=str).encode()
         ).hexdigest()
@@ -130,12 +133,24 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             max_stops=int(p[CONF_MAX_STOPS]))
 
     def _enrich(self,flight:dict)->dict:
-        p=self.preferences
+        p={**self.preferences, "fare_program": flight.get("fare_program", "sas")}
         row=dict(flight)
         price=row.get("points")
         reference=fare_reference(
             p,row["origin"],row["destination"],row["cabin"])
         standard=reference.get("points")
+        if p["fare_program"] == "partner" and standard is not None:
+            factor = row.get("partner_points_multiplier", 1)
+            standard = standard * factor if factor is not None else None
+            if factor == 2:
+                row["partner_price_note"] = (
+                    "Air Europa, China Airlines eller Vietnam Airlines: "
+                    "dobbel offentlig partnerpoengpris"
+                )
+            elif factor is None:
+                row["partner_price_note"] = (
+                    "Blandede partnerflyselskaper – poengpris må bekreftes hos SAS"
+                )
         if row.get("return_date"):
             if p["standard_mode"]=="custom":
                 # Custom reference is understood to mean total trip price.
@@ -241,73 +256,97 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         end=min(end,today+timedelta(days=364))
         origins=p[CONF_ORIGINS].split(",")
         destinations=p[CONF_DESTINATIONS].split(",")
-        # SAS Award Finder is the ONLY flight provider. Legacy selections
-        # saved by older versions are ignored during migration.
+        # The HACS integration reads only this installed SAS Award Finder
+        # add-on: its SAS SQLite observations and its optional SkyTeam cache.
+        # SkyTeam is indicative third-party partner space, NOT EuroBonus quote.
         source_errors = {}
         source_status = {}
         all_flights = []
-        provider = "sas_finder_sqlite"
-        try:
-            haos_path = Path("/share/eurobonus/sas_finder/award_finder.db")
-            legacy_path = Path(
-                self.hass.config.path("eurobonus", "sas_award_finder.db")
-            )
-            finder_path = haos_path if haos_path.is_file() else legacy_path
+        coverage = p.get(CONF_AWARD_COVERAGE, "both")
+        local_sources = (
+            (("sas_finder_sqlite", "sas"), ("skyteam_cache", "partner"))
+            if coverage == "both" else
+            (("skyteam_cache", "partner"),)
+            if coverage == "skyteam" else
+            (("sas_finder_sqlite", "sas"),)
+        )
+        haos_path = Path("/share/eurobonus/sas_finder/award_finder.db")
+        legacy_path = Path(self.hass.config.path(
+            "eurobonus", "sas_award_finder.db"
+        ))
+        finder_path = haos_path if haos_path.is_file() else legacy_path
+        partner_path = Path("/share/eurobonus/sas_finder/skyteam_awards.json")
+        for provider, fare_program in local_sources:
+            try:
+                def load_leg(first, last, direction):
+                    arguments = dict(
+                        origins=set(origins), destinations=set(destinations),
+                        start=first, end=last, cabin=p[CONF_CABIN],
+                        passengers=int(p[CONF_PASSENGERS]),
+                        direction=direction,
+                    )
+                    if provider == "sas_finder_sqlite":
+                        return read_sas_finder(finder_path, **arguments)
+                    return read_skyteam_cache(partner_path, **arguments)
 
-            def finder_leg(first, last, direction):
-                return read_sas_finder(
-                    finder_path,
-                    origins=set(origins), destinations=set(destinations),
-                    start=first, end=last,
-                    cabin=p[CONF_CABIN],
-                    passengers=int(p[CONF_PASSENGERS]),
-                    direction=direction,
+                outbound = await self.hass.async_add_executor_job(
+                    load_leg, start, end, "outbound"
+                )
+                inbound = (
+                    await self.hass.async_add_executor_job(
+                        load_leg, start + timedelta(days=1), end, "inbound"
+                    ) if p[CONF_TRIP_TYPE] == "round_trip" else []
                 )
 
-            outbound = await self.hass.async_add_executor_job(
-                finder_leg, start, end, "outbound"
-            )
-            inbound = (
-                await self.hass.async_add_executor_job(
-                    finder_leg, start + timedelta(days=1), end, "inbound"
-                ) if p[CONF_TRIP_TYPE] == "round_trip" else []
-            )
+                for flight in outbound + inbound:
+                    flight["fare_program"] = fare_program
+                    prefs = {**p, "fare_program": fare_program}
+                    reference = fare_reference(
+                        prefs, flight["origin"], flight["destination"],
+                        flight["cabin"],
+                    )
+                    expected = reference.get("points")
+                    factor = flight.get("partner_points_multiplier", 1)
+                    if fare_program == "partner":
+                        expected = (
+                            expected * factor
+                            if expected is not None and factor is not None
+                            else None
+                        )
+                    flight["points"] = expected
+                    flight["points_is_estimate"] = True
+                    flight["price_source"] = (
+                        "Published SAS partner award chart – estimate, not booking quote"
+                        if fare_program == "partner"
+                        else "Published SAS award chart – estimate, not booking quote"
+                    )
+                    # Partner availability is observed by OTHER loyalty
+                    # programs; it must not generate EuroBonus-seat alerts.
+                    flight["notification_eligible"] = fare_program == "sas"
 
-            for flight in outbound + inbound:
-                reference = fare_reference(
-                    p, flight["origin"], flight["destination"],
-                    flight["cabin"],
-                )
-                flight["points"] = reference.get("points")
-                flight["points_is_estimate"] = True
-                flight["price_source"] = "SAS fare table estimate (not live quote)"
-                # We cannot deduce a genuine discount or price drop from the
-                # seat-only upstream database. Never advertise a false deal.
-                # Fresh, scoped observations can be reported as new SEATS,
-                # not as confirmed prices or discounted award offers.
-                flight["notification_eligible"] = True
-
-            outbound = [enrich_itinerary_details(f) for f in outbound]
-            inbound = [enrich_itinerary_details(f) for f in inbound]
-            if p[CONF_TRIP_TYPE] == "round_trip":
-                all_flights = pair_round_trips(
-                    outbound, inbound, int(p[CONF_MIN_NIGHTS]),
-                    min(364, int(p[CONF_MAX_NIGHTS])),
-                )
-            else:
-                all_flights = [
-                    {**f, "trip_type": "one_way", "return_date": None}
-                    for f in outbound
-                ]
-            source_status[provider] = "ok"
-        except (SASFinderSourceError, ValueError, TimeoutError, OSError) as err:
-            source_errors[provider] = str(err)[:360]
-            source_status[provider] = "error"
-            _LOGGER.warning("SAS Award Finder local source failed: %s", err)
-        if source_status.get(provider) != "ok":
+                outbound = [enrich_itinerary_details(f) for f in outbound]
+                inbound = [enrich_itinerary_details(f) for f in inbound]
+                if p[CONF_TRIP_TYPE] == "round_trip":
+                    found = pair_round_trips(
+                        outbound, inbound, int(p[CONF_MIN_NIGHTS]),
+                        min(364, int(p[CONF_MAX_NIGHTS])),
+                    )
+                else:
+                    found = [
+                        {**f, "trip_type": "one_way", "return_date": None}
+                        for f in outbound
+                    ]
+                all_flights.extend(found)
+                source_status[provider] = "ok"
+            except (SASFinderSourceError, SkyTeamCacheError,
+                    ValueError, TimeoutError, OSError) as err:
+                source_errors[provider] = str(err)[:360]
+                source_status[provider] = "error"
+                _LOGGER.warning("%s local source unavailable: %s", provider, err)
+        if not any(status == "ok" for status in source_status.values()):
             raise UpdateFailed(
-                "SAS Award Finder unavailable: " +
-                source_errors.get(provider, "unknown local scanner error")
+                "Ingen lokale EuroBonus-kilder er klare: " +
+                "; ".join(source_errors.values())
             )
         all_flights = merge_provider_matches(all_flights)
         all_flights = [self._enrich(f) for f in all_flights]
