@@ -176,6 +176,13 @@
           "finder_start_time": "Lokal Home Assistant-tid (f.eks. 02:00).",
           "finder_stop_time": "Lokal Home Assistant-tid (f.eks. 04:00)."
         }
+      },
+      "airlines": {
+        "title": "Flyselskaper som overvåkes",
+        "description": "SAS + SkyTeam bruker samme lokale SAS Award Finder-app. SkyTeam krever Seats.aero Partner API-nøkkel i appens innstillinger. Bonusseter hos partnere er indikative og må bekreftes hos SAS.",
+        "data": {
+          "award_coverage": "Søk hos flyselskaper"
+        }
       }
     },
     "error": {
