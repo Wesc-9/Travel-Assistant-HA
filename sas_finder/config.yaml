@@ -1,6 +1,6 @@
 name: "EuroBonus – SAS Award Finder (test)"
 slug: "sas_finder"
-version: "0.2.5"
+version: "0.3.0"
 description: "Separate SAS award-seat observations for EuroBonus HA; experimental"
 url: "https://github.com/Wesc-9/Eurobonus_HA/tree/main/sas_finder"
 arch:
@@ -22,6 +22,10 @@ options:
   network_refresh_hours: 2
   watch_refresh_minutes: 30
   daily_request_budget: 100
+  skyteam_enabled: false
+  seats_aero_api_key: ""
+  skyteam_sources: "flyingblue"
+  seats_aero_daily_budget: 100
 schema:
   home_airports: str
   auth_username: str
@@ -32,3 +36,7 @@ schema:
   network_refresh_hours: "int(1,24)"
   watch_refresh_minutes: "int(15,240)"
   daily_request_budget: "int(20,500)"
+  skyteam_enabled: bool
+  seats_aero_api_key: "password?"
+  skyteam_sources: str
+  seats_aero_daily_budget: "int(20,500)"
