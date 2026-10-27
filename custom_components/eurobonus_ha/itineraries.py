@@ -11,6 +11,8 @@ def pair_round_trips(outbounds:list[dict],returns:list[dict],
             if not (outgoing["origin"]==inbound["destination"] and
                     outgoing["destination"]==inbound["origin"]):
                 continue
+            if outgoing.get("cabin") != inbound.get("cabin"):
+                continue
             nights=(date.fromisoformat(inbound["date"])-date.fromisoformat(outgoing["date"])).days
             if not min_nights<=nights<=max_nights:
                 continue
