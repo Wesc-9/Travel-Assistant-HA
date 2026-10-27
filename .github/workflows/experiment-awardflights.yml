@@ -1,0 +1,52 @@
+name: Experiment — Awardflights SAS Offers parser
+
+on:
+  push:
+    branches:
+      - experiment/awardflights-offers-validation
+    paths:
+      - ".github/workflows/experiment-awardflights.yml"
+      - "experiments/awardflights/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-offers-validation:
+    name: Run upstream real Elixir parser with 11210p mock
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - name: Checkout experiment files
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27"
+          elixir-version: "1.18"
+      - name: Checkout Awardflights upstream at inspected immutable commit
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/ericmj/awardflights.git /tmp/awardflights
+          cd /tmp/awardflights
+          git checkout f7302bf1322ccf7e6bf9805cb3d9d527dc87304c
+          git log -1 --pretty=format:'%h %s%n'
+      - name: Copy our synthetic comparison test into upstream suite
+        run: |
+          cp experiments/awardflights/offers_11210_test.exs /tmp/awardflights/test/eurobonus_ha_offers_test.exs
+      - name: Install dependencies and test upstream parser
+        working-directory: /tmp/awardflights
+        env:
+          MIX_ENV: test
+        run: |
+          mix local.hex --force
+          mix local.rebar --force
+          mix deps.get
+          mix test test/awardflights/sas_offers_api_test.exs test/eurobonus_ha_offers_test.exs
+      - name: Explain test scope
+        if: always()
+        run: |
+          echo 'Parser/format tests use mocked responses only.'
+          echo 'No user session, cookies, SAS automated requests, or Cloudflare bypass were used.'
+          echo 'Passing this CI does not mean a live booking quote was obtained.'
