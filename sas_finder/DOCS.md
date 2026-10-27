@@ -223,3 +223,42 @@ more expensive seat inventory, because an unobserved campaign fare
 could exist. Check the exact real booking cost on SAS before purchasing.
 If HACS has not yet written the price catalog, the standard reference is
 **unknown** (not a made-up default).
+
+
+## Overvåkinger / Watch (HA OS-app 0.3.1)
+
+Åpne den installerte **EuroBonus – SAS Award Finder (test)**-appen og
+velg **Overvåkinger** i toppmenyen, eller gå direkte til
+`http://DIN-HA-IP:8617/watches` med appens eget brukernavn/passord.
+Den gamle «New watch»-visningen er erstattet med et norsk Watch-vindu.
+
+- Opprett tur-retur eller én vei. Tur-retur får egne obligatoriske
+  datointervaller for utreise og hjemreise. Standarddatoer er gyldig utfylt
+  som utgangspunkt; endre dem etter behov.
+- Skriv `TRD` som avreise og for eksempel `ALC, AGP, BCN` som
+  destinasjoner. Dette oppretter én separat ekte overvåking per valgt
+  destinasjon i originalprogrammets WatchStore, maksimalt seks per lagring.
+- Velg reiseklasse, ønsket antall seter, oppholdslengde, SAS-opererte flygninger
+  og valgfritt 2-for-1. Overvåkinger kan pauses, aktiveres, sjekkes manuelt
+  og slettes som tidligere.
+- Under **Forventet poengpris** oppdateres oversikten automatisk når du
+  velger flyplasser, reiseklasse eller reisetype. Den prioriterer de
+  offisielle SAS-referansene som HACS har publisert i
+  `scanner_settings.json`, og bruker en konservativ SAS-tabell for kjente
+  flyplasser som ikke er konfigurert i HACS.
+  Eksempel for TRD–ALC i Economy: **15 000 poeng én vei**,
+  **30 000 poeng tur-retur per person**. Dette er *ikke* et sanntidstilbud.
+- Ved manglende offisiell/entydig referanse vises **Ukjent**. Vi oppgir
+  aldri en oppdiktet poengpris.
+- Varsling på Watch er fortsatt den originale SAS Finder-funksjonen. Hvis
+  `AF_NOTIFY_URLS` ikke er konfigurert, blir varsler kun synlige på
+  appens **Varsler**-side. Mobilvarsel i HACS er et separat oppsett.
+  Watch-rutene sjekkes når appen og dens planlagte skanner er aktive.
+
+Den nye siden og dens poeng-API ligger bak originalprogrammets påkrevde
+BasicAuth. Den bruker originalprogrammets eksisterende database og
+overvåkingsrutiner; ingen tredjepartskode er kopiert.
+
+**Oppdatering:** Installer SAS Finder-app **0.3.1 eller nyere** fra
+**Innstillinger → Apper**. HACS-oppdatering alene erstatter ikke dette
+vinduet i den separat installerte HA OS-appen.
