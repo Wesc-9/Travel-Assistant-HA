@@ -187,3 +187,25 @@ start/stop so the scanner will stay off outside its chosen window. The app's
 regular web search works when it is running; HACS reads its locally cached
 observations at any time. The local reference points are **estimates**, not SAS
 quotes, and the app password stays in Supervisor.
+
+## Styr appen fra EuroBonus HA v0.6.3
+
+Etter oppdatering av EuroBonus HA i HACS og SAS Finder-appen til
+**0.2.3** i **Innstillinger → Apper**, åpne **Konfigurer →
+SAS Award Finder – app og tidsplan**. Velg den installerte SAS Finder-appen
+i nedtrekkslisten. App-passordet skal fortsatt ligge i appens egen
+konfigurasjon (minst 12 tegn).
+
+Velg om du vil bruke et daglig tidsvindu, f.eks. 02:00–04:00, eller
+styre den manuelt med entitetene **Start SAS Award Finder** og
+**Stopp SAS Award Finder**. Ved manuell start gjør appen ett kort,
+avgrenset søk basert på flyplassene i integrasjonen selv om
+automatisk tidsplan er av. Den må stoppes med Stopp-knappen når
+du er ferdig. Ved tidsplan stopper Home Assistant automatisk hele
+appen utenfor det valgte vinduet.
+
+Slå av **Start ved oppstart** og **Overvåker** for SAS Finder-appen
+i Home Assistant dersom du ønsker at HACS-tidsplanen skal bestemme
+driftstiden. Ved ny oppstart vil valgte flyplasser og skanneparametere
+hentes fra den delte JSON-filen. De oppgitte poenggrensene er kun
+filtre mot anslått SAS-pristabell, ikke bekreftede lavpriser.
