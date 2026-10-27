@@ -70,3 +70,47 @@ jobs:
           code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:18617/points)"
           test "$code" = '401'
           echo 'New points page is password protected.'
+          watch_html="$(curl -fsS -u 'eurobonus:test-secret-password-123' --max-time 8 http://127.0.0.1:18617/watches)"
+          echo "$watch_html" | grep -q 'Mine overvåkinger'
+          echo "$watch_html" | grep -q 'Forventet poengpris'
+          echo 'The native Watches link opens the new Norwegian Watch window.'
+          fare_json="$(curl -fsSG -u 'eurobonus:test-secret-password-123' --max-time 8 \
+            --data-urlencode 'origin=TRD' \
+            --data-urlencode 'destinations=ALC' \
+            --data-urlencode 'trip_type=RT' \
+            --data-urlencode 'cabin=AG' \
+            'http://127.0.0.1:18617/watch-center/fares')"
+          FARE_RESPONSE="$fare_json" python - <<'PYTEST'
+          import json,os
+          data=json.loads(os.environ['FARE_RESPONSE'])
+          rows=data['rows']
+          assert len(rows)==1, rows
+          assert rows[0]['total_points']==30000, rows
+          assert rows[0]['outbound_points']==15000, rows
+          print('Live Watch preview: TRD-ALC economy return 30000 standard points')
+          PYTEST
+          invalid_code="$(curl -s -o /dev/null -w '%{http_code}' \
+            -u 'eurobonus:test-secret-password-123' --max-time 8 \
+            -d 'origin=TRD' -d 'destinations=ALC' -d 'trip_type=RT' \
+            -d 'date_from=2026-11-10' -d 'date_to=2026-12-01' \
+            -d 'return_from=' -d 'return_to=' \
+            http://127.0.0.1:18617/watch-center/create)"
+          test "$invalid_code" = '422'
+          echo 'Incomplete return dates are rejected before saving.'
+          create_code="$(curl -s -o /dev/null -w '%{http_code}' \
+            -u 'eurobonus:test-secret-password-123' --max-time 8 \
+            -d 'origin=TRD' -d 'destinations=ALC,AGP' -d 'trip_type=RT' \
+            -d 'date_from=2026-11-10' -d 'date_to=2026-12-01' \
+            -d 'return_from=2026-11-15' -d 'return_to=2026-12-15' \
+            -d 'cabin=AG' -d 'min_stay_days=3' -d 'max_stay_days=14' \
+            -d 'min_seats=1' -d 'sas_only=1' \
+            http://127.0.0.1:18617/watch-center/create)"
+          test "$create_code" = '303'
+          watch_html="$(curl -fsS -u 'eurobonus:test-secret-password-123' --max-time 8 http://127.0.0.1:18617/watches)"
+          echo "$watch_html" | grep -q 'TRD ⇄ ALC'
+          echo "$watch_html" | grep -q 'TRD ⇄ AGP'
+          echo 'Two actual upstream WatchStore entries persisted and displayed.'
+          private_code="$(curl -s -o /dev/null -w '%{http_code}' \
+            --max-time 5 http://127.0.0.1:18617/watch-center/fares?origin=TRD)"
+          test "$private_code" = '401'
+          echo 'Watch reference-price endpoint is password protected.'
