@@ -1,0 +1,79 @@
+name: One-time SAS Offers connectivity diagnostic
+
+on:
+  push:
+    branches:
+      - experiment/sas-offers-connectivity
+    paths:
+      - ".github/workflows/sas-offers-one-shot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  one-shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Single ordinary HTTPS GET with no credentials, no retries, no bypass
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint='https://www.sas.se/api/offers/flights?from=TRD&to=ALC&outDate=20270525&adt=1&chd=0&inf=0&yth=0&bookingFlow=points&pos=se&channel=web&displayType=upsell'
+          code="$(curl -sS --compressed --connect-timeout 8 --max-time 18 \
+            --retry 0 --max-filesize 1500000 --max-redirs 0 \
+            -H 'Accept: application/json' \
+            -D /tmp/sas-probe-headers.txt -o /tmp/sas-probe-body.txt \
+            -w '%{http_code}' "$endpoint" || true)"
+          echo "HTTP status: ${code:-request_failed}"
+          echo "Response type: $(awk -F: 'tolower($1)=="content-type" {print $2}' /tmp/sas-probe-headers.txt 2>/dev/null | tr -d '\r' | head -n1)"
+          SAS_PROBE_STATUS="$code" python - <<'PY'
+          import json, os
+          from pathlib import Path
+          code = os.environ.get("SAS_PROBE_STATUS", "")
+          path = Path("/tmp/sas-probe-body.txt")
+          if code != "200" or not path.exists():
+              print("Result: No accessible JSON fare response without credentials.")
+              print("Stopped after one request; no bypass attempted.")
+              raise SystemExit(0)
+          raw = path.read_bytes()
+          try:
+              obj = json.loads(raw)
+          except (ValueError, UnicodeDecodeError):
+              text = raw[:500].decode("utf-8", "replace").lower()
+              print("Result: 200 response, not JSON")
+              print("Likely challenge/HTML:", "<html" in text or "cloudflare" in text)
+              raise SystemExit(0)
+          if not isinstance(obj, dict):
+              print("Result: Unexpected JSON shape")
+              raise SystemExit(0)
+          flights = obj.get("outboundFlights")
+          if not isinstance(flights, (dict,list)):
+              print("Result: No outboundFlights collection in response")
+              print("JSON top-level field names:", sorted(str(k) for k in obj.keys())[:12])
+              raise SystemExit(0)
+          fares=[]
+          values = flights.values() if isinstance(flights,dict) else flights
+          for flight in values:
+              if not isinstance(flight,dict): continue
+              cabins=flight.get("cabins") or {}
+              for cabin, families in cabins.items():
+                  if not isinstance(families,dict): continue
+                  for family, details in families.items():
+                      if not isinstance(details,dict): continue
+                      products=details.get("products") or {}
+                      for product in (products.values() if isinstance(products,dict) else []):
+                          if not isinstance(product,dict): continue
+                          price=product.get("price") or {}
+                          if not isinstance(price,dict): continue
+                          points=price.get("points")
+                          cash=price.get("basePrice",0)
+                          if isinstance(points,(int,float)) and points>0 and cash==0:
+                              fares.append((str(cabin),str(family),points))
+          print("Result: SAS offers structured JSON response accessible")
+          print("Points-only products counted:",len(fares))
+          print("11210p observed:",any(p==11210 for _,_,p in fares))
+          print("15000p observed:",any(p==15000 for _,_,p in fares))
+          print("No source session, cookies, SAS login, captcha solving, impersonation or HTTP retries used.")
+          PY
