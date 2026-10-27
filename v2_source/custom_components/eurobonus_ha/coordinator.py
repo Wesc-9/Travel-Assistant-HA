@@ -51,10 +51,12 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
 
     def _view(self, status: str) -> dict:
         settings = self.options
+        today = dt_util.now().date().isoformat()
         offers = [
             r for r in self.state["offers"]
             if (r.get("cabin") == settings["cabin"] or settings["cabin"] == "any")
             and r.get("seats", 0) >= settings["passengers"]
+            and (r.get("date") or "") >= today
         ]
         ceiling = int(settings["max_points"])
         deals = [
