@@ -384,7 +384,9 @@ class EurobonusBestItinerary(EurobonusEntity, SensorEntity):
             "return_arrival_time", "total_duration_minutes",
             "return_duration_minutes", "source", "sources",
             "provider_minutes_old", "provider_taxes_raw", "provider_warnings",
-            "fare_type", "cash_plus_points_quote", "standard_points",
+            "fare_type", "fare_program", "operating_carriers",
+            "source_program", "partner_points_multiplier", "partner_price_note",
+            "cash_plus_points_quote", "standard_points",
             "source_observed_at", "observation_freshness",
             "notification_eligible", "price_conflict",
             "estimated_total_cash_nok", "total_points", "booking_url",
@@ -393,7 +395,7 @@ class EurobonusBestItinerary(EurobonusEntity, SensorEntity):
         )
         return {
             **{key: f.get(key) for key in keep},
-            "note": "Cache/CSV observations. Route, seats, points and connections must be checked with SAS.",
+            "note": "SAS og SkyTeam er indikative observasjoner. SkyTeam kan komme fra et annet bonusprogram, og tilgjengelighet samt poengpris må bekreftes hos SAS.",
         }
 
 
