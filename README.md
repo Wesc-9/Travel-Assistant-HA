@@ -1,6 +1,6 @@
 # EuroBonus HA — SAS Award Finder only
 
-**EuroBonus HA v0.6.1** is a local Home Assistant integration that reads **only**
+**EuroBonus HA v0.6.2** is a local Home Assistant integration that reads **only**
 the independently installed [SAS Award Finder](https://github.com/kcb064/SAS-Award-Finder)
 app's observed SAS award-seat inventory. It no longer calls Seats.aero,
 awardflights CSV or another flight provider. Older saved provider choices are
@@ -8,7 +8,7 @@ ignored without destroying your search, travel preferences or mobile targets.
 
 ## Install / update
 
-1. Update **EuroBonus HA** in HACS to **0.6.1**, and restart Home Assistant.
+1. Update **EuroBonus HA** in HACS to **0.6.2**, and restart Home Assistant.
 2. Under **Innstillinger → Apper**, update **EuroBonus – SAS Award Finder
    (test)** separately to app **0.2.1**. Keep the existing app username and
    password (password at least 12 characters).
