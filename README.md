@@ -103,3 +103,49 @@ it does not create real SAS sale price data. The finder stores seat
 observations, not discounted EuroBonus price quotes. Upstream scanner
 authentication stays solely in the HA OS app's Configuration panel.
 You still need to install/update the scanner separately in **Apper**.
+
+
+## Correct chart prices vs actual SAS booking quotes (v0.6.5)
+
+**Source of truth:** [SAS Bonus prices](https://www.sas.no/eurobonus/bonusreiser),
+valid from **1 December 2025**. HACS calculates the official published
+one-way fare for each selected airport pair and class, and exports only the
+supported values to `/share/eurobonus/scanner_settings.json` as
+`route_reference_points` with version `SAS-2025-12-01`. The scanner
+wrapper reads this file for its **/points** search page. Examples:
+
+- TRD → OSL Economy: **5,000 points, one-way** (published standard).
+- TRD → ALC Economy: **15,000 points, one-way** (published standard).
+- TRD → ALC Economy, round trip: **30,000 points** (sum of chart
+  directions, not a verified flight quote).
+
+If a route/class is absent from the official chart mapping, the scanner
+shows **unknown**, never its old seeded 16,000 default. The upstream
+original `/search` page still has its independent seed table, which may
+show different rough estimates. Use the HACS integration and the
+`/points` page as the consistent reference view.
+
+**Important: price is NOT known from the availability feed.**
+SAS Award Finder provides seat counts, cabin, and dates, **not actual
+per-itinerary points prices, offer type, taxes, or cash+points quotes**.
+Therefore neither HACS nor this standalone scanner can automatically
+discover or guarantee 7,000–8,000-point campaigns at this stage.
+A `max_points: 10000` target will **not eliminate** observed seats
+with a 15,000-point published standard: their actual booking price is
+`unverified`. The integration adds a **Seter med ukjent faktisk
+poengpris** sensor and makes **Laveste bekreftede poengpris** unknown
+until a true quote exists. No artificial price-drop alerts are generated
+from chart reference changes. New seat availability pushes remain enabled
+for users who chose that option, with explicit estimated-price labeling.
+
+To get true per-itinerary campaign prices and taxes, we would need an
+**authorized actual-fare quote interface** from SAS (or licensed data
+provider) that returns booked fare type, tax currency, and timestamp.
+The current SAS Award Finder browser feed does not expose this. No
+private booking flow or anti-bot protections are bypassed.
+
+Install both **HACS EuroBonus HA v0.6.5** and the separate HA OS
+**SAS Finder app v0.2.4**. Keep **Start ved oppstart** and
+**Overvåker** off when scheduling from HACS. Changed route references
+are written to the shared settings file; the scanner wrapper reads the
+catalog on each points-page request.
