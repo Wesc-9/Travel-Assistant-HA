@@ -21,7 +21,7 @@ from .standards import SAS_CATEGORIES, SAS_CATEGORY_LABELS, PARTNER_ZONES
 from .const import (
     CABINS, CONF_AUTO_ZONE, CONF_CABIN, CONF_DATA_SOURCE, CONF_SCANNER_URL, CONF_DEAL_THRESHOLD,
     CONF_DESTINATIONS, CONF_END_DATE, CONF_EXTRA_CASH_NOK,
-    CONF_FARE_PROGRAM, CONF_INTERVAL, CONF_LOOKAHEAD, CONF_MAX_CASH_NOK,
+    CONF_FARE_PROGRAM, CONF_AWARD_COVERAGE, CONF_INTERVAL, CONF_LOOKAHEAD, CONF_MAX_CASH_NOK,
     CONF_MAX_POINTS, CONF_MIN_POINTS, CONF_MIN_SAVING_PERCENT, CONF_NOTIFY,
     CONF_NOTIFY_ONLY_DEALS, CONF_NOTIFY_PRICE_DROPS, CONF_MOBILE_TARGET,
     CONF_ONLY_BELOW_STANDARD,
@@ -104,6 +104,8 @@ def validate(values: dict) -> dict:
     result[CONF_MIN_SAVING_PERCENT] = 0
     result[CONF_NOTIFY_ONLY_DEALS] = False
     result[CONF_NOTIFY_PRICE_DROPS] = False
+    if result[CONF_AWARD_COVERAGE] not in ("sas", "skyteam", "both"):
+        raise ValueError("coverage")
     if result[CONF_FARE_PROGRAM] not in ("sas", "partner"):
         raise ValueError("standard")
     if result[CONF_STANDARD_MODE] not in ("official", "custom"):
@@ -363,6 +365,16 @@ def finder_schema(d: dict) -> vol.Schema:
     return vol.Schema(result)
 
 
+def airlines_schema(d: dict) -> vol.Schema:
+    """SAS and/or SkyTeam in the same local SAS Award Finder app."""
+    return vol.Schema({
+        vol.Required(CONF_AWARD_COVERAGE, default=d[CONF_AWARD_COVERAGE]): dropdown([
+            ("both", "SAS + SkyTeam"), ("sas", "Kun SAS"),
+            ("skyteam", "Kun SkyTeam"),
+        ]),
+    })
+
+
 def chart_schema(d: dict) -> vol.Schema:
     return vol.Schema({
         vol.Required(CONF_FARE_PROGRAM, default=d[CONF_FARE_PROGRAM]): dropdown([
@@ -480,7 +492,7 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         return self.async_show_menu(
             step_id="init",
-            menu_options=["route", "dates", "points", "comfort", "costs", "alerts", "finder"],
+            menu_options=["route", "airlines", "dates", "points", "comfort", "costs", "alerts", "finder"],
         )
 
     def _prefs(self):
@@ -507,6 +519,9 @@ class EurobonusOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_route(self, user_input=None):
         return await self._edit("route", user_input, route_schema)
+
+    async def async_step_airlines(self, user_input=None):
+        return await self._edit("airlines", user_input, airlines_schema)
 
     async def async_step_dates(self, user_input=None):
         # Clearing both date pickers should explicitly remove a fixed window.
