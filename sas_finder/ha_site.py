@@ -150,6 +150,7 @@ def _render(form: dict, *, message: str = "", trips: list | None = None,
     </style></head><body><main>
     <header><h1>EuroBonus · Søk etter poeng</h1>
     <a href="/search">Originalt søk</a>
+    <a href="/skyteam">SkyTeam-søk</a>
     <a href="/watches">Overvåkinger</a>
     <a href="/status">Status</a></header>
     <div class="panel"><h2>Finn bonusreiser innenfor poengbudsjettet</h2>
