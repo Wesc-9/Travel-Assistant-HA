@@ -76,3 +76,48 @@ fortsetter. Hvis bare SkyTeam er valgt, viser integrasjonen en feil inntil
 kilden er klar. Cache eldre enn 48 timer blir avvist. Tidsplanen for
 oppstart/stopp fortsetter å styres via HACS.
 
+## Ordinære SAS-billetter som betales helt med poeng (0.3.3)
+
+SAS viser **to ulike billettyper** under «Betal med poeng»:
+
+- **Ordinær SAS-billett i poeng** (Light/Standard/Flex): varierende
+  poengpris, og ordinære billettregler.
+- **SAS Bonus** (gullprikk): fast poengpris fra SAS sin bonuspristabell.
+
+**Eksempel fra bookingvindu:** TRD → ALC 25. mai 2027, Economy
+Light 11 210 poeng for 1 voksen. På samme side er SAS Bonus 15 000
+poeng (gullprikk). 11 210 er ikke en kampanje på 15 000-bonusbilletten,
+men en **annen billettype med andre regler**.
+
+Den eksisterende SAS Award Finder-kilden leverer **bonusseter** og ikke
+løpende ordinære SAS-billetter betalt med poeng. Ingen punktverdi,
+vekslingskurs, kontantpris eller standardtabell kan brukes til å utlede
+den faktiske ordinære prisen på 11 210 poeng.
+
+**Manuell innsamling via SAS Award Finder 0.3.3:** Åpne HA OS-appen,
+velg **Mine observerte priser**, lim inn URL-en til en allerede valgt
+SAS-flygning, skriv inn poengsummen per voksen og velg billettype
+og retning. Appen leser dato, reiserute, bookingklasse og de valgte
+flynumrene fra SAS-lenken. **Beløpet hentes ikke fra URL-en**.
+Kun strukturerte opplysninger, ikke innloggingsinformasjon eller
+hele søkelenken, lagres privat i
+`/share/eurobonus/sas_finder/observed_points.json`.
+
+HACS-integrasjonen viser **Antall observerte poengpriser** og
+**Laveste tidligere observerte poengpris**, med metadata om når du
+sist så tilbudet. Prisbudsjett og flyplassfilter gjelder også disse
+manuelt lagrede observasjonene. Bruk **Sjekk søk nå** i HACS for å
+oppdatere sensorene raskt etter en ny registrering.
+
+**Begrensning:** Dette er ikke et automatisk dynamisk prissøk eller
+bookinggaranti. Den bruker ikke udokumenterte SAS-booking-endepunkter,
+og utløser ingen automatiske pris- eller setevarsler. SAS krever
+uttrykkelig skriftlig tillatelse til automatisert innhenting av
+innhold/priser fra nettsidene sine. Automatisk eksakt prissøk krever
+en godkjent kilde som faktisk leverer disse ordinære billettprisene.
+En **utreisepris må aldri** tolkes som prisen på hele tur-retur-reisen.
+
+Kilde om billettyper:
+https://www.sas.no/eurobonus/points-cash
+Kilde om adgang til automatisert innhenting:
+https://www.flysas.com/en/legal-info/website-terms-of-use
