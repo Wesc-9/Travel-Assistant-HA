@@ -22,6 +22,9 @@ from app.main import app
 from app.providers.sas_direct.endpoints import booking_url
 from fare_catalog import fare_reference_for_trip
 from skyteam_export import export_skyteam
+from observed_points_ui import register_observed_pages
+
+register_observed_pages(app)
 from watch_center import install_watch_center
 
 _LOGGER = logging.getLogger("eurobonus_ha.points")
@@ -151,6 +154,7 @@ def _render(form: dict, *, message: str = "", trips: list | None = None,
     <header><h1>EuroBonus · Søk etter poeng</h1>
     <a href="/search">Originalt søk</a>
     <a href="/skyteam">SkyTeam-søk</a>
+    <a href="/observations">Mine observerte priser</a>
     <a href="/watches">Overvåkinger</a>
     <a href="/status">Status</a></header>
     <div class="panel"><h2>Finn bonusreiser innenfor poengbudsjettet</h2>
