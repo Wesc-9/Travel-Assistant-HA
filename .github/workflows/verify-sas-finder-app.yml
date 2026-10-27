@@ -70,6 +70,16 @@ jobs:
           code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:18617/points)"
           test "$code" = '401'
           echo 'New points page is password protected.'
+          observed_html="$(curl -fsS -u 'eurobonus:test-secret-password-123' --max-time 5 http://127.0.0.1:18617/observations)"
+          echo "$observed_html" | grep -q 'Mine observerte SAS-poengpriser'
+          observed_unauth="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:18617/observations)"
+          test "$observed_unauth" = '401'
+          observed_invalid="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 \
+            -u 'eurobonus:test-secret-password-123' \
+            -d 'csrf_token=invalid' -d 'points=11210' \
+            http://127.0.0.1:18617/observations)"
+          test "$observed_invalid" = '403'
+          echo 'Personal observed fare page is protected by auth + CSRF.'
           watch_html="$(curl -fsS -u 'eurobonus:test-secret-password-123' --max-time 8 http://127.0.0.1:18617/watches)"
           echo "$watch_html" | grep -q 'Mine overvåkinger'
           echo "$watch_html" | grep -q 'Forventet poengpris'
