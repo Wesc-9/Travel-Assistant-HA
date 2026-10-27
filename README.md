@@ -105,7 +105,7 @@ authentication stays solely in the HA OS app's Configuration panel.
 You still need to install/update the scanner separately in **Apper**.
 
 
-## Correct chart prices vs actual SAS booking quotes (v0.6.5)
+## Correct chart prices vs actual SAS booking quotes (v0.6.6)
 
 **Source of truth:** [SAS Bonus prices](https://www.sas.no/eurobonus/bonusreiser),
 valid from **1 December 2025**. HACS calculates the official published
@@ -144,7 +144,7 @@ provider) that returns booked fare type, tax currency, and timestamp.
 The current SAS Award Finder browser feed does not expose this. No
 private booking flow or anti-bot protections are bypassed.
 
-Install both **HACS EuroBonus HA v0.6.5** and the separate HA OS
+Install both **HACS EuroBonus HA v0.6.6** and the separate HA OS
 **SAS Finder app v0.2.4**. Keep **Start ved oppstart** and
 **Overvåker** off when scheduling from HACS. Changed route references
 are written to the shared settings file; the scanner wrapper reads the
