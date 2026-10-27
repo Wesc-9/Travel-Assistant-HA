@@ -12,3 +12,5 @@
 - Scanner-appens egen versjon er nå **0.2.3** og må oppdateres separat via Home Assistant → Apper.
 
 **Gjenstår lokalt:** Full ende-til-ende-verifisering av automatisk skanning, appstyring og mobilvarsling på brukerens Home Assistant OS mini-PC. GitHub-tester kan ikke erstatte denne kontrollen.
+
+- Endelig HACS v0.6.4 inkluderer første-skanning som stille varslingsreferanse, varsler bare ved nye observerte seter, samt manuell start/stopp fra Home Assistant og stabil daglig plan.
