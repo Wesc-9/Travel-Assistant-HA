@@ -1,0 +1,39 @@
+name: Verify EuroBonus HA v2 clean rebuild
+
+on:
+  push:
+    branches:
+      - v2/from-scratch
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Validate python, HACS and tests without SAS credentials
+        run: |
+          python -m pip install aiohttp
+          if [ -d v2_source ]; then cd v2_source; fi
+          python -m compileall -q custom_components tests
+          python -m unittest discover -s tests -v
+          python -m json.tool hacs.json > /dev/null
+          python -m json.tool custom_components/eurobonus_ha/manifest.json > /dev/null
+          python -m json.tool custom_components/eurobonus_ha/strings.json > /dev/null
+          python -m json.tool custom_components/eurobonus_ha/translations/nb.json > /dev/null
+      - name: Verify add-on-free source tree
+        run: |
+          if [ -d v2_source ]; then cd v2_source; fi
+          test -f custom_components/eurobonus_ha/__init__.py
+          test -f custom_components/eurobonus_ha/config_flow.py
+          test ! -d sas_finder
+          test ! -d add-on
+          echo 'Pure HACS integration, no Supervisor app or Docker dependency.'
+          echo 'Tests use mock prices, not live SAS access.'

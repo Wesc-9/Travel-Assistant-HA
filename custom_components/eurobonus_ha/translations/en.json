@@ -1,298 +1,69 @@
 {
-  "title": "EuroBonus Award Search",
+  "title": "EuroBonus HA 2",
   "config": {
     "step": {
       "user": {
-        "title": "Find award flights",
-        "description": "Choose origins and one or more destinations. On the next page, see the published points reference and enter your own maximum.",
+        "title": "Automated EuroBonus search",
+        "description": "No add-on required. Actual SAS points prices need an authorized JSON provider.",
         "data": {
-          "origins": "From – airports or cities",
-          "destinations": "To – airports or cities",
+          "origin": "Origin (IATA)",
+          "destination": "Destination (IATA)",
+          "date_from": "Departure from (YYYY-MM-DD, blank = today)",
+          "date_to": "Departure until (YYYY-MM-DD, blank = horizon)",
+          "return_date": "Return date (optional)",
+          "lookahead_days": "Lookahead days",
           "cabin": "Cabin class",
-          "passengers": "Minimum available award seats",
-          "trip_type": "Trip type",
-          "lookahead_days": "Search within",
-          "max_stops": "Connections"
-        },
-        "data_description": {
-          "origins": "Search by city or airport name. You may select several and enter missing IATA codes.",
-          "destinations": "Select one or multiple destinations, for example Alicante, Málaga and Barcelona. All destinations are searched.",
-          "passengers": "The number of award seats you need (also used for passenger cost estimates).",
-          "trip_type": "Round trips automatically pair available outbound/return seats within the date window.",
-          "max_stops": "Choose nonstop flights, up to one stop, or up to two stops. Each direction of a return journey must meet the limit."
-        }
-      },
-      "mobile": {
-        "title": "Mobile alerts – enable and choose phone",
-        "description": "Turn on mobile alerts and select the phone to receive new matching trips and price drops. {phone_status} The Send test notification button appears on your EuroBonus device after setup.",
-        "data": {
-          "notify": "Enable mobile alerts for new matches",
-          "mobile_target": "Choose registered mobile phone"
-        },
-        "data_description": {
-          "notify": "Off by default. Sends only for new qualifying flights and observed price drops.",
-          "mobile_target": "The list comes from Home Assistant Companion phones already registered. Choose no phone when notifications are off."
-        }
-      },
-      "budget": {
-        "title": "Set your points limit",
-        "description": "Reference: {standard_description}. SAS Award Finder estimates points from a local chart, not a confirmed SAS quote. Choose your limit.",
-        "data": {
-          "max_points": "Maximum estimated points per traveler (0 = unlimited)"
-        },
-        "data_description": {
-          "max_points": "For example, if the published comparison is 15,000 points, set 10,000 to look for cheaper award seats."
+          "passengers": "Adults",
+          "max_points": "Maximum observed points per adult",
+          "offer_feed_url": "Authorized SAS Offers JSON URL (HTTPS)",
+          "offer_feed_token": "Provider API token",
+          "enable_skyteam": "Include SkyTeam",
+          "skyteam_api_key": "Seats.aero API key",
+          "skyteam_sources": "Partner programs (flyingblue, delta, virginatlantic)",
+          "scan_start": "Scanning start (HH:MM)",
+          "scan_end": "Scanning end (HH:MM)",
+          "scan_interval_minutes": "Minimum minutes between scans",
+          "batch_days": "Departure dates per scan",
+          "max_requests_per_day": "Daily API limit",
+          "notify_service": "Mobile notify service (optional)"
         }
       }
     },
     "error": {
-      "airports": "Enter 1–8 valid three-letter airport codes separated by commas.",
-      "same_airport": "Origin and destination cannot be the same airport.",
-      "dates": "Enter both start and end dates in YYYY-MM-DD format, or leave both empty.",
-      "date_range": "Dates must be within the next 365 days.",
-      "passengers": "Choose 1 to 9 passengers.",
-      "interval": "Refresh must be at least every 6 hours.",
-      "point_range": "Check min/max points and your deal ceiling. Only-deals mode requires a ceiling above zero.",
-      "standard": "Invalid award chart or route zone.",
-      "trip": "Choose one way or round trip.",
-      "voucher": "2-for-1 estimate requires exactly two travelers.",
-      "source": "Unsupported data source.",
-      "cabin": "Invalid cabin.",
-      "mobile": "This phone has no registered Home Assistant notification service.",
-      "mobile_required": "Select a phone or turn off Enable mobile alerts.",
-      "stops": "Select nonstop, one stop or two stops.",
-      "layover_time": "Choose unlimited, 2, 3, 5 or 8 hours.",
-      "departure_window": "Choose a valid departure period.",
-      "scanner_address": "Use a private IP URL with a port, no username, password or additional path.",
-      "finder_app": "Select installed SAS Finder app.",
-      "finder_schedule": "Choose valid, different start and stop times.",
-      "finder_interval": "Invalid scanner intervals.",
-      "too_many_airports": "Maximum eight airport pairs."
-    },
-    "abort": {
-      "already_configured": "This search is already configured."
+      "invalid_config": "Check fields."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Choose settings to edit",
-        "menu_options": {
-          "route": "Routes and airports",
-          "dates": "Specific dates",
-          "points": "Points budget (estimate)",
-          "comfort": "Travel preferences",
-          "costs": "Costs",
-          "alerts": "Mobile alerts",
-          "finder": "SAS Award Finder – app and schedule"
-        }
-      },
-      "route": {
-        "title": "Trip and airports",
-        "description": "Adjust airports, cabin, required seats and search window.",
+        "title": "Change search",
+        "description": "Leave token fields blank to keep existing tokens.",
         "data": {
-          "origins": "From – airports or cities",
-          "destinations": "To – airports or cities",
+          "origin": "Origin (IATA)",
+          "destination": "Destination (IATA)",
+          "date_from": "Departure from (YYYY-MM-DD, blank = today)",
+          "date_to": "Departure until (YYYY-MM-DD, blank = horizon)",
+          "return_date": "Return date (optional)",
+          "lookahead_days": "Lookahead days",
           "cabin": "Cabin class",
-          "passengers": "Minimum available award seats",
-          "trip_type": "Trip type",
-          "lookahead_days": "Search within",
-          "max_stops": "Connections"
-        },
-        "data_description": {
-          "origins": "Search by city or airport name. You may select several and enter missing IATA codes.",
-          "destinations": "Select one or multiple destinations, for example Alicante, Málaga and Barcelona. All destinations are searched.",
-          "passengers": "The number of award seats you need (also used for passenger cost estimates).",
-          "trip_type": "Round trips automatically pair available outbound/return seats within the date window.",
-          "max_stops": "Choose nonstop flights, up to one stop, or up to two stops. Each direction of a return journey must meet the limit."
-        }
-      },
-      "dates": {
-        "title": "Exact dates",
-        "description": "Choose exact dates or clear both for a rolling search.",
-        "data": {
-          "start_date": "Earliest departure date",
-          "end_date": "Latest departure date"
-        }
-      },
-      "points": {
-        "title": "Points budget – price unverified",
-        "description": "Published price for selected routes: {standard_description}. SAS Award Finder returns seats but no actual points quote. Your minimum/maximum is a target budget, not a filter for unpriced seats; verify any sale offers with SAS.",
-        "data": {
-          "min_points": "Target minimum points",
-          "max_points": "Target maximum points"
-        }
-      },
-      "costs": {
-        "title": "Taxes and cash estimates",
-        "description": "Planning estimates only, not a verified airline quotation.",
-        "data": {
-          "taxes_nok_per_person": "Estimated taxes per traveler (NOK)",
-          "extra_cash_nok": "Other estimated costs (NOK)",
-          "max_cash_nok": "Maximum estimated total cash (0 = none)",
-          "amex_2for1": "Amex 2-for-1 estimate"
-        }
-      },
-      "alerts": {
-        "title": "Alerts",
-        "description": "Choose a phone for NEW observed seats from SAS Award Finder. The first scan establishes a baseline; estimated prices never trigger price-drop alerts.",
-        "data": {
-          "notify": "Notify for new seat observations",
-          "interval_hours": "Hours between local database reads",
-          "mobile_target": "Phone receiving alerts"
-        },
-        "data_description": {
-          "mobile_target": "Shows phones with a registered notify.mobile_app service. Check Companion app registration and notification permissions if yours is missing.",
-          "notify": "Mobile deal pushes are not yet enabled for estimated-price observations. Test push still works."
-        }
-      },
-      "comfort": {
-        "title": "Travel time and comfort",
-        "description": "Optional filters for maximum connection wait and local departure window. Both directions must comply; unknown connection durations are excluded under a strict limit.",
-        "data": {
-          "max_layover_minutes": "Maximum layover per connection",
-          "departure_window": "Departure time window"
-        },
-        "data_description": {
-          "max_layover_minutes": "0 means no limit. Choose 2, 3, 5 or 8 hours to require a source-reported layover length.",
-          "departure_window": "Uses the local departure clock reported by the source for both directions. Unknown departure times cannot satisfy a time filter."
-        }
-      },
-      "finder": {
-        "title": "SAS Award Finder – app and schedule",
-        "description": "Select your installed SAS Award Finder app. Set local daily start/stop times, or use the device's manual Start/Stop controls. Scanner settings apply on the next app start; passwords remain in Supervisor.",
-        "data": {
-          "finder_app": "Installed SAS Award Finder app",
-          "finder_schedule_enabled": "Enable daily start/stop window",
-          "finder_start_time": "Start time",
-          "finder_stop_time": "Stop time",
-          "finder_network_refresh_hours": "Refresh network overview (hours)",
-          "finder_watch_refresh_minutes": "Refresh watched routes (minutes)",
-          "finder_daily_request_budget": "Maximum search requests per day"
-        },
-        "data_description": {
-          "finder_app": "Select the installed app under Settings → Apps.",
-          "finder_schedule_enabled": "Disabled by default. When enabled, HA starts/stops the app within the chosen window. Disable Start on boot and Watchdog in the app's settings.",
-          "finder_start_time": "Home Assistant local time, e.g. 02:00.",
-          "finder_stop_time": "Home Assistant local time, e.g. 04:00."
-        }
-      },
-      "airlines": {
-        "title": "Airlines to monitor",
-        "description": "SAS + SkyTeam uses the same locally installed SAS Award Finder HA OS app. SkyTeam requires a Seats.aero Partner API key in the app settings; partner award space is indicative and must be confirmed with SAS.",
-        "data": {
-          "award_coverage": "Search airlines"
+          "passengers": "Adults",
+          "max_points": "Maximum observed points per adult",
+          "offer_feed_url": "Authorized SAS Offers JSON URL (HTTPS)",
+          "offer_feed_token": "Provider API token",
+          "enable_skyteam": "Include SkyTeam",
+          "skyteam_api_key": "Seats.aero API key",
+          "skyteam_sources": "Partner programs (flyingblue, delta, virginatlantic)",
+          "scan_start": "Scanning start (HH:MM)",
+          "scan_end": "Scanning end (HH:MM)",
+          "scan_interval_minutes": "Minimum minutes between scans",
+          "batch_days": "Departure dates per scan",
+          "max_requests_per_day": "Daily API limit",
+          "notify_service": "Mobile notify service (optional)"
         }
       }
     },
     "error": {
-      "airports": "Enter valid three-letter airport codes.",
-      "same_airport": "Origin and destination cannot match.",
-      "dates": "Specify both dates or neither.",
-      "date_range": "Choose a period within 365 days.",
-      "passengers": "Choose 1 to 9 passengers.",
-      "interval": "Minimum refresh interval is 6 hours.",
-      "point_range": "Check min/max points and your deal ceiling. Only-deals mode requires a ceiling above zero.",
-      "standard": "Invalid award chart or route zone.",
-      "trip": "Choose one way or round trip.",
-      "voucher": "2-for-1 estimate requires exactly two travelers.",
-      "source": "Unsupported data source.",
-      "cabin": "Invalid cabin.",
-      "mobile": "This phone has no registered Home Assistant notification service.",
-      "stops": "Select nonstop, one stop or two stops.",
-      "layover_time": "Choose unlimited, 2, 3, 5 or 8 hours.",
-      "departure_window": "Choose a valid departure period.",
-      "scanner_address": "Use a private IP URL with a port, no username, password or additional path.",
-      "finder_app": "Select the installed SAS Award Finder app.",
-      "finder_schedule": "Start and stop times must differ.",
-      "finder_interval": "Check refresh intervals and daily budget.",
-      "too_many_airports": "At most eight airport pairs may be scanned automatically."
-    }
-  },
-  "entity": {
-    "sensor": {
-      "matches": {
-        "name": "Matching award flights"
-      },
-      "lowest_points": {
-        "name": "Lowest confirmed points quote"
-      },
-      "last_checked": {
-        "name": "Last checked"
-      },
-      "deals": {
-        "name": "Deal matches"
-      },
-      "cheapest_deal": {
-        "name": "Cheapest deal"
-      },
-      "best_savings": {
-        "name": "Best saving (%)"
-      },
-      "standard_points": {
-        "name": "Official standard points per one-way"
-      },
-      "below_standard_count": {
-        "name": "Flights below standard"
-      },
-      "estimated_cash": {
-        "name": "Estimated cash amount"
-      },
-      "price_history": {
-        "name": "Price history (itineraries)"
-      },
-      "known_booking_fees": {
-        "name": "Known booking fees"
-      },
-      "total_points_estimate": {
-        "name": "Estimated total points"
-      },
-      "provider_status": {
-        "name": "Search provider status"
-      },
-      "best_itinerary": {
-        "name": "Best award itinerary"
-      },
-      "external_scanner_status": {
-        "name": "Independent awardflights scanner status"
-      },
-      "unverified_price_count": {
-        "name": "Award seats with unverified points price"
-      },
-      "observed_point_offers": {
-        "name": "Previously observed SAS points fares"
-      },
-      "lowest_observed_points": {
-        "name": "Lowest previously observed points fare"
-      }
-    },
-    "binary_sensor": {
-      "availability": {
-        "name": "Award seats available"
-      }
-    },
-    "button": {
-      "search_below_standard": {
-        "name": "Search flights below standard"
-      },
-      "test_notification": {
-        "name": "Send test notification"
-      },
-      "check_search": {
-        "name": "Check award search now"
-      },
-      "start_external_scanner": {
-        "name": "Start independent awardflights scan"
-      },
-      "check_external_scanner": {
-        "name": "Check independent scanner status"
-      },
-      "start_sas_finder": {
-        "name": "Start SAS Award Finder"
-      },
-      "stop_sas_finder": {
-        "name": "Stop SAS Award Finder"
-      }
+      "invalid_config": "Invalid settings."
     }
   }
 }
