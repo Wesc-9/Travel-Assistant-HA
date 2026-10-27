@@ -137,6 +137,11 @@ def parse_eurobonus_trips(
             candidate["origin"], candidate["destination"]
         ):
             continue
+        # Match the departure date shown in a trip with the watched date.
+        first_departure = segments[0].get("departure_time")
+        if (isinstance(first_departure, str) and "T" in first_departure
+                and first_departure.split("T", 1)[0] != candidate["date"]):
+            continue
         if any(
             a["destination"] != b["origin"]
             for a, b in zip(segments, segments[1:])
