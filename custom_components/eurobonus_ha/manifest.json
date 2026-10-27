@@ -1,12 +1,14 @@
 {
   "domain": "eurobonus_ha",
   "name": "EuroBonus Award Search",
-  "codeowners": ["@Wesc-9"],
+  "codeowners": [
+    "@Wesc-9"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/Wesc-9/Eurobonus_HA",
   "integration_type": "hub",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Wesc-9/Eurobonus_HA/issues",
   "requirements": [],
-  "version": "0.6.1"
+  "version": "0.6.2"
 }
