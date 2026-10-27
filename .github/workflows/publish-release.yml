@@ -108,6 +108,42 @@ jobs:
               from custom_components.eurobonus_ha.sas_finder_sqlite import read_sas_finder
               assert callable(read_sas_finder)
               print("Single-source SAS Finder and HACS scanner settings validated")
+              from datetime import time
+              from custom_components.eurobonus_ha.ha_app_schedule import (
+                  _inside_window, validate_scanner_app, async_manual_app_action,
+              )
+              assert validate_scanner_app("local_sas_finder") == "local_sas_finder"
+              assert validate_scanner_app("abcdef12_sas_finder") == "abcdef12_sas_finder"
+              try:
+                  validate_scanner_app("core_ssh")
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError("Non-EuroBonus apps must not be controllable")
+              assert _inside_window(time(1, 30), time(23), time(4))
+              assert not _inside_window(time(14), time(23), time(4))
+              class FakeSupervisor:
+                  def __init__(self):
+                      self.calls = []
+                  def has_service(self, domain, action):
+                      return domain == "hassio" and action in ("app_start", "app_stop")
+                  async def async_call(self, domain, action, data, blocking=False):
+                      self.calls.append((domain, action, data, blocking))
+              svc = FakeSupervisor()
+              from types import SimpleNamespace
+              h = SimpleNamespace(services=svc)
+              await async_manual_app_action(h, {"finder_app":"local_sas_finder"}, "app_start")
+              await async_manual_app_action(h, {"finder_app":"local_sas_finder"}, "app_stop")
+              assert svc.calls == [
+                  ("hassio", "app_start", {"app":"local_sas_finder"}, True),
+                  ("hassio", "app_stop", {"app":"local_sas_finder"}, True),
+              ], svc.calls
+              from custom_components.eurobonus_ha.button import (
+                  EurobonusStartApp, EurobonusStopApp,
+              )
+              assert EurobonusStartApp.__name__ and EurobonusStopApp.__name__
+              print("Manual SAS Finder app controls and overnight windows pass")
+
               # Actual coordinator button behavior under the HA runtime:
               # one route per click, never a background loop; saved progress.
               from unittest.mock import patch
