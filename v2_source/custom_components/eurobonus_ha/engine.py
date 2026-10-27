@@ -43,17 +43,22 @@ def scheduled_batch(settings: dict, today: date, cursor: int) -> tuple[list[str]
 
 
 def deduplicate_offers(current: list[dict], incoming: list[dict]) -> list[dict]:
-    """Replace the same fare identity with its newest observation.
+    """Keep the latest quote for each *exact* itinerary and fare family.
 
-    Fare identity MUST include itinerary, cabin, fare family and booking class.
-    The source-provided ID also includes the price so two priced products on
-    the same flight are not silently conflated.
+    A fare may change from 15,000 to 11,210 points without changing its
+    route/family/class. Older quotes are not considered still available.
     """
     indexed = {}
     for row in current + incoming:
         if not isinstance(row, dict) or not row.get("id"):
             continue
-        indexed[row["id"]] = row
+        key = (
+            row.get("origin"), row.get("destination"), row.get("date"),
+            row.get("direction"), row.get("cabin"), row.get("fare_family"),
+            row.get("booking_class"), tuple(row.get("flight_numbers") or []),
+            tuple(row.get("via") or []),
+        )
+        indexed[key] = row
     return sorted(
         indexed.values(), key=lambda r: (
             r.get("date") or "", r.get("points") or 0
