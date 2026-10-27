@@ -79,7 +79,7 @@ class FinderSQLiteTests(unittest.TestCase):
         self.assertEqual(flight["date"],"2026-11-03")
         self.assertIsNone(flight["points"])
         self.assertIsNone(flight["stops"])
-        self.assertFalse(flight["notification_eligible"])
+        self.assertTrue(flight["notification_eligible"])
         self.assertFalse(flight["provider_fare_quote_available"])
 
     def test_outbound_and_multiple_destinations_filter(self):
