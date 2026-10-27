@@ -1,4 +1,4 @@
-# EuroBonus HA v0.6.3 – SAS Award Finder som eneste kilde og komplett appstyring
+# EuroBonus HA v0.6.4 – SAS Award Finder som eneste kilde og komplett appstyring
 
 - **Kun SAS Award Finder** brukes som kilde i Home Assistant-integrasjonen; gamle kildevalg blir ignorert.
 - Nye, alltid tilgjengelige knapper på EuroBonus-enheten: **Start SAS Award Finder** og **Stopp SAS Award Finder**.
