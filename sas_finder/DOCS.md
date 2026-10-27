@@ -209,3 +209,17 @@ i Home Assistant dersom du ønsker at HACS-tidsplanen skal bestemme
 driftstiden. Ved ny oppstart vil valgte flyplasser og skanneparametere
 hentes fra den delte JSON-filen. De oppgitte poenggrensene er kun
 filtre mot anslått SAS-pristabell, ikke bekreftede lavpriser.
+
+
+## Price accuracy in v0.2.4
+
+In the standalone app, use **Åpne webgrensesnitt** → `/points`.
+Unlike upstream `/search`, this page displays official SAS chart
+references shared by EuroBonus HACS through
+`/share/eurobonus/scanner_settings.json`.
+The public SAS award-finder feed exposes seats, not actual booking
+points/taxes. Your maximum point target must **not** reject apparently
+more expensive seat inventory, because an unobserved campaign fare
+could exist. Check the exact real booking cost on SAS before purchasing.
+If HACS has not yet written the price catalog, the standard reference is
+**unknown** (not a made-up default).
