@@ -1,4 +1,4 @@
-# EuroBonus HA v0.6.5 + SAS Finder HA OS-app v0.2.4
+# EuroBonus HA v0.6.6 + SAS Finder HA OS-app v0.2.4
 
 ## Korrekte referansepriser og trygg håndtering av ukjent faktisk pris
 
@@ -15,3 +15,5 @@
 SAS sitt award-finder-feed inneholder setetilgjengelighet, men ikke faktisk poengpris, reiseavgifter eller billettype. Derfor kan ingen av dagens filtre bevise at en TRD–ALC-reise koster 8 000 poeng. Vi har rettet prisvisning og søkesikkerhet, **ikke bygget et fungerende live tilbudspris-API**. Et slikt API krever godkjent tilgang og egen verifisering av faktiske pristilbud.
 
 Etter oppdatering av **begge** Home Assistant-komponenter må den faktiske funksjonen testes på brukerens mini-PC.
+
+**Utgivelse:** v0.6.6 er korrekt samlet HACS-tag. v0.6.5 ble tagget før alle kildefilene og scanner-testene var ferdig publisert; bruk v0.6.6 eller nyere.
