@@ -70,6 +70,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         })
         self.store=Store(hass,1,f"{DOMAIN}.{entry.entry_id}")
         self._history:dict|None=None
+        self._finder_source_baselined=False
         self._external_scanner_status:dict = {"connected": False, "scanning": False}
         self._scanner_plan_state:dict = {}
         self.standards=all_published_standards(self.preferences)
@@ -80,6 +81,10 @@ class EurobonusCoordinator(DataUpdateCoordinator):
 
     async def async_initialize(self)->None:
         saved=await self.store.async_load()
+        self._finder_source_baselined = bool(
+            isinstance(saved, dict)
+            and saved.get("active_award_source") == "sas_finder_sqlite"
+        )
         if isinstance(saved,dict) and isinstance(saved.get("scanner_plan"),dict):
             self._scanner_plan_state=saved["scanner_plan"]
         if isinstance(saved,dict) and isinstance(saved.get("history"),dict):
@@ -297,7 +302,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
 
         matches=self._filter(all_flights)
         below=[f for f in all_flights if f["is_below_standard"]]
-        first_success=self._history is None
+        first_success=(self._history is None or not self._finder_source_baselined)
         # Opposite prices for the same flight from different sources are
         # disputed observations, not genuine drops; do not push alerts.
         # Undated/unverifiable CSV rows may be shown for investigation, but
@@ -325,9 +330,12 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                     self._announce(reduced,EVENT_PRICE_DROP,"Lavere poengpris")
                     pending_pushes.append((reduced, True))
         self._history=updated
-        # Commit history first: repeated refreshes do not resend existing results.
+        self._finder_source_baselined = True
+        # Record active source and history before any notification is sent.
         await self.store.async_save({
-            "history":updated, "scanner_plan":self._scanner_plan_state
+            "history": updated,
+            "active_award_source": "sas_finder_sqlite",
+            "scanner_plan": self._scanner_plan_state,
         })
         for new_flights, is_drop in pending_pushes:
             try:
