@@ -126,11 +126,11 @@ def fare_previews(
         for code in cabin_options:
             outward = catalog.get(f"{origin}:{dest}:{code}")
             inward = catalog.get(f"{dest}:{origin}:{code}")
-            whole_trip = (outward + inward if outward is not None and
-                          (trip_type == "OW" or inward is not None)
-                          else None)
-            if trip_type == "OW":
-                whole_trip = outward
+            whole_trip = (
+                outward if trip_type == "OW" else
+                outward + inward
+                if outward is not None and inward is not None else None
+            )
             rows.append({
                 "origin": origin, "destination": dest, "cabin": code,
                 "cabin_label": CABINS[code],
