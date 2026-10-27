@@ -14,6 +14,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
         EurobonusMatches(coordinator),
         EurobonusLowestPoints(coordinator),
         EurobonusUnverifiedPriceCount(coordinator),
+        EurobonusObservedFareCount(coordinator),
+        EurobonusLowestObservedPoints(coordinator),
         EurobonusOfficialStandard(coordinator),
         EurobonusProviderStatus(coordinator),
         EurobonusBestItinerary(coordinator),
@@ -101,6 +103,65 @@ class EurobonusUnverifiedPriceCount(EurobonusEntity, SensorEntity):
             "points_limit_not_enforceable": True,
             "reason": "SAS Award Finder registrerer seter, men ikke reell poengpris.",
             "action": "Kontroller faktisk poengpris, billettype og avgifter hos SAS.",
+        }
+
+
+class EurobonusObservedFareCount(EurobonusEntity, SensorEntity):
+    """Exact prices recorded manually from an SAS booking screen; not live."""
+
+    _attr_translation_key = "observed_point_offers"
+    _attr_icon = "mdi:ticket-account"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "observed_point_offers")
+
+    @property
+    def native_value(self):
+        return len((self.coordinator.data or {}).get("observed_fares", []))
+
+    @property
+    def extra_state_attributes(self):
+        offers = (self.coordinator.data or {}).get("observed_fares", [])
+        return {
+            "observations": offers[:20],
+            "source": "manual_SAS_screen_observation",
+            "not_a_live_price": True,
+            "not_automatically_refreshed": True,
+            "different_fare_types_have_different_rules": True,
+            "note": (
+                "Hver pris er fra en retning og en bestemt billettype. "
+                "Pris og tilgjengelighet kan være endret; se SAS før bestilling."
+            ),
+        }
+
+
+class EurobonusLowestObservedPoints(EurobonusEntity, SensorEntity):
+    """Cheapest previously seen offer, never an automatically checked quote."""
+
+    _attr_translation_key = "lowest_observed_points"
+    _attr_native_unit_of_measurement = "points"
+    _attr_icon = "mdi:ticket-percent-outline"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "lowest_observed_points")
+
+    @property
+    def native_value(self):
+        offers = (self.coordinator.data or {}).get("observed_fares", [])
+        return min((f["points_per_adult"] for f in offers), default=None)
+
+    @property
+    def extra_state_attributes(self):
+        offers = (self.coordinator.data or {}).get("observed_fares", [])
+        best = min(offers, key=lambda f: f["points_per_adult"], default=None)
+        return {
+            "observed_offer": best,
+            "fare_price_source": "manual_observation_not_live",
+            "price_last_confirmed_live": False,
+            "note": (
+                "Sist sett av bruker, ikke automatisk hentet. SAS må "
+                "bekrefte billettype, pris og tilgjengelighet."
+            ),
         }
 
 
