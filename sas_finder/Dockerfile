@@ -13,4 +13,6 @@ COPY watch_center.py /app/watch_center.py
 COPY watch_logic.py /app/watch_logic.py
 COPY fare_catalog.py /app/fare_catalog.py
 COPY skyteam_export.py /app/skyteam_export.py
+COPY observed_points.py /app/observed_points.py
+COPY observed_points_ui.py /app/observed_points_ui.py
 ENTRYPOINT ["python", "/usr/local/bin/eurobonus-ha-bootstrap.py"]
