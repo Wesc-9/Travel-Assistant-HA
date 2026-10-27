@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 import re
 
-from fare_catalog import load_route_references
+from fare_catalog import load_route_references, fare_reference_for_route
 
 AIRPORT = re.compile(r"^[A-Z]{3}$")
 CABINS = {"AG": "Economy", "AP": "Premium", "AB": "Business"}
@@ -124,8 +124,8 @@ def fare_previews(
     rows = []
     for dest in dests:
         for code in cabin_options:
-            outward = catalog.get(f"{origin}:{dest}:{code}")
-            inward = catalog.get(f"{dest}:{origin}:{code}")
+            outward = fare_reference_for_route(origin, dest, code, catalog)
+            inward = fare_reference_for_route(dest, origin, code, catalog)
             whole_trip = (
                 outward if trip_type == "OW" else
                 outward + inward
