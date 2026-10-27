@@ -1,0 +1,69 @@
+{
+  "title": "EuroBonus HA 2",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Automatisk EuroBonus-søk",
+        "description": "Krever ingen ekstra HA-app. Faktiske ordinære SAS-poengpriser krever autorisert JSON-datakilde.",
+        "data": {
+          "origin": "Avreise (IATA-kode)",
+          "destination": "Til (IATA-kode)",
+          "date_from": "Avreise fra (YYYY-MM-DD, tom = i dag)",
+          "date_to": "Avreise til (YYYY-MM-DD, tom = søkehorisont)",
+          "return_date": "Returdato (valgfri)",
+          "lookahead_days": "Antall dager fremover",
+          "cabin": "Reiseklasse",
+          "passengers": "Antall voksne",
+          "max_points": "Maksimal observert poengpris per voksen",
+          "offer_feed_url": "Autorisert SAS Offers JSON-kilde (HTTPS)",
+          "offer_feed_token": "Kildens API-token",
+          "enable_skyteam": "Inkluder SkyTeam",
+          "skyteam_api_key": "Seats.aero API-nøkkel",
+          "skyteam_sources": "Partnerprogrammer (flyingblue, delta, virginatlantic)",
+          "scan_start": "Start søk (HH:MM)",
+          "scan_end": "Stopp søk (HH:MM)",
+          "scan_interval_minutes": "Minutter mellom søk",
+          "batch_days": "Avreisedatoer per søk",
+          "max_requests_per_day": "Dagsgrense API-kall",
+          "notify_service": "Mobil-notify-tjeneste (valgfri)"
+        }
+      }
+    },
+    "error": {
+      "invalid_config": "Kontroller feltene."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Endre søk",
+        "description": "La nøkkelfelt stå tomme for å beholde tidligere nøkkel.",
+        "data": {
+          "origin": "Avreise (IATA-kode)",
+          "destination": "Til (IATA-kode)",
+          "date_from": "Avreise fra (YYYY-MM-DD, tom = i dag)",
+          "date_to": "Avreise til (YYYY-MM-DD, tom = søkehorisont)",
+          "return_date": "Returdato (valgfri)",
+          "lookahead_days": "Antall dager fremover",
+          "cabin": "Reiseklasse",
+          "passengers": "Antall voksne",
+          "max_points": "Maksimal observert poengpris per voksen",
+          "offer_feed_url": "Autorisert SAS Offers JSON-kilde (HTTPS)",
+          "offer_feed_token": "Kildens API-token",
+          "enable_skyteam": "Inkluder SkyTeam",
+          "skyteam_api_key": "Seats.aero API-nøkkel",
+          "skyteam_sources": "Partnerprogrammer (flyingblue, delta, virginatlantic)",
+          "scan_start": "Start søk (HH:MM)",
+          "scan_end": "Stopp søk (HH:MM)",
+          "scan_interval_minutes": "Minutter mellom søk",
+          "batch_days": "Avreisedatoer per søk",
+          "max_requests_per_day": "Dagsgrense API-kall",
+          "notify_service": "Mobil-notify-tjeneste (valgfri)"
+        }
+      }
+    },
+    "error": {
+      "invalid_config": "Ugyldige innstillinger."
+    }
+  }
+}
