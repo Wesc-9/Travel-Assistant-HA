@@ -5,6 +5,7 @@ from homeassistant.components.button import ButtonEntity
  
 from .const import DOMAIN
 from .entity import EurobonusEntity
+from .ha_app_schedule import async_manual_app_action
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -12,7 +13,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([
         EurobonusTestNotification(coordinator),
         EurobonusCheckSearch(coordinator),
-     ])
+        EurobonusStartApp(coordinator),
+        EurobonusStopApp(coordinator),
+    ])
 
 
 class EurobonusSearchBelowStandard(EurobonusEntity, ButtonEntity):
@@ -95,3 +98,42 @@ class EurobonusCheckExternalScanner(EurobonusEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.coordinator.async_external_scanner_status()
+
+
+class EurobonusStartApp(EurobonusEntity, ButtonEntity):
+    """Manually start the selected SAS Award Finder HAOS app."""
+
+    _attr_translation_key = "start_sas_finder"
+    _attr_icon = "mdi:play-circle-outline"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "start_sas_finder")
+
+    @property
+    def available(self):
+        return True
+
+    async def async_press(self):
+        await async_manual_app_action(
+            self.coordinator.hass, self.coordinator.preferences, "app_start"
+        )
+
+
+class EurobonusStopApp(EurobonusEntity, ButtonEntity):
+    """Stop SAS Finder while preserving previously collected seat observations."""
+
+    _attr_translation_key = "stop_sas_finder"
+    _attr_icon = "mdi:stop-circle-outline"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "stop_sas_finder")
+
+    @property
+    def available(self):
+        return True
+
+    async def async_press(self):
+        await async_manual_app_action(
+            self.coordinator.hass, self.coordinator.preferences, "app_stop"
+        )
+        await self.coordinator.async_request_refresh()
