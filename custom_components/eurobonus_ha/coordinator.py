@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import asyncio
 import logging
 
 from homeassistant.components import persistent_notification
@@ -15,10 +16,17 @@ from .const import DOMAIN, DEFAULTS
 from .engine import (
     inside_window, selected_dates, scheduled_batch, deduplicate_offers,
     deduplicate_partners, below_budget, new_low_price_alerts,
+    award_scan_window, flight_within_stops,
 )
 from .offers import parse_offers, OfferFormatError
+from .award_cache import (
+    parse_eurobonus_summaries, parse_eurobonus_trips, EuroBonusAwardFormatError,
+)
 from .partners import parse_partner_candidates, PartnerFormatError
-from .transport import get_offers, get_partner_candidates, FeedError
+from .transport import (
+    get_offers, get_partner_candidates,
+    get_eurobonus_cached, get_eurobonus_trips, FeedError,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +37,7 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
         self.options = {**DEFAULTS, **options}
         self.store = Store(hass, 1, f"{DOMAIN}_v2_{entry.entry_id}")
         self.state: dict = {}
+        self._scan_lock = asyncio.Lock()
         super().__init__(
             hass, _LOGGER,
             name=f"EuroBonus HA {entry.title}",
@@ -39,6 +48,9 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
         saved = await self.store.async_load()
         self.state = saved if isinstance(saved, dict) else {}
         self.state.setdefault("offers", [])
+        self.state.setdefault("award_offers", [])
+        self.state.setdefault("award_cursor", 0)
+        self.state.setdefault("trip_candidate_cursor", 0)
         self.state.setdefault("partners", [])
         self.state.setdefault("lowest_seen", {})
         self.state.setdefault("cursor", 0)
@@ -48,10 +60,26 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
         self.state.setdefault("last_scan_at", "")
         self.state.setdefault("last_scan_error", "")
         self.state.setdefault("last_source_status", "unconfigured")
+        # A filter edit creates a new watch: old prices and seen-alert baselines
+        # from the previous route/cabin/budget must not suppress fresh matches.
+        filter_signature = "|".join(str(self.options[k]) for k in (
+            "origin", "destination", "date_from", "date_to", "return_date",
+            "lookahead_days", "cabin", "passengers", "max_points", "max_stops",
+        ))
+        if self.state.get("filter_signature") != filter_signature:
+            self.state["filter_signature"] = filter_signature
+            self.state["offers"] = []
+            self.state["award_offers"] = []
+            self.state["partners"] = []
+            self.state["lowest_seen"] = {}
+            self.state["has_baseline"] = False
+            self.state["cursor"] = 0
+            self.state["award_cursor"] = 0
+            self.state["trip_candidate_cursor"] = 0
+            self.state["last_scan_at"] = ""
 
     def _view(self, status: str) -> dict:
         settings = self.options
-        today = dt_util.now().date().isoformat()
         valid_dates = set(selected_dates(settings, dt_util.now().date()))
         offers = [
             r for r in self.state["offers"]
@@ -61,8 +89,35 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
             and r.get("origin") == settings["origin"]
             and r.get("destination") == settings["destination"]
             and r.get("direction") == "outbound"
+            and (r.get("stops") is None or
+                 flight_within_stops(r, int(settings["max_stops"])))
         ]
         ceiling = int(settings["max_points"])
+        # Cached EuroBonus awards are separate from regular SAS Light/Flex offers.
+        # A successful historical scan does NOT mean seats are still bookable.
+        from datetime import datetime as _datetime
+        now_utc = dt_util.utcnow()
+        def recent(row):
+            try:
+                ts = _datetime.fromisoformat(row["observed_at"])
+                return (now_utc - ts).total_seconds() <= 48 * 3600
+            except (ValueError, TypeError, KeyError):
+                return False
+        award_offers = [
+            r for r in self.state["award_offers"]
+            if r.get("date") in valid_dates
+            and r.get("origin") == settings["origin"]
+            and r.get("destination") == settings["destination"]
+            and (r.get("cabin") == settings["cabin"] or settings["cabin"] == "any")
+            and r.get("seats", 0) >= int(settings["passengers"])
+            and flight_within_stops(r, int(settings["max_stops"]))
+            and recent(r)
+        ]
+        award_deals = [
+            r for r in award_offers
+            if below_budget(r, ceiling, int(settings["passengers"]), settings["cabin"])
+        ]
+        award_deals.sort(key=lambda r: (r["points"], r["date"]))
         deals = [
             r for r in offers
             if below_budget(r, ceiling, int(settings["passengers"]),
@@ -73,13 +128,16 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
             "status": status,
             "offers": sorted(offers, key=lambda r: (r["points"], r["date"]))[:250],
             "deals": deals[:100],
+            "award_offers": sorted(award_offers, key=lambda r: (r["points"], r["date"]))[:250],
+            "award_deals": award_deals[:100],
             "partner_candidates": self.state["partners"][:250],
             "last_scan_at": self.state["last_scan_at"],
             "last_error": self.state["last_scan_error"],
             "provider_status": self.state["last_source_status"],
             "requests_today": self.state["today_requests"],
             "request_limit": int(settings["max_requests_per_day"]),
-            "configured": bool(settings["offer_feed_url"]),
+            "configured": bool(settings["offer_feed_url"] or (settings["enable_eurobonus_awards"] and settings["skyteam_api_key"])),
+            "eurobonus_cached_enabled": bool(settings["enable_eurobonus_awards"] and settings["skyteam_api_key"]),
             "skyteam_enabled": bool(settings["enable_skyteam"]
                                     and settings["skyteam_api_key"]),
         }
@@ -92,6 +150,10 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
         self.async_set_updated_data(result)
 
     async def _scan(self, *, force: bool) -> dict:
+        async with self._scan_lock:
+            return await self._scan_locked(force=force)
+
+    async def _scan_locked(self, *, force: bool) -> dict:
         options = self.options
         now = dt_util.now()
         today = now.date()
@@ -104,6 +166,8 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
             return self._view("outside_scan_window")
         if not options["offer_feed_url"] and not (
             options["enable_skyteam"] and options["skyteam_api_key"]
+        ) and not (
+            options["enable_eurobonus_awards"] and options["skyteam_api_key"]
         ):
             self.state["last_source_status"] = "awaiting_authorized_provider"
             return self._view("not_configured")
@@ -121,6 +185,7 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
             return self._view("daily_request_limit")
         session = async_get_clientsession(self.hass)
         found: list[dict] = []
+        found_awards: list[dict] = []
         partners: list[dict] = []
         errors = []
         remaining = int(options["max_requests_per_day"]) - self.state["today_requests"]
@@ -147,6 +212,61 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
                 except (FeedError, OfferFormatError, ValueError) as exc:
                     errors.append(f"Offers {travel_date}: {exc}")
             self.state["cursor"] = next_cursor
+        if (options["enable_eurobonus_awards"] and options["skyteam_api_key"]
+                and self.state["today_requests"] < int(options["max_requests_per_day"])):
+            start, end, next_cursor = award_scan_window(
+                options, today, int(self.state["award_cursor"])
+            )
+            if start:
+                self.state["today_requests"] += 1
+                try:
+                    payload = await get_eurobonus_cached(
+                        session, options["skyteam_api_key"],
+                        origin=options["origin"], destination=options["destination"],
+                        start=start, end=end,
+                    )
+                    candidates = parse_eurobonus_summaries(
+                        payload, origin=options["origin"],
+                        destination=options["destination"], start=start, end=end,
+                        cabin=options["cabin"], adults=int(options["passengers"]),
+                        max_points=int(options["max_points"]),
+                    )
+                    if payload.get("hasMore") is True:
+                        errors.append("EuroBonus cache page truncated; narrower date window recommended.")
+                    candidate_cursor = int(self.state["trip_candidate_cursor"])
+                    ordered = (
+                        candidates[candidate_cursor % len(candidates):] +
+                        candidates[:candidate_cursor % len(candidates)]
+                        if candidates else []
+                    )
+                    detail_limit = int(options["max_trip_checks_per_scan"])
+                    self.state["trip_candidate_cursor"] = candidate_cursor + min(
+                        detail_limit, len(candidates)
+                    )
+                    for candidate in ordered[:detail_limit]:
+                        if self.state["today_requests"] >= int(options["max_requests_per_day"]):
+                            break
+                        self.state["today_requests"] += 1
+                        try:
+                            trip_payload = await get_eurobonus_trips(
+                                session, options["skyteam_api_key"],
+                                candidate["availability_id"],
+                            )
+                            exact = parse_eurobonus_trips(
+                                trip_payload, candidate=candidate,
+                                adults=int(options["passengers"]),
+                                max_points=int(options["max_points"]),
+                            )
+                            found_awards.extend(
+                                t for t in exact
+                                if flight_within_stops(t, int(options["max_stops"]))
+                            )
+                        except (FeedError, EuroBonusAwardFormatError, ValueError) as exc:
+                            errors.append(f"EuroBonus trips {candidate['date']}: {exc}")
+                    self.state["award_cursor"] = next_cursor
+                    successful_requests += 1
+                except (FeedError, EuroBonusAwardFormatError, ValueError) as exc:
+                    errors.append(f"EuroBonus cached {start}..{end}: {exc}")
         if (options["enable_skyteam"] and options["skyteam_api_key"]
                 and self.state["today_requests"] < int(options["max_requests_per_day"])):
             days = selected_dates(options, today)
@@ -170,14 +290,16 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
         old_has_baseline = bool(self.state["has_baseline"])
         if successful_requests:
             seen, alerts = new_low_price_alerts(
-                self.state["lowest_seen"], found,
+                self.state["lowest_seen"], [*found, *found_awards],
                 ceiling=int(options["max_points"]),
                 passengers=int(options["passengers"]),
                 cabin=options["cabin"],
                 first_scan=not old_has_baseline,
+                notify_on_first_scan=bool(options["notify_initial_matches"]),
             )
             self.state["lowest_seen"] = seen
             self.state["offers"] = deduplicate_offers(self.state["offers"], found)
+            self.state["award_offers"] = deduplicate_offers(self.state["award_offers"], found_awards)
             self.state["partners"] = deduplicate_partners(self.state["partners"], partners)
             self.state["has_baseline"] = True
             for item in alerts[:5]:
@@ -193,10 +315,15 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
 
     async def _notify(self, row: dict) -> None:
         """Only observed exact provider quotes within budget get an alert."""
+        kind = ("SAS EuroBonus-bonusreise (Seats.aero cache)" if
+                row["source"] == "seats_aero_eurobonus_cached" else
+                "Ordinær SAS-poengbillett")
+        flight_ids = ", ".join(row.get("flight_numbers") or [])
         message = (
             f"{row['origin']}–{row['destination']} {row['date']}: "
-            f"{row['points']:,} poeng – {row['cabin']} / "
-            f"{row['fare_family']}. Verifiser tilbudet hos SAS."
+            f"{row['points']:,} poeng per voksen, {row['cabin']}, "
+            f"{row.get('stops', '?')} mellomlandinger. "
+            f"{flight_ids}. {kind}. Kontroller pris og seter hos SAS."
         ).replace(",", " ")
         persistent_notification.async_create(
             self.hass, message, title="EuroBonus: poengtilbud",
@@ -206,7 +333,8 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
             "route": f"{row['origin']}-{row['destination']}",
             "date": row["date"], "points": row["points"],
             "cabin": row["cabin"], "fare_family": row["fare_family"],
-            "source": row["source"],
+            "source": row["source"], "flights": row.get("flight_numbers", []),
+            "stops": row.get("stops"),
         })
         notify = self.options.get("notify_service") or ""
         if notify and self.hass.services.has_service("notify", notify):

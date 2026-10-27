@@ -107,3 +107,47 @@ async def get_partner_candidates(session, key: str, *,
             "Partner-Authorization": key,
         },
     )
+
+
+async def get_eurobonus_cached(session, key: str, *,
+                               origin: str, destination: str,
+                               start: str, end: str) -> dict:
+    """Single Seats.aero cached search for EuroBonus, including filtered pricing.
+
+    This queries a published Partner API, not SAS' protected booking site.
+    """
+    if not key:
+        raise FeedError("Seats.aero API key not configured.")
+    return await _json_get(
+        session, SEATS_AERO_URL,
+        params={
+            "origin_airport": origin,
+            "destination_airport": destination,
+            "start_date": start,
+            "end_date": end,
+            "sources": "eurobonus",
+            "include_filtered": "true",
+            "take": "500",
+            "include_trips": "false",
+        },
+        headers={
+            "Accept": "application/json",
+            "Partner-Authorization": key,
+        },
+    )
+
+
+async def get_eurobonus_trips(session, key: str, availability_id: str) -> dict:
+    """Retrieve specific priced itineraries for one cached availability row."""
+    import re
+
+    if not re.fullmatch(r"[A-Za-z0-9_-]{8,96}", availability_id):
+        raise FeedError("Invalid availability ID from provider.")
+    return await _json_get(
+        session, f"https://seats.aero/partnerapi/trips/{availability_id}",
+        params={"include_filtered": "true"},
+        headers={
+            "Accept": "application/json",
+            "Partner-Authorization": key,
+        },
+    )

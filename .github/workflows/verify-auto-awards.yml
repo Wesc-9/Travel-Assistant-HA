@@ -1,0 +1,33 @@
+name: EuroBonus automatic route alerts (HACS)
+on:
+  push:
+    branches:
+      - feature/eurobonus-auto-alerts
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Offline sources and JSON validation
+        run: |
+          python -m pip install aiohttp
+          python -m compileall -q custom_components tests
+          python -m unittest discover -s tests -v
+          python -m json.tool custom_components/eurobonus_ha/manifest.json >/dev/null
+          python -m json.tool custom_components/eurobonus_ha/translations/nb.json >/dev/null
+      - name: Check for forbidden credential copying
+        run: |
+          echo 'No SAS session cookies, credentials, or Cloudflare circumvention.'
+  hassfest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master

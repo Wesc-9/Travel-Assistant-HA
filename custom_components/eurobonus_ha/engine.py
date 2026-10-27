@@ -92,10 +92,11 @@ def new_low_price_alerts(
     prior: dict[str, int], offers: list[dict], *,
     ceiling: int, passengers: int, cabin: str,
     first_scan: bool,
+    notify_on_first_scan: bool = False,
 ) -> tuple[dict[str, int], list[dict]]:
     """Alerts on observed fare becoming newly cheaper than previous seen.
 
-    No alert on first scan (baseline). Do not alert on estimates, missing
+    Initial-match alerts are opt-in. Do not alert on estimates, missing
     prices, or SkyTeam's foreign-program mileage amounts.
     """
     history = dict(prior)
@@ -104,7 +105,7 @@ def new_low_price_alerts(
         if not offer.get("id") or not isinstance(offer.get("flight_numbers"), list):
             continue
         key = "|".join(map(str, (
-            offer.get("origin"), offer.get("destination"),
+            offer.get("source"), offer.get("origin"), offer.get("destination"),
             offer.get("date"), offer.get("direction"), offer.get("cabin"),
             offer.get("fare_family"), offer.get("booking_class"),
             ",".join(offer["flight_numbers"]),
@@ -115,7 +116,7 @@ def new_low_price_alerts(
         previous = history.get(key)
         if previous is None or price < previous:
             history[key] = price
-            if not first_scan and below_budget(
+            if (not first_scan or notify_on_first_scan) and below_budget(
                 offer, ceiling, passengers, cabin
             ):
                 alerts.append(offer)
@@ -123,3 +124,19 @@ def new_low_price_alerts(
     if len(history) > 4000:
         history = dict(list(history.items())[-4000:])
     return history, alerts
+
+
+def award_scan_window(settings: dict, today: date, cursor: int) -> tuple[str, str, int]:
+    """Rotate non-overlapping date windows across configured dates."""
+    days = selected_dates(settings, today)
+    if not days:
+        return "", "", 0
+    start = cursor % len(days)
+    size = min(int(settings["seats_window_days"]), len(days) - start)
+    return days[start], days[start + size - 1], (start + size) % len(days)
+
+
+def flight_within_stops(offer: dict, max_stops: int) -> bool:
+    """Unknown stop count cannot satisfy a connection limit."""
+    stops = offer.get("stops")
+    return type(stops) is int and 0 <= stops <= max_stops
