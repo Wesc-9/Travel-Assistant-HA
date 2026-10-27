@@ -21,6 +21,7 @@ from fastapi.responses import HTMLResponse
 from app.main import app
 from app.providers.sas_direct.endpoints import booking_url
 from fare_catalog import fare_reference_for_trip
+from watch_center import install_watch_center
 
 _LOGGER = logging.getLogger("eurobonus_ha.points")
 _IATA = re.compile(r"^[A-Z]{3}$")
@@ -269,3 +270,7 @@ async def _ha_lifespan(instance):
 
 
 app.router.lifespan_context = _ha_lifespan
+
+
+# Replace only original GET /watches; upstream POST routes and persistence survive.
+install_watch_center(app)
