@@ -18,14 +18,19 @@
           "offer_feed_url": "Authorized SAS Offers JSON URL (HTTPS)",
           "offer_feed_token": "Provider API token",
           "enable_skyteam": "Include SkyTeam",
-          "skyteam_api_key": "Seats.aero API key",
+          "skyteam_api_key": "Seats.aero Partner API key (EuroBonus and SkyTeam)",
           "skyteam_sources": "Partner programs (flyingblue, delta, virginatlantic)",
           "scan_start": "Scanning start (HH:MM)",
           "scan_end": "Scanning end (HH:MM)",
           "scan_interval_minutes": "Minimum minutes between scans",
           "batch_days": "Departure dates per scan",
           "max_requests_per_day": "Daily API limit",
-          "notify_service": "Mobile notify service (optional)"
+          "notify_service": "Mobile notify service (optional)",
+          "enable_eurobonus_awards": "Automatically scan SAS EuroBonus cached award tickets",
+          "seats_window_days": "Days per Seats.aero search (7–60)",
+          "max_trip_checks_per_scan": "Max flight-detail checks per scan (1–15)",
+          "max_stops": "Maximum number of connections",
+          "notify_initial_matches": "Alert on matching flights at the first scan"
         }
       }
     },
@@ -51,14 +56,19 @@
           "offer_feed_url": "Authorized SAS Offers JSON URL (HTTPS)",
           "offer_feed_token": "Provider API token",
           "enable_skyteam": "Include SkyTeam",
-          "skyteam_api_key": "Seats.aero API key",
+          "skyteam_api_key": "Seats.aero Partner API key (EuroBonus and SkyTeam)",
           "skyteam_sources": "Partner programs (flyingblue, delta, virginatlantic)",
           "scan_start": "Scanning start (HH:MM)",
           "scan_end": "Scanning end (HH:MM)",
           "scan_interval_minutes": "Minimum minutes between scans",
           "batch_days": "Departure dates per scan",
           "max_requests_per_day": "Daily API limit",
-          "notify_service": "Mobile notify service (optional)"
+          "notify_service": "Mobile notify service (optional)",
+          "enable_eurobonus_awards": "Automatically scan SAS EuroBonus cached award tickets",
+          "seats_window_days": "Days per Seats.aero search (7–60)",
+          "max_trip_checks_per_scan": "Max flight-detail checks per scan (1–15)",
+          "max_stops": "Maximum number of connections",
+          "notify_initial_matches": "Alert on matching flights at the first scan"
         }
       }
     },
