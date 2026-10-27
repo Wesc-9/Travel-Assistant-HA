@@ -258,6 +258,12 @@
       },
       "unverified_price_count": {
         "name": "Seter med ukjent faktisk poengpris"
+      },
+      "observed_point_offers": {
+        "name": "Tidligere observerte SAS-poengpriser"
+      },
+      "lowest_observed_points": {
+        "name": "Laveste tidligere observerte poengpris"
       }
     },
     "binary_sensor": {
