@@ -1,6 +1,6 @@
 # EuroBonus HA — SAS Award Finder only
 
-**EuroBonus HA v0.6.2** is a local Home Assistant integration that reads **only**
+**EuroBonus HA v0.6.3** is a local Home Assistant integration that reads **only**
 the independently installed [SAS Award Finder](https://github.com/kcb064/SAS-Award-Finder)
 app's observed SAS award-seat inventory. It no longer calls Seats.aero,
 awardflights CSV or another flight provider. Older saved provider choices are
@@ -68,3 +68,38 @@ not emitted** from these estimates.
 
 Read: [Home Assistant OS scanner setup](sas_finder/DOCS.md) ·
 [Release notes](RELEASE_NOTES.md).
+
+### HACS manual control (v0.6.3)
+
+In **Innstillinger → Enheter og tjenester → EuroBonus HA → Konfigurer →
+SAS Award Finder – app og tidsplan**, select **the installed
+EuroBonus – SAS Award Finder app**. Only that app is permitted, not other
+Home Assistant apps. Set the **start and stop times** in local HA timezone,
+for example **02:00 to 04:00**. Keep the daily schedule disabled
+until you've verified the exact app selection.
+
+The EuroBonus device exposes two buttons:
+
+- **Start SAS Award Finder** — starts the HA OS app through
+  `hassio.app_start`. This takes the currently saved route selections
+  and starts **one bounded route scan**, even when daily scheduling is off.
+  The app remains running until the Stop button is pressed or its
+  scheduled stop time arrives.
+- **Stopp SAS Award Finder** — stops the HA OS app through
+  `hassio.app_stop` and refreshes EuroBonus sensors from the saved
+  observations. These cached results remain available while the
+  scanner process is stopped.
+
+With a daily schedule enabled, a **single timer** controls the app even
+if several EuroBonus watches exist. Every selected route is sent to the
+same scanner (maximum eight airport pairs per bounded startup pass).
+Conflicting schedules from multiple watches are logged; the first
+scheduled watch controls the shared scanner.
+
+**Important:** `/share/eurobonus/scanner_settings.json` is loaded by
+the HA OS app **at its next startup**. A changed poenggrense affects the
+HACS *estimate filter* immediately after reloading the integration;
+it does not create real SAS sale price data. The finder stores seat
+observations, not discounted EuroBonus price quotes. Upstream scanner
+authentication stays solely in the HA OS app's Configuration panel.
+You still need to install/update the scanner separately in **Apper**.
