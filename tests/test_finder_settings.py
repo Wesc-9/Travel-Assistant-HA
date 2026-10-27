@@ -38,6 +38,26 @@ class SharedFinderSettingsTests(unittest.TestCase):
         self.assertTrue(result["scheduler_enabled"])
         self.assertNotIn("auth_password", result)
 
+    def test_manual_start_scans_routes_without_daily_schedule(self):
+        result = payload_for_entries([
+            prefs(finder_schedule_enabled=False),
+        ])
+        self.assertFalse(result["scheduler_enabled"])
+        self.assertTrue(result["scan_on_start"])
+        self.assertEqual(result["route_pairs"], ["TRD:ALC"])
+
+    def test_first_scheduled_watch_owns_single_scanner(self):
+        result = payload_for_entries([
+            prefs(origins="TRD", destinations="ALC",
+                  finder_schedule_enabled=False,
+                  finder_network_refresh_hours=6),
+            prefs(origins="OSL", destinations="BCN",
+                  finder_schedule_enabled=True,
+                  finder_network_refresh_hours=2),
+        ])
+        self.assertEqual(result["network_refresh_hours"], 2)
+        self.assertEqual(result["route_pairs"], ["TRD:ALC", "OSL:BCN"])
+
     def test_multiple_searches_exact_pairs_no_extra_routes(self):
         result = payload_for_entries([
             prefs(origins="TRD", destinations="ALC,AGP"),
