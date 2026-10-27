@@ -52,11 +52,15 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
     def _view(self, status: str) -> dict:
         settings = self.options
         today = dt_util.now().date().isoformat()
+        valid_dates = set(selected_dates(settings, dt_util.now().date()))
         offers = [
             r for r in self.state["offers"]
             if (r.get("cabin") == settings["cabin"] or settings["cabin"] == "any")
             and r.get("seats", 0) >= settings["passengers"]
-            and (r.get("date") or "") >= today
+            and r.get("date") in valid_dates
+            and r.get("origin") == settings["origin"]
+            and r.get("destination") == settings["destination"]
+            and r.get("direction") == "outbound"
         ]
         ceiling = int(settings["max_points"])
         deals = [
@@ -84,8 +88,8 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
         return await self._scan(force=False)
 
     async def async_manual_scan(self) -> None:
-        await self._scan(force=True)
-        self.async_set_updated_data(self._view("manual_scan_completed"))
+        result = await self._scan(force=True)
+        self.async_set_updated_data(result)
 
     async def _scan(self, *, force: bool) -> dict:
         options = self.options
