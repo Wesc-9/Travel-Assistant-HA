@@ -10,6 +10,7 @@ from ipaddress import ip_address
 from urllib.parse import urlsplit
 import asyncio
 import json
+from aiohttp import ClientError
 
 SEATS_AERO_URL = "https://seats.aero/partnerapi/search"
 
@@ -57,7 +58,7 @@ async def _json_get(session, url: str, *, params: dict, headers: dict) -> dict:
             if not isinstance(value, dict):
                 raise FeedError("Provider response must be a JSON object.")
             return value
-    except (asyncio.TimeoutError, OSError) as exc:
+    except (asyncio.TimeoutError, OSError, ClientError) as exc:
         raise FeedError("Provider connection error or timeout.") from exc
     except (ValueError, json.JSONDecodeError) as exc:
         if isinstance(exc, FeedError):
