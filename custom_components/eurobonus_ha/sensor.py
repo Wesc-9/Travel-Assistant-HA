@@ -10,6 +10,9 @@ DESCRIPTIONS = (
     ("quote_count", "Observerte SAS-poengtilbud", "mdi:ticket-percent", None),
     ("best_quote", "Laveste observerte SAS-poengpris", "mdi:ticket", "points"),
     ("deal_count", "Treff innenfor poenggrensen", "mdi:tag-check", None),
+    ("award_count", "EuroBonus-bonusreiser i cache", "mdi:airplane-check", None),
+    ("award_best", "Laveste EuroBonus-bonuspris i cache", "mdi:ticket-confirmation", "points"),
+    ("award_deals", "EuroBonus-treff innenfor filter", "mdi:bell-ring", None),
     ("skyteam_count", "SkyTeam-kandidater", "mdi:airplane", None),
     ("last_scanned", "Sist kontrollert", "mdi:clock-check", None),
     ("requests", "Forespørsler i dag", "mdi:counter", None),
@@ -52,6 +55,12 @@ class EuroBonusSensor(CoordinatorEntity, SensorEntity):
                        default=None)
         if key == "deal_count":
             return len(d.get("deals", []))
+        if key == "award_count":
+            return len(d.get("award_offers", []))
+        if key == "award_best":
+            return min((r["points"] for r in d.get("award_offers", [])), default=None)
+        if key == "award_deals":
+            return len(d.get("award_deals", []))
         if key == "skyteam_count":
             return len(d.get("partner_candidates", []))
         if key == "last_scanned":
@@ -87,6 +96,17 @@ class EuroBonusSensor(CoordinatorEntity, SensorEntity):
         if self.key == "deal_count":
             return {"offers": d.get("deals", [])[:20],
                     "only_real_returned_quotes": True}
+        if self.key == "award_count":
+            return {"cached_trips": d.get("award_offers", [])[:20],
+                    "not_live_sas_prices": True}
+        if self.key == "award_best":
+            rows = d.get("award_offers", [])
+            return {"cached_lowest": min(rows, key=lambda r: r["points"], default=None),
+                    "booking_not_verified": True}
+        if self.key == "award_deals":
+            return {"matches": d.get("award_deals", [])[:20],
+                    "alert_source": "Seats.aero cached SAS EuroBonus awards",
+                    "does_not_cover_regular_sas_light": True}
         if self.key == "skyteam_count":
             return {
                 "candidates": d.get("partner_candidates", [])[:20],
@@ -98,6 +118,7 @@ class EuroBonusSensor(CoordinatorEntity, SensorEntity):
                 "provider_status": d.get("provider_status"),
                 "last_error": d.get("last_error"),
                 "configured": d.get("configured"),
+                "eurobonus_cached_enabled": d.get("eurobonus_cached_enabled"),
                 "skyteam_enabled": d.get("skyteam_enabled"),
                 "request_limit": d.get("request_limit"),
                 "last_scan_at": d.get("last_scan_at"),
