@@ -165,7 +165,9 @@ def read_sas_finder(
                 "observation_freshness":"recent_cache",
                 "provider_fare_quote_available":False,
                 "provider_stops_verified":False,
-                "notification_eligible":False,
+                # Positive, fresh observed seats can be notified as NEW
+                # availability. Price discounts/drops are not supported.
+                "notification_eligible":True,
                 "program":"EuroBonus",
             })
         # An empty scan of a route not checked must not be called 'zero seats'.
