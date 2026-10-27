@@ -1,298 +1,69 @@
 {
-  "title": "EuroBonus – søk etter bonusreiser",
+  "title": "EuroBonus HA 2",
   "config": {
     "step": {
       "user": {
-        "title": "Finn bonusreiser",
-        "description": "Velg avreise og ett eller flere reisemål. I neste steg ser du SAS sin normale poengpris og kan velge din egen maksimalpris.",
+        "title": "Automatisk EuroBonus-søk",
+        "description": "Krever ingen ekstra HA-app. Faktiske ordinære SAS-poengpriser krever autorisert JSON-datakilde.",
         "data": {
-          "origins": "Fra – flyplass eller by",
-          "destinations": "Til – flyplass eller by",
+          "origin": "Avreise (IATA-kode)",
+          "destination": "Til (IATA-kode)",
+          "date_from": "Avreise fra (YYYY-MM-DD, tom = i dag)",
+          "date_to": "Avreise til (YYYY-MM-DD, tom = søkehorisont)",
+          "return_date": "Returdato (valgfri)",
+          "lookahead_days": "Antall dager fremover",
           "cabin": "Reiseklasse",
-          "passengers": "Minst ledige bonusseter",
-          "trip_type": "Reisetype",
-          "lookahead_days": "Søk i perioden",
-          "max_stops": "Mellomlandinger"
-        },
-        "data_description": {
-          "origins": "Søk etter by eller flyplass. Velg flere etter behov, eller skriv inn en IATA-kode som mangler.",
-          "destinations": "Velg én eller flere destinasjoner fra listen, for eksempel Alicante, Málaga og Barcelona. Alle blir tatt med i samme søk.",
-          "passengers": "Velg for eksempel 2 når dere trenger minst to ledige bonusseter. Brukes også i prisberegning.",
-          "trip_type": "Tur-retur finner mulige utreiser og hjemreiser innen valgt periode. Antall netter trenger du ikke velge.",
-          "max_stops": "Velg om bonusreisen må være direkte eller kan ha én eller to mellomlandinger. Hver retning i en tur-retur må oppfylle grensen."
-        }
-      },
-      "mobile": {
-        "title": "Mobilvarsler – aktiver og velg telefon",
-        "description": "Slå på mobilvarsler og velg telefonen som skal motta nye bonusreiser og prisfall. {phone_status} «Send testvarsel»-knappen vises på EuroBonus-enheten etter registrering.",
-        "data": {
-          "notify": "Aktiver mobilvarsler for nye treff",
-          "mobile_target": "Velg registrert mobil"
-        },
-        "data_description": {
-          "notify": "Av som standard. Sendes bare ved nye treff som oppfyller søkefiltrene, eller ved poengprisfall.",
-          "mobile_target": "Listen hentes fra mobilene som allerede er registrert med Home Assistant Companion. Velg «Ingen mobil» når varsling er avslått."
-        }
-      },
-      "budget": {
-        "title": "Poenggrense for reisen",
-        "description": "Referansepris: {standard_description}. SAS Award Finder viser estimerte poeng fra en lokal pristabell, ikke en bekreftet SAS-pris. Velg ditt eget maksimum.",
-        "data": {
-          "max_points": "Maks estimerte poeng per person (0 = ingen grense)"
-        },
-        "data_description": {
-          "max_points": "Hvis vanlig pris er 15 000 poeng, kan du eksempelvis sette 10 000 for å finne rimeligere reiser."
+          "passengers": "Antall voksne",
+          "max_points": "Maksimal observert poengpris per voksen",
+          "offer_feed_url": "Autorisert SAS Offers JSON-kilde (HTTPS)",
+          "offer_feed_token": "Kildens API-token",
+          "enable_skyteam": "Inkluder SkyTeam",
+          "skyteam_api_key": "Seats.aero API-nøkkel",
+          "skyteam_sources": "Partnerprogrammer (flyingblue, delta, virginatlantic)",
+          "scan_start": "Start søk (HH:MM)",
+          "scan_end": "Stopp søk (HH:MM)",
+          "scan_interval_minutes": "Minutter mellom søk",
+          "batch_days": "Avreisedatoer per søk",
+          "max_requests_per_day": "Dagsgrense API-kall",
+          "notify_service": "Mobil-notify-tjeneste (valgfri)"
         }
       }
     },
     "error": {
-      "airports": "Oppgi 1–8 gyldige IATA-flyplasskoder på tre bokstaver.",
-      "same_airport": "Avreise og destinasjon kan ikke være samme flyplass.",
-      "dates": "Oppgi både start- og sluttdato, eller la begge stå tomme.",
-      "date_range": "Datoene må være fra i dag til maksimalt 365 dager frem.",
-      "passengers": "Velg mellom 1 og 9 passasjerer.",
-      "interval": "Det må gå minst 6 timer mellom søkene.",
-      "point_range": "Kontroller min/maks poeng og tilbudsgrensen. «Bare tilbud» krever en grense over null.",
-      "standard": "Ugyldig pristabell eller område.",
-      "trip": "Velg én vei eller tur-retur.",
-      "voucher": "2-for-1-estimat krever nøyaktig 2 reisende.",
-      "source": "Ugyldig datakilde.",
-      "cabin": "Ugyldig reiseklasse.",
-      "mobile": "Denne mobilen er ikke registrert for varsling i Home Assistant.",
-      "mobile_required": "Velg en mobil, eller slå av «Aktiver mobilvarsler».",
-      "stops": "Velg direkte, én eller to mellomlandinger.",
-      "layover_time": "Velg ingen grense, 2, 3, 5 eller 8 timer.",
-      "departure_window": "Velg en gyldig avgangsperiode.",
-      "scanner_address": "Bruk en privat IP-adresse med port, uten brukernavn, passord eller ekstra sti. Eksempel: http://192.168.1.100:4000.",
-      "finder_app": "Velg den installerte SAS Award Finder-appen.",
-      "finder_schedule": "Velg ulike, gyldige start- og stopptider.",
-      "finder_interval": "Ugyldige skanneintervaller.",
-      "too_many_airports": "Maks åtte flyplasspar i automatisk skanning."
-    },
-    "abort": {
-      "already_configured": "Dette søket er allerede konfigurert."
+      "invalid_config": "Kontroller feltene."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Velg hva du vil endre",
-        "menu_options": {
-          "route": "Reise og flyplasser",
-          "dates": "Faste datoer",
-          "points": "Poenggrense (anslag)",
-          "comfort": "Reisetid",
-          "costs": "Kostnader",
-          "alerts": "Mobilvarsler",
-          "finder": "SAS Award Finder – app og tidsplan"
-        }
-      },
-      "route": {
-        "title": "Reise og flyplasser",
-        "description": "Endre avreise, destinasjon, reiseklasse, seter og periode.",
+        "title": "Endre søk",
+        "description": "La nøkkelfelt stå tomme for å beholde tidligere nøkkel.",
         "data": {
-          "origins": "Fra – flyplass eller by",
-          "destinations": "Til – flyplass eller by",
+          "origin": "Avreise (IATA-kode)",
+          "destination": "Til (IATA-kode)",
+          "date_from": "Avreise fra (YYYY-MM-DD, tom = i dag)",
+          "date_to": "Avreise til (YYYY-MM-DD, tom = søkehorisont)",
+          "return_date": "Returdato (valgfri)",
+          "lookahead_days": "Antall dager fremover",
           "cabin": "Reiseklasse",
-          "passengers": "Minst ledige bonusseter",
-          "trip_type": "Reisetype",
-          "lookahead_days": "Søk i perioden",
-          "max_stops": "Mellomlandinger"
-        },
-        "data_description": {
-          "origins": "Søk etter by eller flyplass. Velg flere etter behov, eller skriv inn en IATA-kode som mangler.",
-          "destinations": "Velg én eller flere destinasjoner fra listen, for eksempel Alicante, Málaga og Barcelona. Alle blir tatt med i samme søk.",
-          "passengers": "Velg for eksempel 2 når dere trenger minst to ledige bonusseter. Brukes også i prisberegning.",
-          "trip_type": "Tur-retur finner mulige utreiser og hjemreiser innen valgt periode. Antall netter trenger du ikke velge.",
-          "max_stops": "Velg om bonusreisen må være direkte eller kan ha én eller to mellomlandinger. Hver retning i en tur-retur må oppfylle grensen."
-        }
-      },
-      "dates": {
-        "title": "Faste datoer",
-        "description": "Velg begge datoene eller fjern dem for et løpende søk.",
-        "data": {
-          "start_date": "Tidligste avreisedato",
-          "end_date": "Seneste reisedato"
-        }
-      },
-      "points": {
-        "title": "Poengbudsjett – pris må bekreftes",
-        "description": "Ordinær pris for valgte ruter: {standard_description}. SAS Award Finder henter seter, ikke faktisk poengpris. Min-/maksgrensen er derfor et ønsket budsjett; den skjuler ikke seter før vi har en faktisk pris. Kontroller eventuelle rabatter hos SAS.",
-        "data": {
-          "min_points": "Ønsket minste poengpris",
-          "max_points": "Ønsket høyeste poengpris"
-        }
-      },
-      "costs": {
-        "title": "Avgifter og kostnader",
-        "description": "Vis estimater for avgifter og Companion Ticket.",
-        "data": {
-          "taxes_nok_per_person": "Estimert avgift per reisende (NOK)",
-          "extra_cash_nok": "Andre kostnader (NOK)",
-          "max_cash_nok": "Maksimalt estimert totalbeløp (0 = ingen)",
-          "amex_2for1": "Beregning med Amex 2-for-1"
-        }
-      },
-      "alerts": {
-        "title": "Varsler",
-        "description": "Velg mobilen som skal varsles ved NYE observerte bonusseter fra SAS Award Finder. Første skanning sender ikke gamle treff. Estimerte poengsummer gir aldri falske prisfallsvarsler.",
-        "data": {
-          "notify": "Varsle ved nye seteobservasjoner",
-          "interval_hours": "Timer mellom avlesning av lokal database",
-          "mobile_target": "Mobil for varsel"
-        },
-        "data_description": {
-          "mobile_target": "Listen viser mobiltelefoner med en registrert notify.mobile_app-tjeneste. Hvis telefonen ikke vises, kontroller Companion-appen og varslingstillatelser.",
-          "notify": "Varsler ved nye treff som oppfyller filtrene. Første oppdatering oppretter en referanse og sender ikke gamle treff."
-        }
-      },
-      "comfort": {
-        "title": "Reisetid og komfort",
-        "description": "Valgfritt. Begrens ventetiden ved mellomlanding og velg når flyet kan ta av. Filtre gjelder hver vei. Reiser uten kjent ventetid utelates når du velger en tidsgrense.",
-        "data": {
-          "max_layover_minutes": "Maksimal ventetid per mellomlanding",
-          "departure_window": "Foretrukket avgangstid"
-        },
-        "data_description": {
-          "max_layover_minutes": "0 betyr ingen grense. Velg 2, 3, 5 eller 8 timer for kun å se reiser hvor kilden oppgir ventetid.",
-          "departure_window": "Lokale avgangstider slik datakilden oppgir dem, også på hjemreisen. Ukjent tid kan ikke passere et aktivt tidsfilter."
-        }
-      },
-      "finder": {
-        "title": "SAS Award Finder – app og tidsplan",
-        "description": "Velg den installerte SAS Award Finder-appen. Home Assistant kan starte og stoppe hele appen på angitte klokkeslett. Bruk også Start/Stopp-knappene under EuroBonus-enheten. Endrede skanneinnstillinger tas i bruk neste gang appen starter. Appens passord blir værende i Supervisor.",
-        "data": {
-          "finder_app": "Installert SAS Award Finder-app",
-          "finder_schedule_enabled": "Bruk daglig start-/stoppvindu",
-          "finder_start_time": "Start klokken",
-          "finder_stop_time": "Stopp klokken",
-          "finder_network_refresh_hours": "Oppdater nettverksoversikt (timer)",
-          "finder_watch_refresh_minutes": "Oppdater overvåkede ruter (minutter)",
-          "finder_daily_request_budget": "Maks søkeforespørsler per døgn"
-        },
-        "data_description": {
-          "finder_app": "Velg appen du allerede har installert under Innstillinger → Apper.",
-          "finder_schedule_enabled": "Av som standard. Når aktivert starter og stopper Home Assistant skanneren innenfor det valgte tidsvinduet. Skru av «Start ved oppstart» og «Overvåker» i appens egne innstillinger.",
-          "finder_start_time": "Lokal Home Assistant-tid (f.eks. 02:00).",
-          "finder_stop_time": "Lokal Home Assistant-tid (f.eks. 04:00)."
-        }
-      },
-      "airlines": {
-        "title": "Flyselskaper som overvåkes",
-        "description": "SAS + SkyTeam bruker samme lokale SAS Award Finder-app. SkyTeam krever Seats.aero Partner API-nøkkel i appens innstillinger. Bonusseter hos partnere er indikative og må bekreftes hos SAS.",
-        "data": {
-          "award_coverage": "Søk hos flyselskaper"
+          "passengers": "Antall voksne",
+          "max_points": "Maksimal observert poengpris per voksen",
+          "offer_feed_url": "Autorisert SAS Offers JSON-kilde (HTTPS)",
+          "offer_feed_token": "Kildens API-token",
+          "enable_skyteam": "Inkluder SkyTeam",
+          "skyteam_api_key": "Seats.aero API-nøkkel",
+          "skyteam_sources": "Partnerprogrammer (flyingblue, delta, virginatlantic)",
+          "scan_start": "Start søk (HH:MM)",
+          "scan_end": "Stopp søk (HH:MM)",
+          "scan_interval_minutes": "Minutter mellom søk",
+          "batch_days": "Avreisedatoer per søk",
+          "max_requests_per_day": "Dagsgrense API-kall",
+          "notify_service": "Mobil-notify-tjeneste (valgfri)"
         }
       }
     },
     "error": {
-      "airports": "Oppgi gyldige IATA-flyplasskoder.",
-      "same_airport": "Avreise og destinasjon kan ikke være like.",
-      "dates": "Oppgi begge datoene eller ingen.",
-      "date_range": "Velg en periode på inntil 365 dager.",
-      "passengers": "Velg mellom 1 og 9 passasjerer.",
-      "interval": "Minst 6 timer mellom søkene.",
-      "point_range": "Kontroller min/maks poeng og tilbudsgrensen. «Bare tilbud» krever en grense over null.",
-      "standard": "Ugyldig pristabell eller område.",
-      "trip": "Velg én vei eller tur-retur.",
-      "voucher": "2-for-1-estimat krever nøyaktig 2 reisende.",
-      "source": "Ugyldig datakilde.",
-      "cabin": "Ugyldig reiseklasse.",
-      "mobile": "Denne mobilen er ikke registrert for varsling i Home Assistant.",
-      "stops": "Velg direkte, én eller to mellomlandinger.",
-      "layover_time": "Velg ingen grense, 2, 3, 5 eller 8 timer.",
-      "departure_window": "Velg en gyldig avgangsperiode.",
-      "scanner_address": "Bruk en privat IP-adresse med port, uten brukernavn, passord eller ekstra sti. Eksempel: http://192.168.1.100:4000.",
-      "finder_app": "Velg den installerte SAS Award Finder-appen.",
-      "finder_schedule": "Start- og stopptid må være ulike.",
-      "finder_interval": "Kontroller skanneintervall og daglig forespørselsgrense.",
-      "too_many_airports": "Maks åtte flyplasspar kan skannes automatisk."
-    }
-  },
-  "entity": {
-    "sensor": {
-      "matches": {
-        "name": "Bonusreiser med ledige seter"
-      },
-      "lowest_points": {
-        "name": "Laveste bekreftede poengpris"
-      },
-      "last_checked": {
-        "name": "Sist kontrollert"
-      },
-      "deals": {
-        "name": "Lavpristreff"
-      },
-      "cheapest_deal": {
-        "name": "Billigste lavprisreise"
-      },
-      "best_savings": {
-        "name": "Største besparelse (%)"
-      },
-      "standard_points": {
-        "name": "Standardpris per enkeltreise"
-      },
-      "below_standard_count": {
-        "name": "Reiser under standard"
-      },
-      "estimated_cash": {
-        "name": "Estimert kontantbeløp"
-      },
-      "price_history": {
-        "name": "Prishistorikk (reiser)"
-      },
-      "known_booking_fees": {
-        "name": "Kjente bestillingsgebyrer"
-      },
-      "total_points_estimate": {
-        "name": "Beregnet poengbehov totalt"
-      },
-      "provider_status": {
-        "name": "Søkestatus"
-      },
-      "best_itinerary": {
-        "name": "Beste reiseforslag"
-      },
-      "external_scanner_status": {
-        "name": "Ekstern awardflights – status"
-      },
-      "unverified_price_count": {
-        "name": "Seter med ukjent faktisk poengpris"
-      },
-      "observed_point_offers": {
-        "name": "Tidligere observerte SAS-poengpriser"
-      },
-      "lowest_observed_points": {
-        "name": "Laveste tidligere observerte poengpris"
-      }
-    },
-    "binary_sensor": {
-      "availability": {
-        "name": "Bonusseter tilgjengelig"
-      }
-    },
-    "button": {
-      "search_below_standard": {
-        "name": "Finn reiser under standard"
-      },
-      "test_notification": {
-        "name": "Send testvarsel"
-      },
-      "check_search": {
-        "name": "Sjekk søk nå"
-      },
-      "start_external_scanner": {
-        "name": "Start awardflights-søk"
-      },
-      "check_external_scanner": {
-        "name": "Sjekk awardflights-status"
-      },
-      "start_sas_finder": {
-        "name": "Start SAS Award Finder"
-      },
-      "stop_sas_finder": {
-        "name": "Stopp SAS Award Finder"
-      }
+      "invalid_config": "Ugyldige innstillinger."
     }
   }
 }
