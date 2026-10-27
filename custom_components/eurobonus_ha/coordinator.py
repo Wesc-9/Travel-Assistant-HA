@@ -154,14 +154,19 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                     p,row["destination"],row["origin"],row["cabin"])
                 standard=(standard+other["points"]
                           if standard is not None and other.get("points") is not None else None)
-        # A SAS Finder estimate cannot establish a discount or a price drop.
-        # The user's max_points is merely an estimate-based budget filter.
+        # A seat observation has NO actual quoted point price, regardless
+        # of whether its chart reference equals the final payable amount.
+        quoted = bool(row.get("provider_fare_quote_available")) and not row.get("points_is_estimate", True)
+        row["price_status"] = "quoted" if quoted else "unverified"
+        row["published_reference_points"] = standard
+        row["points_are_not_a_quote"] = not quoted
         is_below=False
         threshold=int(p[CONF_DEAL_THRESHOLD])
         is_deal=False
         booking_link, booking_is_prefilled = safe_booking_link(row, p)
         row.update({
             "standard_points":standard,
+            "points_filter_status": "verified" if quoted else "unknown_without_live_quote",
             "standard_label":reference.get("label"),
             "standard_basis":"Round-trip" if row.get("return_date") else reference.get("basis"),
             "standard_source_url":reference.get("source_url"),
@@ -197,16 +202,23 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         out=[]
         for row in flights:
             pts=row.get("points")
-            # Legacy discount filters are not meaningful with estimated
-            # SAS chart points; they must not hide observed available seats.
-
-            if p[CONF_MIN_POINTS] and (pts is None or pts<int(p[CONF_MIN_POINTS])):
+            # Never drop a seat because a chart estimate is outside budget.
+            # Its actual price could be a discounted offer.
+            quoted = bool(row.get("provider_fare_quote_available")) and not row.get("points_is_estimate", True)
+            if quoted and p[CONF_MIN_POINTS] and (pts is None or pts < int(p[CONF_MIN_POINTS])):
                 continue
-            if p[CONF_MAX_POINTS] and (pts is None or pts>int(p[CONF_MAX_POINTS])):
+            if quoted and p[CONF_MAX_POINTS] and (pts is None or pts > int(p[CONF_MAX_POINTS])):
                 continue
+            row["within_points_budget"] = (
+                (not p[CONF_MIN_POINTS] or pts >= int(p[CONF_MIN_POINTS]))
+                and (not p[CONF_MAX_POINTS] or pts <= int(p[CONF_MAX_POINTS]))
+            ) if quoted and pts is not None else None
+            row["points_require_booking_check"] = not quoted
             # No discount / savings filters on non-quoted prices.
             estimated=row.get("estimated_total_cash_nok")
-            if p[CONF_MAX_CASH_NOK] and (estimated is None or estimated>int(p[CONF_MAX_CASH_NOK])):
+            if row.get("cash_quote_verified") and p[CONF_MAX_CASH_NOK] and (
+                estimated is None or estimated > int(p[CONF_MAX_CASH_NOK])
+            ):
                 continue
             if not passes_comfort_filters(
                 row, max_layover_minutes=int(p[CONF_MAX_LAYOVER]),
@@ -301,6 +313,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
         all_flights = [self._enrich(f) for f in all_flights]
 
         matches=self._filter(all_flights)
+        unverified_count=sum(bool(f.get("points_require_booking_check")) for f in matches)
         below=[f for f in all_flights if f["is_below_standard"]]
         first_success=(self._history is None or not self._finder_source_baselined)
         # Opposite prices for the same flight from different sources are
@@ -324,8 +337,13 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                 self._announce(fresh,EVENT_NEW_AWARDS,"Nye bonusreiser")
                 pending_pushes.append((fresh, False))
             if p[CONF_NOTIFY_PRICE_DROPS]:
-                reduced=[f for f in drops if self._fingerprint(f) in {
-                    self._fingerprint(m) for m in matches}]
+                reduced=[
+                    f for f in drops if f.get("provider_fare_quote_available")
+                    and not f.get("points_is_estimate", True)
+                    and self._fingerprint(f) in {
+                        self._fingerprint(m) for m in matches
+                    }
+                ]
                 if reduced:
                     self._announce(reduced,EVENT_PRICE_DROP,"Lavere poengpris")
                     pending_pushes.append((reduced, True))
@@ -355,6 +373,8 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             for key,value in list(updated.items())[-15:]
         ]
         return {"matches":matches,"below_standard":below,
+                "unverified_price_count":unverified_count,
+                "quoted_price_count":len(matches)-unverified_count,
                 "history":history_rows,"last_checked":dt_util.utcnow(),
                 "source": "SAS Award Finder (lokale SAS-seteobservasjoner)",
                 "source_status": source_status,
