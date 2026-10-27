@@ -92,6 +92,29 @@ def build_env(options: dict, parent: dict | None = None) -> dict:
         options.get("scan_on_start", False), bool
     ):
         raise AddonConfigurationError("Automatisk skanner og skann ved start må være av/på.")
+    skyteam_enabled = options.get("skyteam_enabled", False)
+    if not isinstance(skyteam_enabled, bool):
+        raise AddonConfigurationError("SkyTeam må være på eller av.")
+    api_key = str(options.get("seats_aero_api_key") or "").strip()
+    if len(api_key) > 500 or any(ch.isspace() for ch in api_key):
+        raise AddonConfigurationError("Ugyldig Seats.aero API-nøkkel.")
+    sources = [
+        x.strip().lower() for x in str(
+            options.get("skyteam_sources", "flyingblue")
+        ).split(",") if x.strip()
+    ]
+    allowed_sources = {"flyingblue", "delta", "virginatlantic"}
+    if not sources or len(sources) > 3 or any(
+        source not in allowed_sources for source in sources
+    ):
+        raise AddonConfigurationError("Ukjent SkyTeam-program.")
+    try:
+        skyteam_budget = int(options.get("seats_aero_daily_budget", 100))
+        skyteam_horizon = int(options.get("skyteam_lookahead_days", 60))
+    except (ValueError, TypeError) as exc:
+        raise AddonConfigurationError("Ugyldig SkyTeam-grense.") from exc
+    if not 20 <= skyteam_budget <= 500 or not 1 <= skyteam_horizon <= 90:
+        raise AddonConfigurationError("SkyTeam: dagsgrense 20–500, søkedager 1–90.")
     # Whitelist only our intended AF configuration. Preserve other upstream
     # system variables, but ensure any pre-existing AF_* cannot override HA.
     env = {
@@ -109,6 +132,11 @@ def build_env(options: dict, parent: dict | None = None) -> dict:
             "true" if options.get("scan_on_start", False) else "false"
         ),
         "AF_PROVIDER": "sas_direct",
+        "AF_HA_SKYTEAM_ENABLED": "true" if skyteam_enabled else "false",
+        "AF_HA_SKYTEAM_HORIZON_DAYS": str(skyteam_horizon),
+        "AF_SEATS_AERO_API_KEY": api_key,
+        "AF_SKYTEAM_SOURCES": ",".join(dict.fromkeys(sources)),
+        "AF_SEATS_AERO_DAILY_BUDGET": str(skyteam_budget),
         "AF_BASIC_AUTH_USER": username,
         "AF_BASIC_AUTH_PASS": password,
         "AF_HEADLESS": "true",
@@ -148,7 +176,8 @@ def main() -> int:
                 "scan_on_start", "network_refresh_hours",
                 "watch_refresh_minutes", "daily_request_budget",
                 "route_pairs", "fare_reference_version",
-                "route_reference_points",
+                "route_reference_points", "skyteam_enabled",
+                "skyteam_lookahead_days",
             }
             if not isinstance(shared, dict) or set(shared) - permitted:
                 raise AddonConfigurationError(
