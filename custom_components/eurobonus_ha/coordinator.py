@@ -50,6 +50,7 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
         self.state.setdefault("offers", [])
         self.state.setdefault("award_offers", [])
         self.state.setdefault("award_cursor", 0)
+        self.state.setdefault("trip_candidate_cursor", 0)
         self.state.setdefault("partners", [])
         self.state.setdefault("lowest_seen", {})
         self.state.setdefault("cursor", 0)
@@ -62,7 +63,6 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
 
     def _view(self, status: str) -> dict:
         settings = self.options
-        today = dt_util.now().date().isoformat()
         valid_dates = set(selected_dates(settings, dt_util.now().date()))
         offers = [
             r for r in self.state["offers"]
@@ -72,6 +72,8 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
             and r.get("origin") == settings["origin"]
             and r.get("destination") == settings["destination"]
             and r.get("direction") == "outbound"
+            and (r.get("stops") is None or
+                 flight_within_stops(r, int(settings["max_stops"])))
         ]
         ceiling = int(settings["max_points"])
         # Cached EuroBonus awards are separate from regular SAS Light/Flex offers.
@@ -214,7 +216,17 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
                     )
                     if payload.get("hasMore") is True:
                         errors.append("EuroBonus cache page truncated; narrower date window recommended.")
-                    for candidate in candidates[:int(options["max_trip_checks_per_scan"])]:
+                    candidate_cursor = int(self.state["trip_candidate_cursor"])
+                    ordered = (
+                        candidates[candidate_cursor % len(candidates):] +
+                        candidates[:candidate_cursor % len(candidates)]
+                        if candidates else []
+                    )
+                    detail_limit = int(options["max_trip_checks_per_scan"])
+                    self.state["trip_candidate_cursor"] = candidate_cursor + min(
+                        detail_limit, len(candidates)
+                    )
+                    for candidate in ordered[:detail_limit]:
                         if self.state["today_requests"] >= int(options["max_requests_per_day"]):
                             break
                         self.state["today_requests"] += 1
