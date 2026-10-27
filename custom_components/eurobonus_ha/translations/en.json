@@ -116,11 +116,11 @@
         }
       },
       "points": {
-        "title": "Points budget (estimate)",
-        "description": "Published reference for selected routes: {standard_description}. Limits filter ESTIMATES from SAS fare charts, not verified sale prices. Set 0 for unlimited.",
+        "title": "Points budget – price unverified",
+        "description": "Published price for selected routes: {standard_description}. SAS Award Finder returns seats but no actual points quote. Your minimum/maximum is a target budget, not a filter for unpriced seats; verify any sale offers with SAS.",
         "data": {
-          "min_points": "Minimum estimated points per traveler",
-          "max_points": "Maximum estimated points per traveler"
+          "min_points": "Target minimum points",
+          "max_points": "Target maximum points"
         }
       },
       "costs": {
@@ -208,7 +208,7 @@
         "name": "Matching award flights"
       },
       "lowest_points": {
-        "name": "Lowest points"
+        "name": "Lowest confirmed points quote"
       },
       "last_checked": {
         "name": "Last checked"
@@ -248,6 +248,9 @@
       },
       "external_scanner_status": {
         "name": "Independent awardflights scanner status"
+      },
+      "unverified_price_count": {
+        "name": "Award seats with unverified points price"
       }
     },
     "binary_sensor": {
