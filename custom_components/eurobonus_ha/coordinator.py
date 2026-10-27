@@ -39,6 +39,7 @@ from .costs import price_breakdown
 from .awardflights_csv import read_export, parse_export, CSVImportError
 from .sas_finder_sqlite import read_sas_finder, SASFinderSourceError
 from .skyteam_cache import read_skyteam_cache, SkyTeamCacheError
+from .personal_fares import read_personal_fares, PersonalFareError
 from pathlib import Path
 from .history import update_history
 from .provider_diagnostics import diagnostic_for, safe_error
@@ -347,11 +348,42 @@ class EurobonusCoordinator(DataUpdateCoordinator):
                 source_errors[provider] = str(err)[:360]
                 source_status[provider] = "error"
                 _LOGGER.warning("%s local source unavailable: %s", provider, err)
-        if not any(status == "ok" for status in source_status.values()):
+        # Separate manual observations are NEVER fed into search matches or
+        # the award-seat history. A human-transcribed fare is not an
+        # automatically refreshed SAS price and must never trigger alerts.
+        observed_fares = []
+        observations_path = Path(
+            "/share/eurobonus/sas_finder/observed_points.json"
+        )
+        try:
+            observed_fares = await self.hass.async_add_executor_job(
+                lambda: read_personal_fares(
+                    observations_path, origins=set(origins),
+                    destinations=set(destinations), start=start, end=end,
+                    cabin=p[CONF_CABIN], passengers=int(p[CONF_PASSENGERS]),
+                    minimum_points=int(p[CONF_MIN_POINTS]),
+                    maximum_points=int(p[CONF_MAX_POINTS]),
+                )
+            )
+            source_status["personal_sas_screen"] = (
+                "ok" if observations_path.is_file() else "not_configured"
+            )
+        except (PersonalFareError, OSError) as exc:
+            source_errors["personal_sas_screen"] = str(exc)[:240]
+            source_status["personal_sas_screen"] = "error"
+        if (not any(status == "ok" for status in source_status.values())
+                and not observed_fares):
             raise UpdateFailed(
-                "Ingen lokale EuroBonus-kilder er klare: " +
+                "Ingen EuroBonus-data klare: " +
                 "; ".join(source_errors.values())
             )
+        # The observed fare and SAS fixed bonus have different conditions.
+        for row in observed_fares:
+            ref = fare_reference(
+                {**p, "fare_program": "sas"}, row["origin"],
+                row["destination"], row["cabin"],
+            )
+            row["published_sas_bonus_reference"] = ref.get("points")
         all_flights = merge_provider_matches(all_flights)
         all_flights = [self._enrich(f) for f in all_flights]
 
@@ -416,6 +448,7 @@ class EurobonusCoordinator(DataUpdateCoordinator):
             for key,value in list(updated.items())[-15:]
         ]
         return {"matches":matches,"below_standard":below,
+                "observed_fares": observed_fares,
                 "unverified_price_count":unverified_count,
                 "quoted_price_count":len(matches)-unverified_count,
                 "history":history_rows,"last_checked":dt_util.utcnow(),
