@@ -28,3 +28,18 @@ the service from starting. It has no preselected password.
   to keep the whole container off outside the chosen schedule.
 - **Caution:** points are derived from the upstream local fare table, not
   quoted live by SAS. The original app still runs unchanged under `/search`.
+
+
+## Watch-vinduet (app 0.3.1)
+
+Åpne appen og trykk **Overvåkinger**. Her kan du legge til en eller
+flere ruter (for eksempel TRD → ALC, AGP og BCN), tur-retur-datoer,
+reiseklasse og seter. Appen viser SAS-standardpoeng for hele reisen
+per person før du lagrer. Eksempel: TRD–ALC Economy er normalt
+15 000 én vei / 30 000 tur-retur, men den faktisk bookbare prisen
+må kontrolleres hos SAS. Overvåkingene lagres i den opprinnelige
+SAS Finder-databasen og kan aktiveres, pauses og slettes.
+
+**Viktig:** Installer/oppdater selve Home Assistant OS-appen til **0.3.1**
+under **Innstillinger → Apper**. Dette er ikke en HACS-funksjon som
+vises automatisk i den gamle app-containeren. Se [detaljert oppsett](DOCS.md).
