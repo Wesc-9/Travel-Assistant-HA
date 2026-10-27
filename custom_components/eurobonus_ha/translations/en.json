@@ -176,6 +176,13 @@
           "finder_start_time": "Home Assistant local time, e.g. 02:00.",
           "finder_stop_time": "Home Assistant local time, e.g. 04:00."
         }
+      },
+      "airlines": {
+        "title": "Airlines to monitor",
+        "description": "SAS + SkyTeam uses the same locally installed SAS Award Finder HA OS app. SkyTeam requires a Seats.aero Partner API key in the app settings; partner award space is indicative and must be confirmed with SAS.",
+        "data": {
+          "award_coverage": "Search airlines"
+        }
       }
     },
     "error": {
