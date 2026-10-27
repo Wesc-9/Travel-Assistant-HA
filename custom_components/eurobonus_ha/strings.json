@@ -117,7 +117,7 @@
       },
       "points": {
         "title": "Points budget (estimate)",
-        "description": "Published points reference for selected routes: {standard_description}. Points are estimates, not live SAS quotes. 0 means unlimited.",
+        "description": "Published reference for selected routes: {standard_description}. Limits filter ESTIMATES from SAS fare charts, not verified sale prices. Set 0 for unlimited.",
         "data": {
           "min_points": "Minimum estimated points per traveler",
           "max_points": "Maximum estimated points per traveler"
@@ -160,7 +160,7 @@
       },
       "finder": {
         "title": "SAS Award Finder – app and schedule",
-        "description": "Select your installed Home Assistant OS app. Routes come from Routes and airports. Set the daily app start/stop times and scanning limits. Changes take effect on the next app start. The password stays in the app configuration.",
+        "description": "Select your installed SAS Award Finder app. Set local daily start/stop times, or use the device's manual Start/Stop controls. Scanner settings apply on the next app start; passwords remain in Supervisor.",
         "data": {
           "finder_app": "Installed SAS Award Finder app",
           "finder_schedule_enabled": "Enable daily start/stop window",
@@ -172,7 +172,7 @@
         },
         "data_description": {
           "finder_app": "Select the installed app under Settings → Apps.",
-          "finder_schedule_enabled": "When enabled, the app starts/stops automatically and scans selected routes on startup. Disable the app's Start on boot and Watchdog toggles.",
+          "finder_schedule_enabled": "Disabled by default. When enabled, HA starts/stops the app within the chosen window. Disable Start on boot and Watchdog in the app's settings.",
           "finder_start_time": "Home Assistant local time, e.g. 02:00.",
           "finder_stop_time": "Home Assistant local time, e.g. 04:00."
         }
@@ -270,6 +270,12 @@
       },
       "check_external_scanner": {
         "name": "Check independent scanner status"
+      },
+      "start_sas_finder": {
+        "name": "Start SAS Award Finder"
+      },
+      "stop_sas_finder": {
+        "name": "Stop SAS Award Finder"
       }
     }
   }
