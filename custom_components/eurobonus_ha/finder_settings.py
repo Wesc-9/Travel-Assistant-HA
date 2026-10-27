@@ -53,15 +53,19 @@ def payload_for_entries(entries: list[dict]) -> dict:
             f"kan skanne maksimalt {MAX_PAIRS} automatisk per oppstart. "
             "Del opp eller reduser antall flyplasser."
         )
-    # Choose deterministic settings from the first entry. All route pairs
-    # are combined; the first configured search owns global refresh cadence.
-    main = entries[0]
+    # A single HAOS scan schedule owns the cadence; all entries add routes.
+    main = next(
+        (item for item in entries if item.get("finder_schedule_enabled")),
+        entries[0],
+    )
     return {
         "home_airports": ",".join(dict.fromkeys(pair.split(":")[0] for pair in pairs)),
         "auto_destinations": ",".join(dict.fromkeys(pair.split(":")[1] for pair in pairs)),
         "route_pairs": pairs,
         "scheduler_enabled": bool(main.get("finder_schedule_enabled", False)),
-        "scan_on_start": bool(main.get("finder_schedule_enabled", False)),
+        # Manual HACS start should run one bounded snapshot even when the
+        # recurring timer has not been enabled.
+        "scan_on_start": True,
         "network_refresh_hours": int(main[CONF_FINDER_REFRESH]),
         "watch_refresh_minutes": int(main[CONF_FINDER_WATCH]),
         "daily_request_budget": int(main[CONF_FINDER_BUDGET]),
