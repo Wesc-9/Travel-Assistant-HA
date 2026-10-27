@@ -50,7 +50,7 @@ def _html(message: str = "", failure: bool = False) -> str:
         )
     msg = ('<p class="message ' + ("error" if failure else "success") + '">'
            + escape(message) + "</p>") if message else ""
-    return """<!doctype html><html lang="no"><head><meta charset="utf-8">
+    return ("""<!doctype html><html lang="no"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EuroBonus – Observerte SAS-poengpriser</title>
 <style>
@@ -79,7 +79,7 @@ En oppgitt utreisepris er aldri automatisk tur-retur-prisen.</p>
 """ + msg + """
 <article><h2>Registrer vist pris</h2>
 <form method="post" action="/observations" autocomplete="off">
-<input type="hidden" name="csrf_token" value="""" + escape(CSRF, quote=True) + """">
+<input type="hidden" name="csrf_token" value="__CSRF__">
 <label class="link">SAS-lenken fra adresselinjen
 <input name="link" type="url" required maxlength="3500" placeholder="https://www.flysas.com/en/book/flights/?search=..." /></label>
 <label>Poeng per voksen i valgt retning
@@ -98,7 +98,7 @@ En oppgitt utreisepris er aldri automatisk tur-retur-prisen.</p>
 <tbody>""" + rows + """</tbody></table></div>
 <p class="note">En tidligere observert poengpris kan ha endret seg.
 Bekreft alltid prisen hos SAS før bestilling. Ingen automatiske prisvarsler
-lages på grunnlag av manuelle observasjoner.</p></article></main></body></html>"""
+lages på grunnlag av manuelle observasjoner.</p></article></main></body></html>""").replace("__CSRF__", escape(CSRF, quote=True))
 
 
 def register_observed_pages(app) -> None:
