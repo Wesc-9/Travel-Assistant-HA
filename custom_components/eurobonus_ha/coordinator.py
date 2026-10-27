@@ -60,6 +60,23 @@ class EuroBonusCoordinator(DataUpdateCoordinator):
         self.state.setdefault("last_scan_at", "")
         self.state.setdefault("last_scan_error", "")
         self.state.setdefault("last_source_status", "unconfigured")
+        # A filter edit creates a new watch: old prices and seen-alert baselines
+        # from the previous route/cabin/budget must not suppress fresh matches.
+        filter_signature = "|".join(str(self.options[k]) for k in (
+            "origin", "destination", "date_from", "date_to", "return_date",
+            "lookahead_days", "cabin", "passengers", "max_points", "max_stops",
+        ))
+        if self.state.get("filter_signature") != filter_signature:
+            self.state["filter_signature"] = filter_signature
+            self.state["offers"] = []
+            self.state["award_offers"] = []
+            self.state["partners"] = []
+            self.state["lowest_seen"] = {}
+            self.state["has_baseline"] = False
+            self.state["cursor"] = 0
+            self.state["award_cursor"] = 0
+            self.state["trip_candidate_cursor"] = 0
+            self.state["last_scan_at"] = ""
 
     def _view(self, status: str) -> dict:
         settings = self.options
