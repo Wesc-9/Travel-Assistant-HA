@@ -14,6 +14,7 @@ CONF_MIN_POINTS = "min_points"
 CONF_DEAL_THRESHOLD = "deal_threshold_points"
 CONF_REFERENCE_POINTS = "reference_points"
 CONF_FARE_PROGRAM = "fare_program"
+CONF_AWARD_COVERAGE = "award_coverage"
 CONF_SAS_CATEGORY = "sas_category"
 CONF_PARTNER_ORIGIN_ZONE = "partner_origin_zone"
 CONF_PARTNER_DESTINATION_ZONE = "partner_destination_zone"
@@ -60,6 +61,7 @@ DEFAULTS = {
     CONF_DEAL_THRESHOLD: 0,
     CONF_REFERENCE_POINTS: 15000,
     CONF_FARE_PROGRAM: "sas",
+    CONF_AWARD_COVERAGE: "both",
     CONF_SAS_CATEGORY: "nordic_plus_europe",
     CONF_PARTNER_ORIGIN_ZONE: "europe",
     CONF_PARTNER_DESTINATION_ZONE: "europe",
