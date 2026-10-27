@@ -149,3 +149,15 @@ Install both **HACS EuroBonus HA v0.6.6** and the separate HA OS
 **Overvåker** off when scheduling from HACS. Changed route references
 are written to the shared settings file; the scanner wrapper reads the
 catalog on each points-page request.
+
+### SkyTeam i EuroBonus HA (0.7.0)
+
+**SAS + SkyTeam** er nå et valg under `Konfigurer → Flyselskaper`.
+Det betyr fortsatt **én lokal HA OS-app/SAS Award Finder som datakilde**.
+Finder-appen kan valgfritt bruke sin eksisterende Seats.aero Partner API-
+tilkobling til å hente indikative SkyTeam-seter; en gyldig Partner API-nøkkel
+angis kun i HA-appens konfigurasjon. Partnercache leses lokalt sammen med
+SAS-setene. Uten nøkkel får SkyTeam tydelig «ikke konfigurert», ikke falske
+«ingen treff». Offentlige EuroBonus-partnerpriser er referanser, ikke faktiske
+bookingtilbud. [Oppsett og begrensninger](sas_finder/README.md#skyteam-partnerbonusreiser-032).
+
