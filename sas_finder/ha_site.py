@@ -21,6 +21,7 @@ from fastapi.responses import HTMLResponse
 from app.main import app
 from app.providers.sas_direct.endpoints import booking_url
 from fare_catalog import fare_reference_for_trip
+from skyteam_export import export_skyteam
 from watch_center import install_watch_center
 
 _LOGGER = logging.getLogger("eurobonus_ha.points")
@@ -251,6 +252,7 @@ _original_lifespan = app.router.lifespan_context
 async def _ha_lifespan(instance):
     async with _original_lifespan(instance):
         task = None
+        partner_task = None
         # A single bounded startup scan must also work when the daily
         # schedule is disabled and the HACS manual Start button is used.
         if os.environ.get("AF_HA_SCAN_ON_START", "false") == "true":
@@ -258,9 +260,23 @@ async def _ha_lifespan(instance):
                 _scan_configured_routes(instance.state.services),
                 name="eurobonus_ha_startup_scan",
             )
+        # SkyTeam results are exported once on add-on start, within HA's
+        # configured time window. Never equate cached partner space to a
+        # confirmed EuroBonus booking.
+        if os.environ.get("AF_HA_SCAN_ON_START", "false") == "true":
+            partner_task = asyncio.create_task(
+                export_skyteam(instance.state.services),
+                name="eurobonus_ha_skyteam_snapshot",
+            )
         try:
             yield
         finally:
+            if partner_task is not None:
+                partner_task.cancel()
+                try:
+                    await partner_task
+                except asyncio.CancelledError:
+                    pass
             if task is not None:
                 task.cancel()
                 try:
