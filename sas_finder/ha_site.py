@@ -20,6 +20,7 @@ from fastapi.responses import HTMLResponse
 
 from app.main import app
 from app.providers.sas_direct.endpoints import booking_url
+from fare_catalog import fare_reference_for_trip
 
 _LOGGER = logging.getLogger("eurobonus_ha.points")
 _IATA = re.compile(r"^[A-Z]{3}$")
@@ -36,19 +37,19 @@ def _safe_integer(value: str | None, *, default: int, minimum: int, maximum: int
 
 
 def filter_priced_trips(trips: list, minimum: int, maximum: int) -> list:
-    """Filter by estimated award points PER TRAVELER for the whole itinerary."""
-    return sorted(
-        [
-            item for item in trips
-            if (minimum == 0 or item.price.points_total >= minimum)
-            and (maximum == 0 or item.price.points_total <= maximum)
-        ],
-        key=lambda item: (
-            item.price.points_total, item.trip.outbound_date,
-            item.trip.inbound_date or ""
-        ),
-    )
+    """Never reject seats because an unquoted reference exceeds the budget.
 
+    Actual prices are unavailable in SAS's award-finder feed. A low-points
+    campaign might exist, so all observed seats are retained for booking check.
+    """
+    return sorted(
+        trips, key=lambda item: (
+            fare_reference_for_trip(item.trip) is None,
+            fare_reference_for_trip(item.trip) or 0,
+            item.trip.outbound_date,
+            item.trip.inbound_date or "",
+        )
+    )
 
 def _h(value: object) -> str:
     return escape(str(value), quote=True)
@@ -71,11 +72,13 @@ def _card_line(item, origin: str, destination: str) -> str:
     if trip.inbound_date:
         seats += "/" + str(trip.in_seats)
     url = booking_url(origin, destination, trip.outbound_date, trip.inbound_date)
+    chart = fare_reference_for_trip(trip)
+    shown = f"{chart:,} (standard)" if chart is not None else "Ukjent"
     return (
         '<tr>'
         f'<td><strong>{_h(_CABINS.get(trip.cabin, trip.cabin))}</strong></td>'
         f'<td>{_h(dates)}</td><td>{_h(seats)}</td>'
-        f'<td><strong>{price.points_total:,}</strong></td>'
+        f'<td><strong>{_h(shown)}</strong><div>Faktisk pris ikke bekreftet</div></td>'
         f'<td><a href="{_h(url)}" target="_blank" rel="noopener noreferrer">'
         'Kontroller hos SAS</a></td></tr>'
     )
@@ -108,7 +111,7 @@ def _render(form: dict, *, message: str = "", trips: list | None = None,
     rows = ""
     if trips is not None:
         rows = (
-            f'<p>Viser {len(trips)} alternativer sortert på estimert poengpris. '
+            f'<p>Viser {len(trips)} setealternativer sortert på publisert standardpris. '
             f'Datakilde: {_h(source or "ukjent")}. '
             'Poeng gjelder hele valgte reisen per person, ikke per flystrekning.</p>'
         )
@@ -116,14 +119,14 @@ def _render(form: dict, *, message: str = "", trips: list | None = None,
             rows += (
                 '<div style="overflow-x:auto"><table><thead><tr>'
                 '<th>Klasse</th><th>Datoer</th><th>Seter ut/hjem</th>'
-                '<th>Poeng / person (estimat)</th><th>Bestilling</th>'
+                '<th>SAS standardpris / person</th><th>Kontroller</th>'
                 '</tr></thead><tbody>'
                 + "".join(_card_line(item, form["origin"], form["destination"])
                           for item in trips[:150])
                 + '</tbody></table></div>'
             )
         else:
-            rows += '<p>Ingen observerte alternativer innenfor poenggrensen og øvrige filtre.</p>'
+            rows += '<p>Ingen observerte seter innenfor datoer og øvrige filtre.</p>'
     alert = f'<p class="alert">{_h(message)}</p>' if message else ""
     return f"""<!DOCTYPE html><html lang="no"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -151,9 +154,11 @@ def _render(form: dict, *, message: str = "", trips: list | None = None,
     <form method="get" action="/points"><div class="fields">{controls}</div>
     <button type="submit" name="run" value="1">Søk bonusreiser</button></form>
     </div><p class="note"><strong>Viktig:</strong> SAS Award Finder får kun
-    informasjon om ledige seter fra SAS. Poengprisene beregnes fra dens lokale
-    <em>referansetabell</em> (kan være feil eller utdatert), ikke fra en
-    bekreftet pris hos SAS. Min-/maksfilteret er derfor et <em>estimatfilter</em>.
+    informasjon om ledige seter fra SAS, men ikke faktisk poengpris.
+    Vi viser HACS sin <em>offisielle standardpris</em> for kjente ruter.
+    Faktiske kampanjepriser og avgifter er ukjente og må bekreftes hos SAS.
+    Derfor skjuler ikke min-/maksgrensen tilgjengelige seter basert
+    på et estimat. Et budsjett kan først håndheves når en faktisk pris finnes.
     Et manuelt søk kan hente live-data også utenom valgt nattlig
     oppdateringsvindu mens appen er startet. Home Assistant-tidsplanen
     styrer om appen kjører.</p>
