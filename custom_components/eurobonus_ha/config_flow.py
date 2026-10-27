@@ -65,6 +65,16 @@ def validate_options(values: dict) -> dict:
     if not sources or not set(sources).issubset({"flyingblue", "delta", "virginatlantic"}):
         raise vol.Invalid("skyteam_sources")
     item["skyteam_sources"] = ",".join(dict.fromkeys(sources))
+    if not isinstance(item["enable_eurobonus_awards"], bool):
+        raise vol.Invalid("enable_eurobonus_awards")
+    if not isinstance(item["notify_initial_matches"], bool):
+        raise vol.Invalid("notify_initial_matches")
+    if not 7 <= int(item["seats_window_days"]) <= 60:
+        raise vol.Invalid("seats_window_days")
+    if not 1 <= int(item["max_trip_checks_per_scan"]) <= 15:
+        raise vol.Invalid("max_trip_checks_per_scan")
+    if not 0 <= int(item["max_stops"]) <= 5:
+        raise vol.Invalid("max_stops")
     if not isinstance(item["enable_skyteam"], bool):
         raise vol.Invalid("enable_skyteam")
     notifier = str(item["notify_service"] or "").strip()
@@ -89,6 +99,11 @@ def schema(settings: dict) -> vol.Schema:
         vol.Required("max_points", default=settings["max_points"]): vol.All(vol.Coerce(int),vol.Range(min=0,max=2_000_000)),
         vol.Required("offer_feed_url", default=settings["offer_feed_url"]): str,
         vol.Optional("offer_feed_token", default=""): password,
+        vol.Required("enable_eurobonus_awards", default=settings["enable_eurobonus_awards"]): bool,
+        vol.Required("seats_window_days", default=settings["seats_window_days"]): vol.All(vol.Coerce(int),vol.Range(min=7,max=60)),
+        vol.Required("max_trip_checks_per_scan", default=settings["max_trip_checks_per_scan"]): vol.All(vol.Coerce(int),vol.Range(min=1,max=15)),
+        vol.Required("max_stops", default=settings["max_stops"]): vol.All(vol.Coerce(int),vol.Range(min=0,max=5)),
+        vol.Required("notify_initial_matches", default=settings["notify_initial_matches"]): bool,
         vol.Required("enable_skyteam", default=settings["enable_skyteam"]): bool,
         vol.Optional("skyteam_api_key", default=""): password,
         vol.Required("skyteam_sources", default=settings["skyteam_sources"]): str,
@@ -120,8 +135,6 @@ class EuroBonusFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except (vol.Invalid, ValueError) as exc:
                 errors["base"] = "invalid_config"
             else:
-                await self.async_set_unique_id("eurobonus_ha_v2")
-                self._abort_if_unique_id_configured()
                 return self.async_create_entry(
                     title=f"EuroBonus {data['origin']} – {data['destination']}", data=data
                 )
