@@ -147,7 +147,8 @@ def main() -> int:
                 "home_airports", "auto_destinations", "scheduler_enabled",
                 "scan_on_start", "network_refresh_hours",
                 "watch_refresh_minutes", "daily_request_budget",
-                "route_pairs",
+                "route_pairs", "fare_reference_version",
+                "route_reference_points",
             }
             if not isinstance(shared, dict) or set(shared) - permitted:
                 raise AddonConfigurationError(

@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import tempfile
 
+from .airports import fare_reference
 from .const import (
     CONF_DESTINATIONS, CONF_FINDER_BUDGET, CONF_FINDER_REFRESH,
     CONF_FINDER_WATCH, CONF_ORIGINS, DOMAIN,
@@ -53,6 +54,18 @@ def payload_for_entries(entries: list[dict]) -> dict:
             f"kan skanne maksimalt {MAX_PAIRS} automatisk per oppstart. "
             "Del opp eller reduser antall flyplasser."
         )
+    # SAS published chart is the only standard-price source for both UIs.
+    # Never export custom budgets or the upstream app's old seed prices.
+    official = {"fare_program": "sas", "auto_zone": True, "standard_mode": "official"}
+    codes = {"economy": "AG", "premium_economy": "AP", "business": "AB"}
+    references = {}
+    for pair in pairs:
+        origin, destination = pair.split(":")
+        for a, b in ((origin, destination), (destination, origin)):
+            for cabin, code in codes.items():
+                price = fare_reference(official, a, b, cabin).get("points")
+                if isinstance(price, int) and price > 0:
+                    references[f"{a}:{b}:{code}"] = price
     # A single HAOS scan schedule owns the cadence; all entries add routes.
     main = next(
         (item for item in entries if item.get("finder_schedule_enabled")),
@@ -62,6 +75,8 @@ def payload_for_entries(entries: list[dict]) -> dict:
         "home_airports": ",".join(dict.fromkeys(pair.split(":")[0] for pair in pairs)),
         "auto_destinations": ",".join(dict.fromkeys(pair.split(":")[1] for pair in pairs)),
         "route_pairs": pairs,
+        "fare_reference_version": "SAS-2025-12-01",
+        "route_reference_points": references,
         "scheduler_enabled": bool(main.get("finder_schedule_enabled", False)),
         # Manual HACS start should run one bounded snapshot even when the
         # recurring timer has not been enabled.
