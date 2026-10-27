@@ -1,3 +1,84 @@
+# EuroBonus HA v2 — automatisk søk og varsler
+
+Dette er en uavhengig **HACS-integrasjon** for Home Assistant. Du legger
+inn et søk **én gang** (avreise, destinasjon, datoer, reiseklasse,
+reisende, poenggrense og maks antall mellomlandinger), så kontrollerer
+Home Assistant automatisk nye avganger innenfor det valgte søkevinduet.
+Den kan sende push til Home Assistant Companion-mobilappen via konfigurert
+`notify.mobile_app_...`-tjeneste.
+
+## To forskjellige typer poengbilletter — ikke slå dem sammen
+
+**1. SAS EuroBonus-bonusbilletter (fungerende kode, API-nøkkel kreves).**
+Bruker offisielt dokumentert Seats.aero Partner API, med
+`sources=eurobonus`. Søker gjennom cached ruteresultater og verifiserer
+en mulig billig dato mot `GET /partnerapi/trips/{id}` før et varsel
+godtas. Sjekker faktisk trip-pris, flight numbers, reisevei, antall
+seter, maks mellomlandinger og ønsket poenggrense. Den har en separat
+bonus-oversikt i Home Assistant. **Kilden er cache, ikke sanntid**;
+endelig tilgjengelighet bekreftes alltid hos SAS.
+
+**2. Ordinære SAS-billetter betalt i poeng (Light/Standard/Flex).**
+Dette er fremdeles en **egen, ufullstendig datakilde**. V2 har en parser
+for legitime SAS Offers-kompatible JSON-tilbud, men en fungerende,
+autorisert og kontinuerlig SAS Offers-feed er **ikke tilkoblet**.
+Seats.aero-bonusresultater verifiserer IKKE at en ordinær Economy Light
+kan kjøpes for f.eks. 11 210 poeng. Ingen av disse prisene fabrikeres.
+
+## Slik fungerer automatisk søk
+
+- Home Assistant kjører søket uten at PC, nettleser eller bruker er aktiv.
+- Standard søkevindu er 02:00–04:00 lokal tid. Oppdateringsintervall,
+  maksimal API-bruk og antall datoer per søk kan endres i innstillinger.
+- 30-dagers områder roteres til hele datoperioden er undersøkt.
+- Bare mulige treff henter detaljerte flyreiser, med opptil fem
+  detaljoppslag per skanning (kan endres).
+- Korrekt kilde og tidspunkt følger alle lagrede data; pris fra cache
+  identifiseres alltid som bonusreise (aldri Light).
+- Nye treff som passer filter kan varsles allerede på første søk.
+  Samme funn varsles ikke på nytt ved hvert søk; lavere pris utløser
+  nytt varsel. Ved kildefeil vises en feilmelding, ikke «ingen ruter».
+- Hver ønsket rute kan legges inn som en separat HA-integrasjonsoppføring.
+- Sensorene viser **SAS EuroBonus-bonusreiser i cache**, laveste
+  poengpris, hvor mange treff som passer filteret og status.
+- Tidligere observert reise skjules fra aktiv oversikt etter
+  48 timer uten ny prisobservasjon, for å redusere risiko for utdaterte
+  resultater.
+
+## Hva du må gjøre én gang
+
+1. Ha en Seats.aero Pro-konto med **Partner API-tilgang**.
+   Tilgangen er ikke gitt til alle konti/land.
+2. Installer denne HACS-integrasjonen når testgren er klar for
+   distribusjon, og opprett ønsket rute i integrasjonsoppsettet.
+3. Legg inn Seats.aero API-nøkkelen lokalt i HA-konfigurasjonen og
+   velg telefonens notify-tjeneste, for eksempel
+   `mobile_app_min_iphone` uten `notify.`-prefiks.
+4. La **Søk automatisk etter EuroBonus-bonusbilletter** stå på.
+   Du trenger aldri å starte nye søk manuelt.
+
+Uten API-nøkkel blir status **not_configured**, ikke falske treff.
+Ingen hemmeligheter legges i GitHub.
+
+## Forutsetninger
+
+- Dette er en **testgren, ikke produksjonsrelease**.
+- CI kjører offline-testene og Home Assistant Hassfest. Testsvarene
+  inneholder syntetiske priser; vi har IKKE gjort faktiske API-kall
+  med brukerens nøkkel eller sendt reelle mobilvarsler.
+- Seats.aero Pro tilbyr cached Partner API for kvalifiserte private
+  brukere; live-search via samme API er for kommersielt godkjent tilgang.
+- Ordinære SAS Light-poengpriser krever fortsatt en separat tilbudskilde.
+  Det gamle HA-oppsettet bør ikke avinstalleres før end-to-end-testing.
+
+Dokumentasjon:
+https://developers.seats.aero/reference/cached-search
+https://developers.seats.aero/reference/get-trips
+https://developers.seats.aero/reference/concepts-copy
+https://docs.seats.aero/article/68-seatsaero-pro-api-access-limits-and-usage
+
+---
+
 # EuroBonus HA 2 — en ren HACS-integrasjon
 
 Et nytt, uavhengig prosjekt bygd fra bunnen for Home Assistant OS.
