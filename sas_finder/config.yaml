@@ -23,7 +23,6 @@ options:
   watch_refresh_minutes: 30
   daily_request_budget: 100
   skyteam_enabled: false
-  seats_aero_api_key: ""
   skyteam_sources: "flyingblue"
   seats_aero_daily_budget: 100
 schema:
