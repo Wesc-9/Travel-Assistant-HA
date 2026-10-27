@@ -16,7 +16,8 @@ import tempfile
 from .airports import fare_reference
 from .const import (
     CONF_DESTINATIONS, CONF_FINDER_BUDGET, CONF_FINDER_REFRESH,
-    CONF_FINDER_WATCH, CONF_ORIGINS, DOMAIN,
+    CONF_FINDER_WATCH, CONF_ORIGINS, CONF_AWARD_COVERAGE,
+    CONF_LOOKAHEAD, DOMAIN,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -75,6 +76,13 @@ def payload_for_entries(entries: list[dict]) -> dict:
         "home_airports": ",".join(dict.fromkeys(pair.split(":")[0] for pair in pairs)),
         "auto_destinations": ",".join(dict.fromkeys(pair.split(":")[1] for pair in pairs)),
         "route_pairs": pairs,
+        "skyteam_enabled": any(
+            prefs.get(CONF_AWARD_COVERAGE, "both") in ("skyteam", "both")
+            for prefs in entries
+        ),
+        "skyteam_lookahead_days": min(90, max(
+            int(prefs.get(CONF_LOOKAHEAD, 60)) for prefs in entries
+        )),
         "fare_reference_version": "SAS-2025-12-01",
         "route_reference_points": references,
         "scheduler_enabled": bool(main.get("finder_schedule_enabled", False)),
