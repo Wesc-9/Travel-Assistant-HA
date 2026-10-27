@@ -1,6 +1,6 @@
 # EuroBonus HA — SAS Award Finder only
 
-**EuroBonus HA v0.6.3** is a local Home Assistant integration that reads **only**
+**EuroBonus HA v0.6.4** is a local Home Assistant integration that reads **only**
 the independently installed [SAS Award Finder](https://github.com/kcb064/SAS-Award-Finder)
 app's observed SAS award-seat inventory. It no longer calls Seats.aero,
 awardflights CSV or another flight provider. Older saved provider choices are
@@ -69,7 +69,7 @@ not emitted** from these estimates.
 Read: [Home Assistant OS scanner setup](sas_finder/DOCS.md) ·
 [Release notes](RELEASE_NOTES.md).
 
-### HACS manual control (v0.6.3)
+### HACS manual control (v0.6.4)
 
 In **Innstillinger → Enheter og tjenester → EuroBonus HA → Konfigurer →
 SAS Award Finder – app og tidsplan**, select **the installed
