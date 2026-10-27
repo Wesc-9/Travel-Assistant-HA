@@ -101,8 +101,14 @@ async def async_sync_finder_settings(hass) -> None:
     if not coordinators:
         return
     entries = [c.preferences for _, c in sorted(coordinators.items())]
+    # Upgrade safety: do not overwrite working app settings with defaults.
+    # HACS takes ownership only after the user selects the installed app.
+    primary = next((p for p in entries if p.get("finder_app")), None)
+    if primary is None:
+        return
+    ordered = [primary] + [p for p in entries if p is not primary]
     try:
-        settings = payload_for_entries(entries)
+        settings = payload_for_entries(ordered)
         await hass.async_add_executor_job(_write_settings, settings, SHARED_SETTINGS)
     except (FinderSettingsError, OSError) as exc:
         _LOGGER.error("Could not sync SAS Finder settings to HA app: %s", exc)
