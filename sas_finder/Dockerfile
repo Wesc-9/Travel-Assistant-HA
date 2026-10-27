@@ -9,4 +9,5 @@ COPY bootstrap.py /usr/local/bin/eurobonus-ha-bootstrap.py
 # Imports the original app and registers a read-only points-filter page.
 # Upstream source stays unchanged; original pages remain at /search, /watches.
 COPY ha_site.py /app/ha_site.py
+COPY fare_catalog.py /app/fare_catalog.py
 ENTRYPOINT ["python", "/usr/local/bin/eurobonus-ha-bootstrap.py"]
