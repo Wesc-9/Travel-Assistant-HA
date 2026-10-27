@@ -13,6 +13,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([
         EurobonusMatches(coordinator),
         EurobonusLowestPoints(coordinator),
+        EurobonusUnverifiedPriceCount(coordinator),
         EurobonusOfficialStandard(coordinator),
         EurobonusProviderStatus(coordinator),
         EurobonusBestItinerary(coordinator),
@@ -44,6 +45,8 @@ class EurobonusMatches(EurobonusEntity, SensorEntity):
             "official_standards": self.coordinator.standards,
             "below_standard": self.coordinator.data.get("below_standard", [])[:15],
             "min_points": self.coordinator.preferences["min_points"],
+            "budget_requires_actual_quote": True,
+            "unverified_price_count": self.coordinator.data.get("unverified_price_count", 0),
             "max_points": self.coordinator.preferences["max_points"],
             "note": "Cached results are not a booking guarantee.",
             "source_status": self.coordinator.data.get("source_status", {}),
@@ -65,8 +68,40 @@ class EurobonusLowestPoints(EurobonusEntity, SensorEntity):
         prices = [
             flight["points"] for flight in self.coordinator.data["matches"]
             if flight["points"] is not None
+            and flight.get("provider_fare_quote_available")
+            and not flight.get("points_is_estimate", True)
         ]
         return min(prices) if prices else None
+
+    @property
+    def extra_state_attributes(self):
+        return {
+            "price_kind": "verified_provider_quote_only",
+            "unverified_price_count": self.coordinator.data.get("unverified_price_count", 0),
+            "note": "Ikke kjent uten faktisk SAS-pris. Publisert referanse er en separat sensor.",
+        }
+
+
+class EurobonusUnverifiedPriceCount(EurobonusEntity, SensorEntity):
+    """Observed seats for which no real points price has been quoted."""
+
+    _attr_translation_key = "unverified_price_count"
+    _attr_icon = "mdi:ticket-confirmation-outline"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "unverified_price_count")
+
+    @property
+    def native_value(self):
+        return self.coordinator.data.get("unverified_price_count", 0)
+
+    @property
+    def extra_state_attributes(self):
+        return {
+            "points_limit_not_enforceable": True,
+            "reason": "SAS Award Finder registrerer seter, men ikke reell poengpris.",
+            "action": "Kontroller faktisk poengpris, billettype og avgifter hos SAS.",
+        }
 
 
 class EurobonusLastChecked(EurobonusEntity, SensorEntity):
