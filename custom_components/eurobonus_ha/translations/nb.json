@@ -18,14 +18,19 @@
           "offer_feed_url": "Autorisert SAS Offers JSON-kilde (HTTPS)",
           "offer_feed_token": "Kildens API-token",
           "enable_skyteam": "Inkluder SkyTeam",
-          "skyteam_api_key": "Seats.aero API-nøkkel",
+          "skyteam_api_key": "Seats.aero API-nøkkel (EuroBonus og SkyTeam)",
           "skyteam_sources": "Partnerprogrammer (flyingblue, delta, virginatlantic)",
           "scan_start": "Start søk (HH:MM)",
           "scan_end": "Stopp søk (HH:MM)",
           "scan_interval_minutes": "Minutter mellom søk",
           "batch_days": "Avreisedatoer per søk",
           "max_requests_per_day": "Dagsgrense API-kall",
-          "notify_service": "Mobil-notify-tjeneste (valgfri)"
+          "notify_service": "Mobil-notify-tjeneste (valgfri)",
+          "enable_eurobonus_awards": "Søk automatisk etter EuroBonus-bonusbilletter",
+          "seats_window_days": "Datoer per Seats.aero-søk",
+          "max_trip_checks_per_scan": "Maks detaljerte ruter per søk",
+          "max_stops": "Maks mellomlandinger",
+          "notify_initial_matches": "Varsle også ved første treff"
         }
       }
     },
@@ -51,14 +56,19 @@
           "offer_feed_url": "Autorisert SAS Offers JSON-kilde (HTTPS)",
           "offer_feed_token": "Kildens API-token",
           "enable_skyteam": "Inkluder SkyTeam",
-          "skyteam_api_key": "Seats.aero API-nøkkel",
+          "skyteam_api_key": "Seats.aero API-nøkkel (EuroBonus og SkyTeam)",
           "skyteam_sources": "Partnerprogrammer (flyingblue, delta, virginatlantic)",
           "scan_start": "Start søk (HH:MM)",
           "scan_end": "Stopp søk (HH:MM)",
           "scan_interval_minutes": "Minutter mellom søk",
           "batch_days": "Avreisedatoer per søk",
           "max_requests_per_day": "Dagsgrense API-kall",
-          "notify_service": "Mobil-notify-tjeneste (valgfri)"
+          "notify_service": "Mobil-notify-tjeneste (valgfri)",
+          "enable_eurobonus_awards": "Søk automatisk etter EuroBonus-bonusbilletter",
+          "seats_window_days": "Datoer per Seats.aero-søk",
+          "max_trip_checks_per_scan": "Maks detaljerte ruter per søk",
+          "max_stops": "Maks mellomlandinger",
+          "notify_initial_matches": "Varsle også ved første treff"
         }
       }
     },
