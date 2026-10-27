@@ -21,6 +21,20 @@ defmodule Awardflights.EurobonusHALiveFareCandidateTest do
         "F1" => %{
           "origin" => %{"code" => "TRD"},
           "destination" => %{"code" => "ALC"},
+          "segments" => [
+            %{
+              "flightNumber" => "341",
+              "departureAirport" => %{"code" => "TRD"},
+              "arrivalAirport" => %{"code" => "OSL"},
+              "marketingCarrier" => %{"code" => "SK", "name" => "SAS"}
+            },
+            %{
+              "flightNumber" => "4675",
+              "departureAirport" => %{"code" => "OSL"},
+              "arrivalAirport" => %{"code" => "ALC"},
+              "marketingCarrier" => %{"code" => "SK", "name" => "SAS"}
+            }
+          ],
           "cabins" => %{
             "ECONOMY" => %{
               "LIGHT" => %{
@@ -72,6 +86,8 @@ defmodule Awardflights.EurobonusHALiveFareCandidateTest do
     assert variable.arrival == "ALC"
     assert variable.date == "2027-05-25"
     assert variable.available_tickets == 2
+    assert Enum.map(variable.segments, & &1.flight_number) == ["SK341", "SK4675"]
+    assert Enum.map(variable.stops, & &1.airport) == ["OSL"]
 
     # This is a known limitation: SasOffersApi flattens product types.
     # It does not preserve the "LIGHT" vs "BONUS" label.
