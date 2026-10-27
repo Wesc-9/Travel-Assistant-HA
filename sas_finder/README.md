@@ -43,3 +43,36 @@ SAS Finder-databasen og kan aktiveres, pauses og slettes.
 **Viktig:** Installer/oppdater selve Home Assistant OS-appen til **0.3.1**
 under **Innstillinger → Apper**. Dette er ikke en HACS-funksjon som
 vises automatisk i den gamle app-containeren. Se [detaljert oppsett](DOCS.md).
+
+## SkyTeam-partnerbonusreiser (0.3.2)
+
+SAS-setene kommer fortsatt fra **SAS Award Finder**. Partnerbonusreiser kan nå
+hentes via den samme Home Assistant OS-appen, som har en egen integrasjon mot
+**Seats.aero Partner API** i upstream-prosjektet. HACS trenger ikke en ny
+flydatakilde: den leser kun lokale filer skrevet av Finder-appen.
+
+1. I **HACS → EuroBonus HA → Konfigurer → Flyselskaper**, velg **SAS + SkyTeam**.
+2. I **Innstillinger → Apper → EuroBonus – SAS Award Finder → Konfigurasjon**,
+   fyll inn den **egne Seats.aero Partner API-nøkkelen** i det valgfrie
+   `seats_aero_api_key`-feltet. Nøkkelen blir i Supervisor-appens innstillinger,
+   ikke i HACS-integrasjonen eller delte resultatfiler. Tilgangen krever
+   abonnement/API-rettigheter hos Seats.aero.
+3. `skyteam_sources` kan være `flyingblue`, `delta`, `virginatlantic`
+   eller kommaseparert kombinasjon. Flere programmer kan øke API-forbruket.
+4. Start appen under valgt søkevindu. Den skriver en tidsstemplet
+   `/share/eurobonus/sas_finder/skyteam_awards.json` etter et begrenset
+   partnersøk. HACS viser SAS og partnerkandidater hver for seg.
+
+En SkyTeam-kandidat fra Flying Blue/Delta/Virgin er **ikke bekreftet**
+bestillbar med EuroBonus. Deres poengpriser brukes **ikke** som SAS-pris.
+EuroBonus HA beregner bare en offentlig **partnerreferanse**; faktisk pris,
+tilgjengelighet og avgifter må sjekkes hos SAS. Air Europa, China Airlines og
+Vietnam Airlines har egne regler med dobbel partnerpoengpris. Kombinasjoner
+som ikke kan prises sikkert vises uten oppdiktet poengbeløp. Ingen
+prisfall-/nye-seter-varsler sendes for uverifiserte SkyTeam-kandidater.
+
+Uten API-nøkkel viser SkyTeam-kilden **«ikke konfigurert»** og SAS-søket
+fortsetter. Hvis bare SkyTeam er valgt, viser integrasjonen en feil inntil
+kilden er klar. Cache eldre enn 48 timer blir avvist. Tidsplanen for
+oppstart/stopp fortsetter å styres via HACS.
+
