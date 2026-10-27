@@ -1,0 +1,14 @@
+{
+  "domain": "eurobonus_ha",
+  "name": "EuroBonus HA 2",
+  "version": "2.0.0b1",
+  "codeowners": [
+    "@Wesc-9"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Wesc-9/Eurobonus_HA",
+  "issue_tracker": "https://github.com/Wesc-9/Eurobonus_HA/issues",
+  "iot_class": "cloud_polling",
+  "integration_type": "service",
+  "requirements": []
+}
