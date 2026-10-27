@@ -117,7 +117,7 @@
       },
       "points": {
         "title": "Poenggrense (anslag)",
-        "description": "Referansepriser for valgte ruter: {standard_description}. Poengpriser er estimater, ikke faktiske priser fra SAS. Sett 0 for ingen grense.",
+        "description": "Standardpris for valgte ruter: {standard_description}. Maks/min-poeng er ESTIMATER fra SAS-pristabellen og finner ikke nødvendigvis kampanjepriser. Sett 0 for ingen grense.",
         "data": {
           "min_points": "Minimum estimerte poeng / person",
           "max_points": "Maksimum estimerte poeng / person"
@@ -160,7 +160,7 @@
       },
       "finder": {
         "title": "SAS Award Finder – app og tidsplan",
-        "description": "Velg installert Home Assistant OS-app. Ruter hentes fra «Reise og flyplasser». Her styrer du når hele appen starter og stopper, og hvor ofte den kan hente nye data mens den kjører. Endringene trer i kraft ved neste appstart. Passordet beholdes i appens egen konfigurasjon.",
+        "description": "Velg den installerte SAS Award Finder-appen. Home Assistant kan starte og stoppe hele appen på angitte klokkeslett. Bruk også Start/Stopp-knappene under EuroBonus-enheten. Endrede skanneinnstillinger tas i bruk neste gang appen starter. Appens passord blir værende i Supervisor.",
         "data": {
           "finder_app": "Installert SAS Award Finder-app",
           "finder_schedule_enabled": "Bruk daglig start-/stoppvindu",
@@ -172,7 +172,7 @@
         },
         "data_description": {
           "finder_app": "Velg appen du allerede har installert under Innstillinger → Apper.",
-          "finder_schedule_enabled": "Når aktivert styres start/stopp automatisk, og valgte ruter skannes etter oppstart. Slå av «Start ved oppstart» og «Overvåker» på appen.",
+          "finder_schedule_enabled": "Av som standard. Når aktivert starter og stopper Home Assistant skanneren innenfor det valgte tidsvinduet. Skru av «Start ved oppstart» og «Overvåker» i appens egne innstillinger.",
           "finder_start_time": "Lokal Home Assistant-tid (f.eks. 02:00).",
           "finder_stop_time": "Lokal Home Assistant-tid (f.eks. 04:00)."
         }
@@ -270,6 +270,12 @@
       },
       "check_external_scanner": {
         "name": "Sjekk awardflights-status"
+      },
+      "start_sas_finder": {
+        "name": "Start SAS Award Finder"
+      },
+      "stop_sas_finder": {
+        "name": "Stopp SAS Award Finder"
       }
     }
   }
