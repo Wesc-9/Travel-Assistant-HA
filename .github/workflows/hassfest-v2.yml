@@ -1,0 +1,17 @@
+name: Hassfest for clean EuroBonus HA v2
+on:
+  push:
+    branches:
+      - v2/from-scratch
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hassfest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
