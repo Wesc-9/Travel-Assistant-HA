@@ -16,6 +16,7 @@ from .airport_choices import airport_choices
 from .airports import fare_reference
 from .mobile_notifications import available_mobiles, NO_MOBILE
 from .external_scanner import validate_scanner_url
+from .ha_app_schedule import validate_scanner_app
 from .standards import SAS_CATEGORIES, SAS_CATEGORY_LABELS, PARTNER_ZONES
 from .const import (
     CABINS, CONF_AUTO_ZONE, CONF_CABIN, CONF_DATA_SOURCE, CONF_SCANNER_URL, CONF_DEAL_THRESHOLD,
@@ -115,8 +116,11 @@ def validate(values: dict) -> dict:
     # Migrate silently: previous source choices are no longer used.
     result[CONF_DATA_SOURCE] = "sas_finder_sqlite"
     result[CONF_FINDER_SCHEDULE] = bool(result[CONF_FINDER_SCHEDULE])
-    if not isinstance(result[CONF_FINDER_APP], str) or len(result[CONF_FINDER_APP]) > 120:
-        raise ValueError("finder_app")
+    if result[CONF_FINDER_APP]:
+        try:
+            validate_scanner_app(result[CONF_FINDER_APP])
+        except ValueError as err:
+            raise ValueError("finder_app") from err
     for field in (CONF_FINDER_START, CONF_FINDER_STOP):
         try:
             from datetime import time
