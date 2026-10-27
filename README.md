@@ -161,3 +161,14 @@ SAS-setene. Uten nøkkel får SkyTeam tydelig «ikke konfigurert», ikke falske
 «ingen treff». Offentlige EuroBonus-partnerpriser er referanser, ikke faktiske
 bookingtilbud. [Oppsett og begrensninger](sas_finder/README.md#skyteam-partnerbonusreiser-032).
 
+### Ordinære poengbilletter og SAS Bonus
+
+Ikke forveksle vanlige SAS-billetter betalt med poeng (f.eks.
+11 210 p for en Economy Light-enkeltreise) med SAS Bonus (f.eks.
+15 000 p, markert med gullprikk). De faste SAS Bonus-prisene i
+Award Finder-kilden kan ikke brukes som **faktisk** pris på en ordinær
+billett. I Home Assistant-appen kan brukeren nå lagre en selv observert
+SAS-billettpris fra bookingvinduet. HACS viser observasjonene i egne
+sensorer, skilt fra live-priser og bonusseter. Dette gir **ikke**
+automatiske dynamiske prissøk; en tillatt prisdatakilde kreves.
+Se [SAS Finder-dokumentasjonen](sas_finder/README.md#ordinære-sas-billetter-som-betales-helt-med-poeng-033).
