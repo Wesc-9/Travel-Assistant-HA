@@ -222,6 +222,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Never tag an older intermediate commit if more changes landed
+          # on release while its CI checks were running.
+          CURRENT_RELEASE_SHA="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/release" --jq '.object.sha')"
+          if [ "${GITHUB_SHA}" != "${CURRENT_RELEASE_SHA}" ]; then
+            echo "Superseded CI run. Skipping premature release tag."
+            exit 0
+          fi
           VERSION="$(python -c 'import json;print(json.load(open("custom_components/eurobonus_ha/manifest.json"))["version"])')"
           TAG="v${VERSION}"
           if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
