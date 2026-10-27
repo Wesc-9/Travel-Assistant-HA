@@ -1,0 +1,69 @@
+{
+  "title": "EuroBonus HA 2",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Automated EuroBonus search",
+        "description": "No add-on required. Actual SAS points prices need an authorized JSON provider.",
+        "data": {
+          "origin": "Origin (IATA)",
+          "destination": "Destination (IATA)",
+          "date_from": "Departure from (YYYY-MM-DD, blank = today)",
+          "date_to": "Departure until (YYYY-MM-DD, blank = horizon)",
+          "return_date": "Return date (optional)",
+          "lookahead_days": "Lookahead days",
+          "cabin": "Cabin class",
+          "passengers": "Adults",
+          "max_points": "Maximum observed points per adult",
+          "offer_feed_url": "Authorized SAS Offers JSON URL (HTTPS)",
+          "offer_feed_token": "Provider API token",
+          "enable_skyteam": "Include SkyTeam",
+          "skyteam_api_key": "Seats.aero API key",
+          "skyteam_sources": "Partner programs (flyingblue, delta, virginatlantic)",
+          "scan_start": "Scanning start (HH:MM)",
+          "scan_end": "Scanning end (HH:MM)",
+          "scan_interval_minutes": "Minimum minutes between scans",
+          "batch_days": "Departure dates per scan",
+          "max_requests_per_day": "Daily API limit",
+          "notify_service": "Mobile notify service (optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_config": "Check fields."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Change search",
+        "description": "Leave token fields blank to keep existing tokens.",
+        "data": {
+          "origin": "Origin (IATA)",
+          "destination": "Destination (IATA)",
+          "date_from": "Departure from (YYYY-MM-DD, blank = today)",
+          "date_to": "Departure until (YYYY-MM-DD, blank = horizon)",
+          "return_date": "Return date (optional)",
+          "lookahead_days": "Lookahead days",
+          "cabin": "Cabin class",
+          "passengers": "Adults",
+          "max_points": "Maximum observed points per adult",
+          "offer_feed_url": "Authorized SAS Offers JSON URL (HTTPS)",
+          "offer_feed_token": "Provider API token",
+          "enable_skyteam": "Include SkyTeam",
+          "skyteam_api_key": "Seats.aero API key",
+          "skyteam_sources": "Partner programs (flyingblue, delta, virginatlantic)",
+          "scan_start": "Scanning start (HH:MM)",
+          "scan_end": "Scanning end (HH:MM)",
+          "scan_interval_minutes": "Minimum minutes between scans",
+          "batch_days": "Departure dates per scan",
+          "max_requests_per_day": "Daily API limit",
+          "notify_service": "Mobile notify service (optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_config": "Invalid settings."
+    }
+  }
+}
