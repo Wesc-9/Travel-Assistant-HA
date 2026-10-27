@@ -103,9 +103,9 @@ def _render(form: dict, *, message: str = "", trips: list | None = None,
         + _input("out_to", "Avreise til dato", form["out_to"], kind="date")
         + _input("min_seats", "Min. seter", form["min_seats"], kind="number",
                  extra='min="1" max="9" step="1"')
-        + _input("min_points", "Min. poeng / person (0 = ingen)", form["min_points"],
+        + _input("min_points", "Ønsket min. poeng / person", form["min_points"],
                  kind="number", extra='min="0" max="1000000" step="1000"')
-        + _input("max_points", "Maks. poeng / person (0 = ingen)", form["max_points"],
+        + _input("max_points", "Ønsket maks. poeng / person", form["max_points"],
                  kind="number", extra='min="0" max="1000000" step="1000"')
     )
     rows = ""
@@ -113,7 +113,7 @@ def _render(form: dict, *, message: str = "", trips: list | None = None,
         rows = (
             f'<p>Viser {len(trips)} setealternativer sortert på publisert standardpris. '
             f'Datakilde: {_h(source or "ukjent")}. '
-            'Poeng gjelder hele valgte reisen per person, ikke per flystrekning.</p>'
+            'Referansen gjelder hele reisen per person, ikke per flystrekning. Faktisk tilbud kan være lavere eller høyere.</p>'
         )
         if trips:
             rows += (
