@@ -22,7 +22,7 @@ from .const import DOMAIN
 
 _LOG = logging.getLogger(__name__)
 CONTROLLER_KEY = f"{DOMAIN}_app_schedule"
-_APP_SLUG = re.compile(r"^(?:[a-z0-9]{6,24}_)?sas_finder$")
+_APP_SLUG = re.compile(r"^(?:(?:local|[a-z0-9]{6,24})_)?sas_finder$")
 
 
 def validate_scanner_app(slug: str) -> str:
