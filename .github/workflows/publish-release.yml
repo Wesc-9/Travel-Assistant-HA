@@ -143,6 +143,24 @@ jobs:
               )
               assert EurobonusStartApp.__name__ and EurobonusStopApp.__name__
               print("Manual SAS Finder app controls and overnight windows pass")
+              # A seat-only observation cannot be excluded by an estimate:
+              # it may hide a discounted actual booking below max_points.
+              from custom_components.eurobonus_ha.const import CONF_MAX_POINTS
+              from custom_components.eurobonus_ha.coordinator import EurobonusCoordinator
+              fake = EurobonusCoordinator.__new__(EurobonusCoordinator)
+              fake.preferences = {**DEFAULTS, CONF_MAX_POINTS: 10000}
+              observed = {"origin":"TRD","destination":"ALC","date":"2027-03-21",
+                          "cabin":"economy","points":15000,
+                          "points_is_estimate":True,"provider_fare_quote_available":False}
+              results = EurobonusCoordinator._filter(fake,[observed])
+              assert len(results) == 1, results
+              assert results[0]["points_require_booking_check"] is True, results
+              assert results[0]["within_points_budget"] is None, results
+              real_quote = {**observed,"points_is_estimate":False,
+                            "provider_fare_quote_available":True}
+              assert EurobonusCoordinator._filter(fake,[real_quote]) == []
+              print("Price-ceiling safety: actual quotes filtered, unverified seat observations retained")
+
 
               # Actual coordinator button behavior under the HA runtime:
               # one route per click, never a background loop; saved progress.
