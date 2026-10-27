@@ -245,10 +245,9 @@ _original_lifespan = app.router.lifespan_context
 async def _ha_lifespan(instance):
     async with _original_lifespan(instance):
         task = None
-        if (
-            os.environ.get("AF_HA_SCAN_ON_START", "false") == "true"
-            and os.environ.get("AF_SCHEDULER_ENABLED", "false") == "true"
-        ):
+        # A single bounded startup scan must also work when the daily
+        # schedule is disabled and the HACS manual Start button is used.
+        if os.environ.get("AF_HA_SCAN_ON_START", "false") == "true":
             task = asyncio.create_task(
                 _scan_configured_routes(instance.state.services),
                 name="eurobonus_ha_startup_scan",
