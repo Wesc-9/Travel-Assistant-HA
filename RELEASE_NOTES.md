@@ -1,16 +1,14 @@
-# EuroBonus HA v0.6.2 – bare SAS Award Finder
+# EuroBonus HA v0.6.3 – SAS Award Finder som eneste kilde og komplett appstyring
 
-- **Globale tidsplaner:** Én felles appstyring for alle opprettede EuroBonus-søk. HACS overstyrer ikke innstillinger i en allerede fungerende skanner før appen er valgt.
-- **Én datakilde:** SAS Award Finder. Seats.aero, awardflights CSV og eksterne søkekilder brukes ikke lenger av Home Assistant-integrasjonen. Eksisterende valg migreres i minnet; ruter, poengfilter og mobilvalg bevares.
-- Ny HACS-side **SAS Award Finder – skanner og tidsstyring**. Velg den installerte Home Assistant OS-appen med Home Assistant sin egen appvelger, og angi ønsket nattlig kjørevindu, nettverksoppdateringer, overvåkingsintervall og daglig forespørselsbudsjett.
-- HACS deler **ikke-hemmelige** scannerinnstillinger via `/share/eurobonus/scanner_settings.json`. Appens passord forblir i Supervisor. Endringene brukes ved neste appstart.
-- Automatisk appstyring er av som standard. Når det er aktivert, bruker integrasjonen Home Assistants egne `hassio.app_start` og `hassio.app_stop`-handlinger. Containeren skal være helt stoppet utenfor valgt tidsvindu.
-- **Tur-retur rettet:** SAS Award Finder lagrer begge flyretningene under ruten som ble skannet. EuroBonus HA skiller nå korrekt mellom `outbound` og `inbound`, og vender faktisk reiseretning før sammenkobling av ut- og hjemreise.
-- HACS-søk kan nå gå **365 dager frem**, slik at blant annet mars–mai 2027 kan vises.
-- Gamle kildesensorer, skanneknapper og tilbudssensorer er fjernet fra aktive entiteter. Beholdt: søketreff, estimert poengpris, beste reise, søkestatus, sist kontrollert, samlet beregning og testvarsel.
-- Beregnet poengsum merkes som **estimat**, ikke en verifisert pris. Unngår falske prisfall/rabattvarsler på grunnlag av kun observerte SAS-bonusseter.
-- Krever den separate Home Assistant OS-appen oppdatert til **0.2.1**. HACS-integrasjonen er **0.6.2**.
+- **Kun SAS Award Finder** brukes som kilde i Home Assistant-integrasjonen; gamle kildevalg blir ignorert.
+- Nye, alltid tilgjengelige knapper på EuroBonus-enheten: **Start SAS Award Finder** og **Stopp SAS Award Finder**.
+- Start og stopp bruker Home Assistant Supervisor sine dokumenterte `hassio.app_start` og `hassio.app_stop`-handlinger.
+- Manuell start utløser ett avgrenset søk på de valgte rutene, også når daglig tidsplan er av. Manuell stopp stanser appen uten å slette lagrede seter.
+- Flere reisesøk deler én tidsplan for den samme appen, slik at ulike søk ikke forsøker å starte og stoppe den samtidig.
+- HACS sjekker at valgt app faktisk er SAS Award Finder før handlinger kan utføres.
+- Innstillingene skrives uten passord til en delt JSON-fil og trer i kraft ved neste oppstart av scanner-appen.
+- Poengfilteret forblir redigerbart i **Konfigurer → Poenggrense**. Det filtrerer estimater basert på SAS-pristabellen, **ikke live bonuspriser** og kan ikke garantere rabattseter under vanlig poengpris.
+- Automatiske kjøreperioder er av som standard. Anbefalt testvindu: 02:00–04:00.
+- Scanner-appens egen versjon er nå **0.2.3** og må oppdateres separat via Home Assistant → Apper.
 
-**Ingen endring i SAS-innlogging:** Integrasjonen lagrer ikke SAS-login, app-passord eller private tokens. HACS installerer ikke selve appen. Søke- og tidsstyringsfunksjonene må fortsatt prøves på brukerens egen Home Assistant OS-installasjon.
-
-- v0.6.2: Samlet start/stoppstyring for flere søk, ekstra sjekk av at valgt app faktisk er SAS Award Finder, og tydelig feilhåndtering dersom Supervisor ikke starter/stopper appen.
+**Gjenstår lokalt:** Full ende-til-ende-verifisering av automatisk skanning, appstyring og mobilvarsling på brukerens Home Assistant OS mini-PC. GitHub-tester kan ikke erstatte denne kontrollen.
