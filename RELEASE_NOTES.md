@@ -1,16 +1,17 @@
-# EuroBonus HA v0.6.4 – SAS Award Finder som eneste kilde og komplett appstyring
+# EuroBonus HA v0.6.5 + SAS Finder HA OS-app v0.2.4
 
-- **Kun SAS Award Finder** brukes som kilde i Home Assistant-integrasjonen; gamle kildevalg blir ignorert.
-- Nye, alltid tilgjengelige knapper på EuroBonus-enheten: **Start SAS Award Finder** og **Stopp SAS Award Finder**.
-- Start og stopp bruker Home Assistant Supervisor sine dokumenterte `hassio.app_start` og `hassio.app_stop`-handlinger.
-- Manuell start utløser ett avgrenset søk på de valgte rutene, også når daglig tidsplan er av. Manuell stopp stanser appen uten å slette lagrede seter.
-- Flere reisesøk deler én tidsplan for den samme appen, slik at ulike søk ikke forsøker å starte og stoppe den samtidig.
-- HACS sjekker at valgt app faktisk er SAS Award Finder før handlinger kan utføres.
-- Innstillingene skrives uten passord til en delt JSON-fil og trer i kraft ved neste oppstart av scanner-appen.
-- Poengfilteret forblir redigerbart i **Konfigurer → Poenggrense**. Det filtrerer estimater basert på SAS-pristabellen, **ikke live bonuspriser** og kan ikke garantere rabattseter under vanlig poengpris.
-- Automatiske kjøreperioder er av som standard. Anbefalt testvindu: 02:00–04:00.
-- Scanner-appens egen versjon er nå **0.2.3** og må oppdateres separat via Home Assistant → Apper.
+## Korrekte referansepriser og trygg håndtering av ukjent faktisk pris
 
-**Gjenstår lokalt:** Full ende-til-ende-verifisering av automatisk skanning, appstyring og mobilvarsling på brukerens Home Assistant OS mini-PC. GitHub-tester kan ikke erstatte denne kontrollen.
+- Én felles kilde for SAS sin gjeldende publiserte poengtabell (gyldig fra 1. desember 2025): EuroBonus HA beregner standardprisen per rute/reiseklasse og deler verdiene med SAS Finder-appen via `scanner_settings.json`. Eksempel TRD–ALC Economy: **15 000 poeng én vei**, ikke den tidligere gamle seed-verdien 16 000.
+- Scannerens **/points**-side viser disse offisielle *referanseprisene*, ikke sitt opprinnelige tabellestimat. Ukjente kombinasjoner viser ukjent.
+- Søk på maks/min poeng fungerer som et ønsket **budsjett**, men har ingen autoritativ kampanjepris. Tilgjengelige bonusseter **skjules ikke** bare fordi referanseprisen er over budsjettet. En faktisk pris må innhentes hos SAS før treffet kan godkjennes som innenfor budsjettet.
+- Ny sensor **Seter med ukjent faktisk poengpris**; sensoren **Laveste bekreftede poengpris** viser ukjent uten faktisk billettpristilbud.
+- Nye-seter-varsler beholdes og merkes med at faktisk billettpris ikke er kjent. Estimerte prisendringer kan **ikke** sendes som ekte prisfallsvarsler.
+- Flere eksisterende HACS-søk deler offisiell pristabell og skannerkontroll. Passord forblir i Home Assistant OS-appens konfigurasjon.
+- Scanner-appen v0.2.4 inkluderer `fare_catalog.py` i wrapper-Docker-imaget. Originalt SAS Award Finder-prosjekt distribueres ikke på nytt som kildekode av dette repoet.
 
-- Endelig HACS v0.6.4 inkluderer første-skanning som stille varslingsreferanse, varsler bare ved nye observerte seter, samt manuell start/stopp fra Home Assistant og stabil daglig plan.
+## Viktig begrensning
+
+SAS sitt award-finder-feed inneholder setetilgjengelighet, men ikke faktisk poengpris, reiseavgifter eller billettype. Derfor kan ingen av dagens filtre bevise at en TRD–ALC-reise koster 8 000 poeng. Vi har rettet prisvisning og søkesikkerhet, **ikke bygget et fungerende live tilbudspris-API**. Et slikt API krever godkjent tilgang og egen verifisering av faktiske pristilbud.
+
+Etter oppdatering av **begge** Home Assistant-komponenter må den faktiske funksjonen testes på brukerens mini-PC.
