@@ -32,10 +32,10 @@ def schema(values):
         field("adults"):number(1,9),field("children"):number(0,6),field("infants"):number(0,6),
         field("direct"):bool,optional("suppliers"):str,
         field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person"] if flight else ["total","per_person","per_night"],"budget_mode"),
-        field("interval"):number(60,1440),optional("notify_service"):str,
+        field("price_drop_percent"):number(0,90),field("interval"):number(60,1440),optional("notify_service"):str,
     }
     if flight:
-        fields.update({field("checked_bag"):number(0,21),field("carryon_bag"):number(0,21)})
+        fields.update({field("checked_bag"):number(0,20),field("carryon_bag"):number(0,20)})
     else:
         fields.update({
             optional("countries"):str,optional("excluded_countries"):str,optional("destination"):str,optional("hotel"):str,

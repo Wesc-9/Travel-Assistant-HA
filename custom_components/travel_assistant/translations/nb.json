@@ -48,7 +48,8 @@
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
           "departure_end": "Seneste avreise (ÅÅÅÅ-MM-DD, tom = ingen egen grense)",
           "checked_bag": "Innsjekkede kolli totalt",
-          "carryon_bag": "Håndbagasjekolli totalt"
+          "carryon_bag": "Håndbagasjekolli totalt",
+          "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)"
         }
       }
     },
@@ -104,7 +105,8 @@
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
           "departure_end": "Seneste avreise (ÅÅÅÅ-MM-DD, tom = ingen egen grense)",
           "checked_bag": "Innsjekkede kolli totalt",
-          "carryon_bag": "Håndbagasjekolli totalt"
+          "carryon_bag": "Håndbagasjekolli totalt",
+          "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)"
         }
       }
     },
@@ -219,6 +221,21 @@
         "hotel_key": {
           "name": "Hotell-ID",
           "description": "Hotel key from the current offer or saved favorite"
+        }
+      }
+    },
+    "get_price_history": {
+      "name": "Hent prishistorikk",
+      "description": "Henter lokale observerte dagspriser.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor"
+        },
+        "key": {
+          "name": "Tilbuds-ID eller search"
+        },
+        "days": {
+          "name": "Dager"
         }
       }
     }

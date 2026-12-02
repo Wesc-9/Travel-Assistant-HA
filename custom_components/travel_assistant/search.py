@@ -9,7 +9,7 @@ URL = "https://www.restplass.no/services/charter/api_search"
 FEATURES = ("ac", "adultsonly", "apartment", "bar", "childspool", "gym", "heatedpool", "kidsclub", "pool", "seaview", "restaurant", "spa")
 BOARDS = ("any", "breakfast", "half_board", "full_board", "all_inclusive")
 FIELDS = ("offer_id", "hotel_name", "destination_name", "country_code", "country_name", "origin_airport_code", "destination_airport_code", "departure_date", "return_date", "number_of_nights", "room_type", "supplier_name", "total_price", "price_per_pers", "currency", "rating", "guest_rating", "hotel_image", "url", "features", "distance_beach", "distance_centre", "distance_airport", "temp_air_day", "temp_water")
-DEFAULTS = dict(travel_type="package", destination_airports="", excluded_countries="", suppliers="", departure_end="", checked_bag=0, carryon_bag=0, name="Reisesøk", airports="OSL", countries="", destination="", hotel="", adults=2, children=0, infants=0, nights=7, nights_max=0, stars=0, guest_rating=0, board="any", features=[], direct=False, beach=-1, temperature=0, budget=25000, budget_mode="total", interval=60, notify_service="", enabled=True, date_mode="fixed", lead_days=0, horizon_days=90, category="any", water_temperature=0, centre=-1, airport_distance=-1)
+DEFAULTS = dict(price_drop_percent=0, travel_type="package", destination_airports="", excluded_countries="", suppliers="", departure_end="", checked_bag=0, carryon_bag=0, name="Reisesøk", airports="OSL", countries="", destination="", hotel="", adults=2, children=0, infants=0, nights=7, nights_max=0, stars=0, guest_rating=0, board="any", features=[], direct=False, beach=-1, temperature=0, budget=25000, budget_mode="total", interval=60, notify_service="", enabled=True, date_mode="fixed", lead_days=0, horizon_days=90, category="any", water_temperature=0, centre=-1, airport_distance=-1)
 
 def codes(value, size):
     items = list(dict.fromkeys(x.strip().upper() for x in value.split(",") if x.strip()))
@@ -151,9 +151,27 @@ def parse(payload):
         raise ValueError("No valid NOK offers in nonempty response")
     return sorted(offers, key=lambda x: x["total_price"])
 
+def baggage_info(offer, config):
+    """Only explicit provider confirmation qualifies as included in total."""
+    if offer.get("travel_type") != "flight":
+        return {"status":"unknown"}
+    raw = offer.get("baggage")
+    if isinstance(raw,dict) and raw.get("included_in_total_price") is True:
+        checked, carryon, fee = (raw.get(k) for k in ("checked_bags","carryon_bags","fee_amount"))
+        if all(type(x) is int and x >= 0 for x in (checked,carryon,fee)) and fee <= offer["total_price"]:
+            return {"status":"included","checked_bags":checked,"carryon_bags":carryon,"fee_amount":fee}
+    if not config.get("checked_bag") and not config.get("carryon_bag") and raw is None:
+        return {"status":"not_requested"}
+    return {"status":"unknown"}
+
+def baggage_matches(offer, c):
+    info=baggage_info(offer,c)
+    checked,carryon=c.get("checked_bag",0),c.get("carryon_bag",0)
+    return not (checked or carryon) or (info["status"]=="included" and info["checked_bags"]>=checked and info["carryon_bags"]>=carryon)
+
 def identity(offer):
     if offer.get("travel_type") == "flight":
-        return hashlib.sha256(json.dumps([offer.get(k) for k in ("travel_type","supplier_name","legs","baggage")],sort_keys=True).encode()).hexdigest()
+        return hashlib.sha256(json.dumps([offer.get(k) for k in ("travel_type","supplier_name","legs")] + [{k: (offer.get("baggage") or {}).get(k) for k in ("checked_bags","carryon_bags","included_in_total_price")}],sort_keys=True).encode()).hexdigest()
     fields = ("hotel_name", "country_code", "destination_name", "origin_airport_code", "destination_airport_code", "departure_date", "return_date", "room_type", "supplier_name")
     return hashlib.sha256(json.dumps([offer.get(k) for k in fields], ensure_ascii=False).encode()).hexdigest()
 
@@ -189,7 +207,7 @@ def satisfies_filters(offer, c, today):
     if c.get("travel_type")=="flight":
         if c["direct"] and not all(type(leg.get("stop_quantity")) is int and leg["stop_quantity"]==0 for leg in offer.get("legs",[]) or [{}]):
             return False
-        if (c.get("checked_bag") or c.get("carryon_bag")) and not isinstance(offer.get("baggage"),dict):
+        if not baggage_matches(offer,c):
             return False
         return True
     if countries != [""] and offer.get("country_code") not in countries:

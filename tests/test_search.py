@@ -15,6 +15,7 @@ s = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = s
 spec.loader.exec_module(s)
 from travel_assistant.flight import parse_flights
+from travel_assistant.history import PriceHistory,scope_key,stats
 
 class SearchTests(unittest.TestCase):
     def setUp(self):
@@ -101,10 +102,13 @@ class SearchTests(unittest.TestCase):
         self.assertNotIn("features",q)
         def leg(a,b,d):
             return {"departure":{"airport_code":a,"datetime":d},"arrival":{"airport_code":b,"datetime":d},"stop_quantity":0}
-        raw={"supplier":"Test","total_price":{"amount":7000,"currency_code":"NOK"},"origin_destinations":[leg("OSL","AGP","2027-01-10"),leg("AGP","OSL","2027-01-17")],"trip_duration_nights":7,"url":"https://example.com/offer","baggage":{"checked_bag":2}}
+        raw={"supplier":"Test","total_price":{"amount":7000,"currency_code":"NOK"},"origin_destinations":[leg("OSL","AGP","2027-01-10"),leg("AGP","OSL","2027-01-17")],"trip_duration_nights":7,"url":"https://example.com/offer",baggage":{"checked_bags":2,"carryon_bags":0,"fee_amount":500,"included_in_total_price":True}}
         offer=parse_flights({"offers":[raw]})[0]
         self.assertTrue(s.satisfies_filters(offer,self.c,self.today))
         self.assertFalse(s.satisfies_filters({**offer,"baggage":None},self.c,self.today))
+        self.assertFalse(s.satisfies_filters({**offer,"baggage":{**offer["baggage"],"included_in_total_price":False}},self.c,self.today))
+        self.assertFalse(s.satisfies_filters({**offer,"baggage":{**offer["baggage"],"checked_bags":1}},self.c,self.today))
+        self.assertEqual(s.identity(offer),s.identity({**offer,"baggage":{**offer["baggage"],"fee_amount":900}}))
         self.assertEqual(parse_flights({"offers":[]}),[])
         with self.assertRaises(ValueError):
             parse_flights({"offers":[{**raw,"total_price":{"amount":7000,"currency_code":"EUR"}}]})
@@ -113,6 +117,21 @@ class SearchTests(unittest.TestCase):
         self.c.update(budget_mode="per_night",budget=1000)
         self.assertTrue(s.matching({"total_price":7000,"number_of_nights":7},self.c))
         self.assertFalse(s.matching({"total_price":7001,"number_of_nights":7},self.c))
+
+    def test_history(self):
+        h=PriceHistory()
+        scope=scope_key(self.c)
+        for day,price in [(date(2026,11,29),10000),(date(2026,11,30),12000),(date(2026,12,1),11000)]:
+            h.record(scope,{"a":price},day)
+        self.assertTrue(h.qualifies(scope,"a",self.today,8000,20))
+        self.assertFalse(h.qualifies(scope,"missing",self.today,8000,20))
+        self.assertEqual(scope_key({**self.c,"budget":1}),scope)
+        self.assertNotEqual(scope_key({**self.c,"adults":3}),scope)
+        h.record(scope,{"a":8000},self.today)
+        h.record(scope,{"a":9000},self.today)
+        self.assertEqual(stats(h.get(scope,"a",self.today,30))["lowest"],8000)
+        self.assertEqual(len(h.get(scope,"search",self.today,30)),4)
+        self.assertEqual(h.compare(scope,"a",self.today,8000)["median"],11000)
 
     def test_route_cap(self):
         self.c["countries"]="EG, ES, GR"

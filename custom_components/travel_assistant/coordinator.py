@@ -9,6 +9,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .flight import FLIGHT_URL, parse_flights
+from .history import PriceHistory, scope_key
+from .search import baggage_info
 from .search import URL, queries, parse, identity, satisfies_filters, matching, total_budget, notify_services, DEFAULTS
 
 _LOGGER = logging.getLogger(__name__)
@@ -19,6 +21,9 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.settings = {**DEFAULTS, **entry.data, **entry.options}
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.sent = {}
+        self.history_store = Store(hass, 1, f"{DOMAIN}.history.{entry.entry_id}")
+        self.history = PriceHistory()
+        self.history_scope = scope_key(self.settings)
         self.favorites = {}
         self.favorite_store = Store(hass, 1, f"{DOMAIN}.favorites.{entry.entry_id}")
         self.favorite_lock = asyncio.Lock()
@@ -31,6 +36,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         if isinstance(data, dict):
             self.sent = data.get("sent", {}) if isinstance(data.get("sent"), dict) else {}
 
+        self.history = PriceHistory(await self.history_store.async_load())
         favorites = await self.favorite_store.async_load()
         if isinstance(favorites, dict):
             self.favorites = {k:v for k,v in favorites.items() if isinstance(k,str) and isinstance(v,dict)}
@@ -66,10 +72,19 @@ class TravelCoordinator(DataUpdateCoordinator):
             for offer in await self._fetch(q):
                 if not satisfies_filters(offer, self.settings, today):
                     continue
+                offer["bag_info"] = baggage_info(offer,self.settings)
                 key = identity(offer)
+                offer["history_key"] = key
                 if key not in combined or offer["total_price"] < combined[key]["total_price"]:
                     combined[key] = offer
         return sorted(combined.values(), key=lambda o: o["total_price"])
+
+    def alert_key(self,offer):
+        return self.history_scope+":"+identity(offer)
+
+    def alert_eligible(self,offer,today):
+        key=identity(offer)
+        return (matching(offer,self.settings) or self.history.qualifies(self.history_scope,key,today,offer["total_price"],self.settings["price_drop_percent"])) and offer["total_price"] < self.sent.get(self.alert_key(offer),float("inf"))
 
     async def _async_update_data(self):
         today = dt_util.now().date()
@@ -80,7 +95,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             return {"status": "expired", "offers": [], "matches": []}
         try:
             offers = await self._search(qs, today)
-            candidates = [o for o in offers if matching(o, self.settings) and o["total_price"] < self.sent.get(identity(o), float("inf"))]
+            candidates = [o for o in offers if self.alert_eligible(o,today)]
             if candidates:
                 # Re-query only the applicable origin/country combination, once.
                 candidate = candidates[0]
@@ -92,9 +107,18 @@ class TravelCoordinator(DataUpdateCoordinator):
                     except (ClientError, asyncio.TimeoutError, ValueError, UpdateFailed) as exc:
                         _LOGGER.warning("Travel alert could not be rechecked: %s", type(exc).__name__)
                     else:
-                        confirmed = next((o for o in verified if identity(o) == identity(candidate) and matching(o, self.settings) and o["total_price"] < self.sent.get(identity(o), float("inf"))), None)
+                        confirmed = next((o for o in verified if identity(o) == identity(candidate) and self.alert_eligible(o,today)), None)
                         if confirmed:
                             await self._alert(confirmed)
+                            offers = [confirmed if identity(o)==identity(confirmed) else o for o in offers]
+                            offers.sort(key=lambda o:o["total_price"])
+            for offer in offers:
+                offer["comparison"] = self.history.compare(self.history_scope,identity(offer),today,offer["total_price"])
+            self.history.record(self.history_scope,{identity(o):o["total_price"] for o in offers},today)
+            try:
+                await self.history_store.async_save(self.history.series)
+            except Exception:
+                _LOGGER.exception("Unable to persist price history")
             self.last_success = dt_util.utcnow()
             return {"status": "ok", "offers": offers[:10], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
         except (ClientError, asyncio.TimeoutError, ValueError) as exc:
@@ -102,12 +126,16 @@ class TravelCoordinator(DataUpdateCoordinator):
 
     async def _alert(self, offer):
         price = offer["total_price"]
-        title = f"Reisetilbud: {offer['hotel_name']}"
+        title = f"Reisetilbud: {offer['hotel_name']}" if matching(offer,self.settings) else f"Prisfall: {offer['hotel_name']}"
+        bag=offer.get("bag_info",{})
+        bag_text=(f"Bagasje medregnet: {bag['checked_bags']} innsjekket, {bag['carryon_bags']} håndbagasje; {bag['fee_amount']} kr av totalprisen." if bag.get("status")=="included" else "Ekstra bagasje ikke bestilt i søket." if bag.get("status")=="not_requested" else "Bagasje: ukjent, sjekk arrangør.")
+        comparison=self.history.compare(self.history_scope,identity(offer),dt_util.now().date(),price)
+        drop_text=f" {comparison['discount_percent']} % mot median av tidligere observerte dagspriser." if comparison["discount_percent"] is not None else ""
         budget_label = f"{self.settings['budget']:,} kr per natt" if self.settings["budget_mode"] == "per_night" else f"{total_budget(self.settings):,} kr totalt"
         message = (f"{price:,} kr totalt · {offer['destination_name'] if 'destination_name' in offer else ''} · "
                    f"{offer['departure_date'][:10]} – {offer['return_date'][:10]} · "
                    f"{offer['origin_airport_code']} · {offer['supplier_name']}. "
-                   f"Makspris: {budget_label}. Pris kan endres før booking.")
+                   f"Makspris: {budget_label}. {bag_text}{drop_text} Pris kan endres før booking.")
         try:
             await self.hass.services.async_call("persistent_notification", "create", {"title": title, "message": message + "\n\n" + offer["url"], "notification_id": f"{DOMAIN}_{self.entry.entry_id}"}, blocking=True)
             for service in notify_services(self.settings):
@@ -118,7 +146,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         except Exception:
             _LOGGER.exception("Travel notification failed; will retry on a later successful search")
             return
-        self.sent[identity(offer)] = price
+        self.sent[self.alert_key(offer)] = price
         self.sent = dict(list(self.sent.items())[-250:])
         try:
             await self.store.async_save({"sent": self.sent})

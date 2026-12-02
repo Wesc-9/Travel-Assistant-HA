@@ -48,7 +48,8 @@
           "suppliers": "Allowed suppliers (exact names, comma separated)",
           "departure_end": "Latest departure (YYYY-MM-DD, blank = no separate limit)",
           "checked_bag": "Total checked bags",
-          "carryon_bag": "Total carry-on bags"
+          "carryon_bag": "Total carry-on bags",
+          "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)"
         }
       }
     },
@@ -104,7 +105,8 @@
           "suppliers": "Allowed suppliers (exact names, comma separated)",
           "departure_end": "Latest departure (YYYY-MM-DD, blank = no separate limit)",
           "checked_bag": "Total checked bags",
-          "carryon_bag": "Total carry-on bags"
+          "carryon_bag": "Total carry-on bags",
+          "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)"
         }
       }
     },
@@ -219,6 +221,21 @@
         "hotel_key": {
           "name": "Hotel key",
           "description": "Hotel key from the current offer or saved favorite"
+        }
+      }
+    },
+    "get_price_history": {
+      "name": "Get price history",
+      "description": "Returns locally observed daily prices.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor"
+        },
+        "key": {
+          "name": "Offer key or search"
+        },
+        "days": {
+          "name": "Days"
         }
       }
     }
