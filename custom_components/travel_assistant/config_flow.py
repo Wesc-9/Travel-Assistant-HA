@@ -9,11 +9,11 @@ from .const import DOMAIN
 from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services
 from .locations import airport_options, country_options, selected_codes, canonical_codes
 from .climate import SETTINGS as CLIMATE_SETTINGS
-from .form_input import flatten_form, mobile_options, mobile_services, DATE_FIELDS, date_input, date_error
+from .form_input import flatten_form, mobile_options, mobile_services, DATE_FIELDS, date_input, date_error, WATCH_SETTINGS, categories, group_fields
 
 def defaults():
     today=dt_util.now().date()
-    return {**DEFAULTS,"start":str(today),"end":str(today+timedelta(days=90))}
+    return {**DEFAULTS,**WATCH_SETTINGS,"start":str(today),"end":str(today+timedelta(days=90))}
 
 def select(options,key,multiple=False):
     return selector.SelectSelector(selector.SelectSelectorConfig(options=list(options),translation_key=key,multiple=multiple))
@@ -48,6 +48,15 @@ def schema(values,hass):
     def mobile_field():
         options=mobile_options(hass.services.async_services().get('notify',{}),values.get('notify_service',''))
         return {vol.Optional('notify_service',default=mobile_services(values.get('notify_service',''))):selector.SelectSelector(selector.SelectSelectorConfig(options=options,multiple=True,mode=selector.SelectSelectorMode.DROPDOWN))}
+    def notification_fields():
+        fields={vol.Required(k,default=values.get(k,v)):bool for k,v in WATCH_SETTINGS.items() if type(v) is bool}
+        fields.update({vol.Required("watch_priority",default=values.get("watch_priority","normal")):select(["normal","high"],"watch_priority"),
+            vol.Required("quiet_start",default=values.get("quiet_start","23:00:00")):selector.TimeSelector(),
+            vol.Required("quiet_end",default=values.get("quiet_end","07:00:00")):selector.TimeSelector(),
+            vol.Required("digest_hour",default=values.get("digest_hour",18)):number(0,23)})
+        if values.get("watch_mode")=="market":
+            fields={k:v for k,v in fields.items() if k.schema in ("watch_priority","adaptive_polling")}
+        return fields
     def climate_fields():
         def climate_slider(k,low,high,unit):
             return (vol.Required(k,default=values.get(k,CLIMATE_SETTINGS[k])),selector.NumberSelector(selector.NumberSelectorConfig(min=low,max=high,step=1,unit_of_measurement=unit,mode=selector.NumberSelectorMode.SLIDER)))
@@ -67,7 +76,7 @@ def schema(values,hass):
             field("adults"):number(1,8),optional("hotel_children_ages"):str,field("stars"):number(0,5),field("guest_rating"):vol.All(vol.Coerce(float),vol.Range(min=0,max=10)),
             field("features"):select(HOTEL_FEATURES,"features",True),**climate_fields(),vol.Required("hotel_free_cancellation",default=values.get("hotel_free_cancellation",False)):bool,
             field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person","per_night"],"budget_mode"),
-            field("price_drop_percent"):number(0,90),field("interval"):number(1440,10080),**mobile_field()})
+            field("price_drop_percent"):number(0,90),field("interval"):number(1440,10080),**mobile_field(),**notification_fields()})
     def location_field(key,options):
         return (vol.Optional(key,default=selected_codes(values.get(key,""))),selector.SelectSelector(selector.SelectSelectorConfig(options=options,multiple=True,custom_value=True,mode=selector.SelectSelectorMode.DROPDOWN)))
     flight=values.get("travel_type")=="flight"
@@ -78,7 +87,7 @@ def schema(values,hass):
         field("adults"):number(1,9),field("children"):number(0,6),field("infants"):number(0,6),
         field("direct"):bool,optional("suppliers"):str,
         field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person"] if flight else ["total","per_person","per_night"],"budget_mode"),
-        field("price_drop_percent"):number(0,90),field("interval"):number(60,1440),**mobile_field(),
+        field("price_drop_percent"):number(0,90),field("interval"):number(60,1440),**mobile_field(),**notification_fields(),
     }
     if flight:
         fields.update({field("checked_bag"):number(0,20),field("carryon_bag"):number(0,20)})
@@ -97,6 +106,14 @@ def schema(values,hass):
         })
     if values.get("favorite_hotel_key"):
         fields={k:v for k,v in fields.items() if k.schema!="hotel"}
+    return vol.Schema(fields)
+
+def category_schema(values,hass,category):
+    full=schema(values,hass)
+    allowed=group_fields(values.get("travel_type","package"),category)
+    fields={k:v for k,v in full.schema.items() if k.schema in allowed}
+    if category=="notifications" and values.get("watch_mode")=="market":
+        fields={k:v for k,v in fields.items() if k.schema not in ("notify_service","price_drop_percent","interval")}
     return vol.Schema(fields)
 
 def normalize_locations(values):

@@ -16,6 +16,7 @@ from .hybrid import enabled as hybrid_enabled, schedule, advance
 from .locations import AIRPORTS, selected_codes
 from .request_pool import DeferredSearch
 from .history import scope_key
+from .form_input import WATCH_SETTINGS, quiet_now
 from .archive import Archive
 from .search import baggage_info
 from .search import URL, queries, parse, identity, satisfies_filters, matching, total_budget, notify_services, DEFAULTS
@@ -25,9 +26,11 @@ _LOGGER = logging.getLogger(__name__)
 class TravelCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry):
         self.entry = entry
-        self.settings = {**DEFAULTS, **entry.data, **entry.options}
+        self.settings = {**DEFAULTS, **WATCH_SETTINGS, **entry.data, **entry.options}
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.sent = {}
+        self.digest_day=None
+        self.base_interval=1440 if self.settings['watch_mode']=='market' else self.settings['interval']
         self.history_store = Store(hass, 1, f"{DOMAIN}.history.{entry.entry_id}")
         self.archive = hass.data[DOMAIN]["_archive"]
         self.history_error = False
@@ -63,6 +66,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         data = await self.store.async_load()
         if isinstance(data, dict):
             self.sent = data.get("sent", {}) if isinstance(data.get("sent"), dict) else {}
+            self.digest_day=data.get("digest_day")
 
         try:
             await self.hass.async_add_executor_job(self.archive.initialize)
@@ -110,7 +114,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             payload=await self.hotel_client.fetch(q,self.settings["hotel_api_key"])
             return parse_hotels(payload,dict(q),self.settings)
         flight=self.settings.get("travel_type")=="flight"
-        payload=await self.pool.fetch(FLIGHT_URL if flight else URL,q,fresh=fresh)
+        payload=await self.pool.fetch(FLIGHT_URL if flight else URL,q,fresh=fresh,priority=self.settings.get('watch_priority')=='high')
         return (parse_flights if flight else parse)(payload)
 
     async def _search(self, qs, today, fresh=False):
@@ -201,11 +205,12 @@ class TravelCoordinator(DataUpdateCoordinator):
         return self.history_scope+":"+identity(offer)
 
     def alert_eligible(self,offer,today):
-        if self.settings["watch_mode"]=="market":
+        if self.settings["watch_mode"]=="market" or quiet_now(self.settings,dt_util.now()):
             return False
         key=identity(offer)
         drop = self.comparisons.get(key,{}).get("discount_percent")
-        return (matching(offer,self.settings) or (self.settings["price_drop_percent"] and drop is not None and drop>=self.settings["price_drop_percent"])) and offer["total_price"] < self.sent.get(self.alert_key(offer),float("inf"))
+        record=self.comparisons.get(key,{}).get("new_record",False)
+        return ((self.settings.get("record_alert") and record) or matching(offer,self.settings) or (self.settings["price_drop_percent"] and drop is not None and drop>=self.settings["price_drop_percent"])) and offer["total_price"] < self.sent.get(self.alert_key(offer),float("inf"))
 
     async def _compare(self,offers,today):
         try:
@@ -218,6 +223,7 @@ class TravelCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self):
         today = dt_util.now().date()
         self.last_search_stats={}
+        self.update_interval=timedelta(minutes=self.base_interval)
         if not self.settings["enabled"]:
             return {"status": "paused", "offers": [], "matches": []}
         if self.settings.get("travel_type")=="hotel" and not self.settings.get("hotel_storage_confirmed"):
@@ -272,13 +278,32 @@ class TravelCoordinator(DataUpdateCoordinator):
                 _LOGGER.exception("Unable to persist price history; check disk space")
             if complete or broad_complete:
                 self.last_success = dt_util.utcnow()
+            if self.settings.get("adaptive_polling") and self.settings["watch_mode"]!="market" and not candidates and complete:
+                self.update_interval=timedelta(minutes=min(1440,self.base_interval*2))
+            await self._digest(offers,dt_util.now())
             return {"status": "ok" if complete else "partial", "offers": offers[:10], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
         except DeferredSearch:
+            if self.settings.get("adaptive_polling"):
+                self.update_interval=timedelta(minutes=min(1440,self.base_interval*2))
             if not self.last_search_stats:
                 self.last_search_stats={"routes_completed":0,"routes_total":len(qs)}
             return {"status":"deferred","offers":[],"matches":[]}
         except (ClientError, asyncio.TimeoutError, ValueError) as exc:
             raise UpdateFailed(f"Restplass lookup failed: {type(exc).__name__}") from exc
+
+    async def _digest(self,offers,now):
+        if not self.settings.get("daily_digest") or self.settings["watch_mode"]!="alert" or quiet_now(self.settings,now) or now.hour<self.settings.get("digest_hour",18) or self.digest_day==str(now.date()) or not offers:
+            return
+        lines=[f"{o['hotel_name']}: {o['total_price']:,} NOK" for o in offers[:3]]
+        message="Beste observerte priser i denne kjøringen (ikke en full markedssammenligning):\n"+"\n".join(lines)
+        try:
+            for service in notify_services(self.settings):
+                await self.hass.services.async_call("notify",service,{"title":"Reiseoversikt: "+self.entry.title,"message":message},blocking=True)
+            await self.hass.services.async_call("persistent_notification","create",{"title":"Reiseoversikt: "+self.entry.title,"message":message,"notification_id":f"{DOMAIN}_digest_{self.entry.entry_id}"},blocking=True)
+            self.digest_day=str(now.date())
+            await self.store.async_save({"sent":self.sent,"digest_day":self.digest_day})
+        except Exception:
+            _LOGGER.warning("Travel digest could not be delivered")
 
     async def _alert(self, offer):
         price = offer["total_price"]
@@ -314,6 +339,6 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.sent[self.alert_key(offer)] = price
         self.sent = dict(list(self.sent.items())[-250:])
         try:
-            await self.store.async_save({"sent": self.sent})
+            await self.store.async_save({"sent": self.sent,"digest_day":self.digest_day})
         except Exception:
             _LOGGER.exception("Unable to persist travel alert history")

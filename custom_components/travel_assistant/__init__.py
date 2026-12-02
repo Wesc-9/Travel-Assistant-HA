@@ -26,10 +26,14 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 async def async_setup(hass, config):
     shared=hass.data.setdefault(DOMAIN,{})
-    shared["_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=30))
-    shared["_climate"]=ClimateClient(RequestPool(async_get_clientsession(hass),ClientTimeout(total=40),ttl=0,hour_limit=4,day_limit=12),Store(hass,1,f"{DOMAIN}.climate_normals"))
+    shared["_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=30),store=Store(hass,1,f"{DOMAIN}.restplass_quota"),reserve_hour=6,reserve_day=30)
+    await shared["_pool"].restore()
+    climate_pool=RequestPool(async_get_clientsession(hass),ClientTimeout(total=40),ttl=0,hour_limit=4,day_limit=12,store=Store(hass,1,f"{DOMAIN}.climate_quota"))
+    await climate_pool.restore()
+    shared["_climate"]=ClimateClient(climate_pool,Store(hass,1,f"{DOMAIN}.climate_normals"))
     shared["_hotel_client"]=HotelClient(async_get_clientsession(hass),Store(hass,1,f"{DOMAIN}.hotel_quota"))
-    shared["_hotelmonitor_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=20),hour_limit=10,day_limit=30)
+    shared["_hotelmonitor_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=20),hour_limit=10,day_limit=30,store=Store(hass,1,f"{DOMAIN}.hotelmonitor_quota"))
+    await shared["_hotelmonitor_pool"].restore()
     policy_store=Store(hass,1,f"{DOMAIN}.archive_policy")
     saved=await policy_store.async_load()
     try:

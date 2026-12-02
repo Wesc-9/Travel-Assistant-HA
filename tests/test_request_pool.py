@@ -45,3 +45,20 @@ class PoolTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(DeferredSearch): await p.fetch("u",[])
         self.assertEqual(s.n,1)
         self.assertGreater(p.diagnostics()["backoff_seconds"],0)
+
+    async def test_persisted_quota_and_reserve(self):
+        class Store:
+            data=None
+            async def async_save(self,data):self.data=data
+            async def async_load(self):return self.data
+        store=Store();session=Session()
+        p=RequestPool(session,None,spacing=0,hour_limit=3,day_limit=4,reserve_hour=1,reserve_day=1,clock=lambda:100,wall_clock=lambda:1000,store=store)
+        await p.fetch("u",[("a",1)])
+        await p.fetch("u",[("a",2)])
+        with self.assertRaises(DeferredSearch):await p.fetch("u",[("a",3)])
+        q=RequestPool(session,None,spacing=0,hour_limit=3,day_limit=4,reserve_hour=1,reserve_day=1,clock=lambda:10,wall_clock=lambda:1010,store=store)
+        await q.restore()
+        self.assertEqual(q.diagnostics()["requests_last_day"],2)
+        with self.assertRaises(DeferredSearch):await q.fetch("u",[("a",3)])
+        await q.fetch("u",[("a",3)],fresh=True)
+        with self.assertRaises(DeferredSearch):await q.fetch("u",[("a",4)],fresh=True)

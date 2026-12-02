@@ -58,7 +58,15 @@
           "climate_noncommercial_confirmed": "I confirm non-commercial Open-Meteo use and destination coordinate lookup",
           "night_temperature": "Minimum typical nighttime temperature (-99 = off, historical)",
           "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
-          "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)"
+          "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)",
+          "watch_priority": "Search priority",
+          "adaptive_polling": "Adaptive polling interval",
+          "quiet_hours": "Mute alerts during quiet hours",
+          "quiet_start": "Quiet hours start",
+          "quiet_end": "Quiet hours end",
+          "record_alert": "Alert on new observed price record",
+          "daily_digest": "Daily summary",
+          "digest_hour": "Summary after local hour"
         },
         "sections": {
           "country_filters": {
@@ -209,7 +217,15 @@
           "climate_noncommercial_confirmed": "I confirm non-commercial Open-Meteo use and destination coordinate lookup",
           "night_temperature": "Minimum typical nighttime temperature (-99 = off, historical)",
           "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
-          "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)"
+          "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)",
+          "watch_priority": "Search priority",
+          "adaptive_polling": "Adaptive polling interval",
+          "quiet_hours": "Mute alerts during quiet hours",
+          "quiet_start": "Quiet hours start",
+          "quiet_end": "Quiet hours end",
+          "record_alert": "Alert on new observed price record",
+          "daily_digest": "Daily summary",
+          "digest_hour": "Summary after local hour"
         },
         "sections": {
           "country_filters": {
@@ -364,6 +380,12 @@
       "options": {
         "provider": "Restplass expected temperature (no separate hotel climate)",
         "historical": "Open-Meteo – historical climate for travel period"
+      }
+    },
+    "watch_priority": {
+      "options": {
+        "normal": "Normal",
+        "high": "High (can use reserved quota)"
       }
     }
   },

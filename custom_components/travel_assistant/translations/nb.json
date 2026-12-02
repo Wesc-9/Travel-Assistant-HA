@@ -58,7 +58,15 @@
           "climate_noncommercial_confirmed": "Jeg bekrefter ikke-kommersiell bruk av Open-Meteo og godtar oppslag av reisemålets koordinater",
           "night_temperature": "Minimum typisk nattemperatur (-99 = av, historisk)",
           "sun_hours_min": "Minimum soltimer per dag (0 = av, historisk)",
-          "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)"
+          "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)",
+          "watch_priority": "Søkeprioritet",
+          "adaptive_polling": "Tilpass søkeintervallet automatisk",
+          "quiet_hours": "Ingen varsler i stilleperioden",
+          "quiet_start": "Stilleperiode fra",
+          "quiet_end": "Stilleperiode til",
+          "record_alert": "Varsle om ny observert prisrekord",
+          "daily_digest": "Daglig oppsummering",
+          "digest_hour": "Oppsummering etter klokkeslett (time)"
         },
         "sections": {
           "country_filters": {
@@ -209,7 +217,15 @@
           "climate_noncommercial_confirmed": "Jeg bekrefter ikke-kommersiell bruk av Open-Meteo og godtar oppslag av reisemålets koordinater",
           "night_temperature": "Minimum typisk nattemperatur (-99 = av, historisk)",
           "sun_hours_min": "Minimum soltimer per dag (0 = av, historisk)",
-          "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)"
+          "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)",
+          "watch_priority": "Søkeprioritet",
+          "adaptive_polling": "Tilpass søkeintervallet automatisk",
+          "quiet_hours": "Ingen varsler i stilleperioden",
+          "quiet_start": "Stilleperiode fra",
+          "quiet_end": "Stilleperiode til",
+          "record_alert": "Varsle om ny observert prisrekord",
+          "daily_digest": "Daglig oppsummering",
+          "digest_hour": "Oppsummering etter klokkeslett (time)"
         },
         "sections": {
           "country_filters": {
@@ -364,6 +380,12 @@
       "options": {
         "provider": "Restplass – forventet temperatur (ingen separat klimakilde for hotell)",
         "historical": "Open-Meteo – historisk klima for reiseperioden"
+      }
+    },
+    "watch_priority": {
+      "options": {
+        "normal": "Normal",
+        "high": "Høy (kan bruke reservert kvote)"
       }
     }
   },

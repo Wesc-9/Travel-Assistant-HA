@@ -37,3 +37,11 @@ class FormInputTest(unittest.TestCase):
         self.assertIsNone(date_error({**rolling,"date_mode":"rolling_departure","horizon_days":3},today))
         self.assertNotIn("nights",DATE_FIELDS["exact"])
         self.assertNotIn("start",DATE_FIELDS["rolling"])
+
+    def test_quiet_hours(self):
+        from datetime import datetime
+        from travel_assistant.form_input import quiet_now
+        c={"quiet_hours":True,"quiet_start":"23:00:00","quiet_end":"07:00:00"}
+        self.assertTrue(quiet_now(c,datetime(2027,1,1,23,30)))
+        self.assertTrue(quiet_now(c,datetime(2027,1,1,6,59)))
+        self.assertFalse(quiet_now(c,datetime(2027,1,1,7,0)))

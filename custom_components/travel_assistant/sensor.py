@@ -43,7 +43,7 @@ class TravelSensor(TravelEntity, SensorEntity):
     def extra_state_attributes(self):
         data = self.coordinator.data or {}
         if self.key == "search_status":
-            return {**self.travel_metadata,"watch_enabled":self.coordinator.settings["enabled"],"price_drop_percent":self.coordinator.settings["price_drop_percent"],**self.coordinator.last_search_stats,**(self.coordinator.hotel_client.diagnostics() if self.coordinator.settings.get("travel_type")=="hotel" else self.coordinator.pool.diagnostics()),"watch_mode":self.coordinator.settings["watch_mode"]}
+            return {**self.travel_metadata,"watch_enabled":self.coordinator.settings["enabled"],"price_drop_percent":self.coordinator.settings["price_drop_percent"],**self.coordinator.last_search_stats,**(self.coordinator.hotel_client.diagnostics() if self.coordinator.settings.get("travel_type")=="hotel" else self.coordinator.pool.diagnostics()),"watch_mode":self.coordinator.settings["watch_mode"],"watch_priority":self.coordinator.settings.get("watch_priority","normal"),"effective_interval":self.coordinator.update_interval.total_seconds()/60}
         if self.key == "budget":
             return {**self.travel_metadata,"configured_budget":self.coordinator.settings["budget"],"budget_mode":self.coordinator.settings["budget_mode"],"travel_type":self.coordinator.settings.get("travel_type","package")}
         if self.key == "favorites":

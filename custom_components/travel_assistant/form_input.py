@@ -63,3 +63,32 @@ def date_error(values,today):
     except (ValueError,TypeError,KeyError,OverflowError):
         return "invalid_dates"
     return None
+
+WATCH_SETTINGS={"watch_priority":"normal","adaptive_polling":False,"quiet_hours":False,"quiet_start":"23:00:00","quiet_end":"07:00:00","record_alert":False,"daily_digest":False,"digest_hour":18}
+
+def quiet_now(config,now):
+    if not config.get("quiet_hours"):
+        return False
+    from datetime import time
+    try:
+        start=time.fromisoformat(config.get("quiet_start","23:00:00"))
+        end=time.fromisoformat(config.get("quiet_end","07:00:00"))
+    except ValueError:
+        return True
+    current=now.time()
+    if start==end:return False
+    return start<=current<end if start<end else current>=start or current<end
+
+def group_fields(kind,category):
+    groups={
+      "general":{"name","enabled","watch_mode","hotel_api_key","hotel_storage_confirmed"},
+      "locations":{"origin_countries","airports","countries","destination_airports","destination","hotel","hotel_exact_name","hotel_search_mode","hotel_reference","hotel_center","hotel_radius_km","country_filters"},
+      "travellers":{"adults","children","infants","hotel_children_ages","checked_bag","carryon_bag"},
+      "filters":{"direct","suppliers","stars","guest_rating","board","features","beach","centre","airport_distance","package_pages","category","hotel_free_cancellation","max_stops","max_flight_minutes","departure_after","departure_before"},
+      "climate":{"climate_source","climate_noncommercial_confirmed","temperature","temperature_max","night_temperature","sun_hours_min","precipitation_max","water_temperature"},
+      "notifications":{"budget","budget_mode","price_drop_percent","interval","notify_service","watch_priority","adaptive_polling","quiet_hours","quiet_start","quiet_end","record_alert","daily_digest","digest_hour"},
+    }
+    return groups[category]
+
+def categories(kind):
+    return ["general","locations","travellers","filters"]+([] if kind=="flight" else ["climate"])+["notifications"]

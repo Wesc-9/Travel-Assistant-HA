@@ -10,7 +10,7 @@ ALERT_MIN_DAYS=3
 
 def scope_key(config):
     # Changing price limits, notification settings or the polling interval does not change the compared product.
-    skip={"name","enabled","budget","budget_mode","interval","notify_service","price_drop_percent","watch_mode","hotel_api_key","hotel_storage_confirmed"}
+    skip={"name","enabled","budget","budget_mode","interval","notify_service","price_drop_percent","watch_mode","hotel_api_key","hotel_storage_confirmed","watch_priority","adaptive_polling","quiet_hours","quiet_start","quiet_end","record_alert","daily_digest","digest_hour"}
     keys={k:v for k,v in config.items() if k not in skip}
     from .climate import SETTINGS as CLIMATE_SETTINGS
     keys.pop("climate_noncommercial_confirmed",None)
