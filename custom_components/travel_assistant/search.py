@@ -77,6 +77,10 @@ def validate(config, today):
     a, c = origin_airports(config), codes(config["countries"], 2)
     d = codes(config.get("destination_airports", ""), 3)
     codes(config.get("excluded_countries", ""), 2)
+    from .nordic import SOURCES
+    from .locations import AIRPORTS
+    if any(country not in SOURCES for country in selected_codes(config.get("origin_countries",""))) or any(AIRPORTS.get(airport,("NO",None))[0] not in SOURCES for airport in a):
+        raise ValueError("unsupported_origin_market")
     if config.get("travel_type", "package") not in ("package", "flight"):
         raise ValueError("unsupported_type")
     grouped=bool(selected_codes(config.get("origin_countries",""))) or (config.get("travel_type")=="flight" and bool(selected_codes(config.get("countries",""))))
