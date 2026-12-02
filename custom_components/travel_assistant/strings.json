@@ -1536,6 +1536,9 @@
         },
         "search_times": {
           "name": "Fixed times"
+        },
+        "interval": {
+          "name": "Search interval in minutes"
         }
       }
     },

@@ -121,6 +121,12 @@ set_archive_settings:
 
 update_watch:
   fields:
+    interval:
+      selector:
+        number:
+          min: 60
+          max: 10080
+          mode: box
     schedule_mode:
       selector:
         select:

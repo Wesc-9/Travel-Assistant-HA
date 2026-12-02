@@ -207,6 +207,10 @@ async def async_setup(hass, config):
         if changes:
             try:
                 validate_schedule({**coordinator.settings,**changes})
+                if "interval" in changes:
+                    lo,hi=(1440,10080) if coordinator.settings.get("travel_type")=="hotel" else (60,1440)
+                    if not lo<=changes["interval"]<=hi:
+                        raise ValueError("invalid_interval")
             except ValueError as exc:
                 raise HomeAssistantError("Invalid search schedule; use HH:MM, at least 60 minutes apart (hotel/market: one daily search).") from exc
             entry=coordinator.entry
@@ -217,6 +221,7 @@ async def async_setup(hass, config):
         vol.Optional("enabled"):cv.boolean,
         vol.Optional("schedule_mode"):vol.In(("interval","fixed","manual")),
         vol.Optional("search_times"):cv.string,
+        vol.Optional("interval"):vol.All(vol.Coerce(int),vol.Range(min=60,max=10080)),
         vol.Optional("budget"):vol.All(vol.Coerce(int),vol.Range(min=1,max=10000000)),
         vol.Optional("price_drop_percent"):vol.All(vol.Coerce(int),vol.Range(min=0,max=90)),
     }))

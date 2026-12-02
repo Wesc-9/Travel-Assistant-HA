@@ -282,7 +282,7 @@ class TravelAssistantOverview extends HTMLElement {
   constructor(){super();this.attachShadow({mode:"open"});this.scheduleDraft=new Map();}
   static getStubConfig(){return {type:"custom:travel-assistant-overview"};}
   setConfig(config){this.config={...config};this.render();}
-  set hass(hass){this._hass=hass;if(this.detail)this.detail.hass=hass;this.render();}
+  set hass(hass){this._hass=hass;if(this.detail&&this.detail.isConnected){this.detail.hass=hass;return;}const refs=Object.values(hass.states||{}).filter(s=>s.attributes?.travel_entry_id);const previous=this._viewStates||[];const admin=!!hass.user?.is_admin;if(admin===this._admin&&refs.length===previous.length&&refs.every((v,i)=>v===previous[i]))return;this._viewStates=refs;this._admin=admin;this.render();}
   getCardSize(){return 6;}
   async act(service,c,changes={}){
     if(this.busy)return;this.busy=true;this.error="";this.render();
@@ -306,16 +306,28 @@ class TravelAssistantOverview extends HTMLElement {
       const box=node("div",undefined,"watch"),head=node("div",undefined,"row");
       head.append(node("h3",r.c.title),node("span",states[r.status?.state]||"Ukjent","muted"));box.append(head);
       if(mode==="schedule"){
-        const schedule=a.schedule_mode||"interval",draft=this.scheduleDraft.get(r.c.entity)||{schedule_mode:schedule,search_times:(a.search_times||[]).join(", ")||"08:00"};
+        const schedule=a.schedule_mode||"interval",draft=this.scheduleDraft.get(r.c.entity)||{schedule_mode:schedule,search_times:(a.search_times||[]).join(", ")||"08:00",interval:a.configured_interval||60};
         box.append(node("div",schedule==="manual"?"Kun manuelle søk":schedule==="fixed"?"Faste søketider: "+(a.search_times||[]).join(", "):"Hvert "+(a.effective_interval??"–")+" minutt","muted"));
         if(h.user?.is_admin){
           const fields=node("div",undefined,"fields"),modeLabel=node("label","Søkemåte"),select=node("select");
           for(const [value,name] of [["interval","Med intervall"],["fixed","Faste klokkeslett"],["manual","Kun manuelt"]]){const o=node("option",name);o.value=value;select.append(o);}
           select.value=draft.schedule_mode;modeLabel.append(select);fields.append(modeLabel);
           select.onchange=()=>{draft.schedule_mode=select.value;this.scheduleDraft.set(r.c.entity,draft);this.render();};
-          if(draft.schedule_mode==="fixed"){const label=node("label","Klokkeslett (HH:MM, komma)"),input=node("input");input.value=draft.search_times;input.placeholder="08:00, 18:00";input.oninput=()=>{draft.search_times=input.value;this.scheduleDraft.set(r.c.entity,draft);};label.append(input);fields.append(label);}
-          const save=node("button","Lagre søkeplan");save.disabled=!!this.busy;save.onclick=()=>this.act("update_watch",r.c,{...draft});fields.append(save);box.append(fields);
-          box.append(node("div","Minst én time mellom faste søk. Hotell og markedsmodus: ett tidspunkt per dag. Intervall endres i varselets innstillinger.","muted"));
+          const daily=a.watch_mode==="market"||r.budget?.attributes.travel_type==="hotel";
+          if(draft.schedule_mode==="fixed"){
+            const stamps=draft.search_times.split(",").map(t=>t.trim()).filter(Boolean);
+            if(!stamps.length)stamps.push("08:00");
+            const setTimes=values=>{draft.search_times=values.join(", ");this.scheduleDraft.set(r.c.entity,draft);this.render();};
+            for(const [i,stamp] of stamps.entries()){
+              const label=node("label","Søketid "+(i+1)),input=node("input");input.type="time";input.value=stamp;input.required=true;input.onchange=()=>{stamps[i]=input.value;setTimes(stamps);};label.append(input);fields.append(label);
+              if(stamps.length>1){const remove=node("button","Fjern");remove.onclick=()=>setTimes(stamps.filter((_,j)=>j!==i));fields.append(remove);}
+            }
+            if(!daily&&stamps.length<24){const add=node("button","+ Legg til tid");add.onclick=()=>{const next=Array.from({length:24},(_,i)=>String(i).padStart(2,"0")+":00").find(t=>!stamps.includes(t));if(next)setTimes([...stamps,next]);};fields.append(add);}
+          }else if(draft.schedule_mode==="interval"&&a.watch_mode!=="market"){
+            const label=node("label","Intervall i minutter"),input=node("input");input.type="number";input.min=daily?"1440":"60";input.max=daily?"10080":"1440";input.step="1";input.value=String(draft.interval);input.oninput=()=>{draft.interval=Number(input.value);this.scheduleDraft.set(r.c.entity,draft);};label.append(input);fields.append(label);
+          }
+          const save=node("button","Lagre søkeplan");save.disabled=!!this.busy;save.onclick=()=>{const changes={schedule_mode:draft.schedule_mode,search_times:draft.search_times};if(draft.schedule_mode==="interval"&&a.watch_mode!=="market"){const lo=daily?1440:60,hi=daily?10080:1440;if(!Number.isInteger(draft.interval)||draft.interval<lo||draft.interval>hi){this.error="Velg et gyldig intervall mellom "+lo+" og "+hi+" minutter.";this.render();return;}changes.interval=draft.interval;}this.act("update_watch",r.c,changes);};fields.append(save);box.append(fields);
+          box.append(node("div","Minst én time mellom faste søk. Hotell og markedsmodus: ett tidspunkt per dag. Intervall kan også velges her.","muted"));
         }
         const now=node("button","Søk nå");now.disabled=!!this.busy||a.watch_enabled===false;now.onclick=()=>this.act("search_now",r.c);box.append(now);card.append(box);continue;
       }

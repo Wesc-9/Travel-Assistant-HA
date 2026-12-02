@@ -1536,6 +1536,9 @@
         },
         "search_times": {
           "name": "Faste klokkeslett"
+        },
+        "interval": {
+          "name": "Søkeintervall i minutter"
         }
       }
     },
