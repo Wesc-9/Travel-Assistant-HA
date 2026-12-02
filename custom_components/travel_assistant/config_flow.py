@@ -66,6 +66,7 @@ def schema(values,hass):
         from .hotel import HOTEL_FEATURES, search_mode, MARKETS
         location_field=vol.Optional("hotel_center",default=values["hotel_center"]) if values.get("hotel_center") else vol.Optional("hotel_center")
         return vol.Schema({field("name"):str,field("enabled"):bool,field("watch_mode"):select(["alert","market"],"watch_mode"),
+            vol.Required("hotel_queries_per_run",default=values.get("hotel_queries_per_run",5 if values.get("date_mode")=="exact" else 4)):number(1,10),
             vol.Optional("hotel_markets",default=values.get("hotel_markets",[])):selector.SelectSelector(selector.SelectSelectorConfig(options=[{"value":k,"label":v} for k,v in MARKETS.items() if k!="no"],multiple=True,mode=selector.SelectSelectorMode.DROPDOWN)),
             vol.Required("hotel_search_mode",default=search_mode(values)):select(["name","city","nearby"],"hotel_search_mode"),
             field("destination"):str,optional("hotel"):str,vol.Required("hotel_exact_name",default=values.get("hotel_exact_name",False)):bool,

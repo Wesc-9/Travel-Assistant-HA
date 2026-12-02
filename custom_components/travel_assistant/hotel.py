@@ -56,6 +56,8 @@ def markets(c):
 
 def validate_hotel(c,today):
     markets(c)
+    limit=c.get("hotel_queries_per_run",hotel_batch_size(c))
+    if type(limit) is not int or not 1<=limit<=10:raise ValueError("invalid_hotel_interval")
     if not c.get("hotel_api_key","").strip() or not c.get("hotel_storage_confirmed"):
         raise ValueError("hotel_access_required")
     if not c.get("destination","").strip() or not c.get("name","").strip():
@@ -89,8 +91,9 @@ def hotel_access(c,shared):
     return c
 
 def hotel_batch_size(c):
-    # Preserve small fixed-date comparisons; flexible searches rotate bounded samples.
-    return 5 if c.get("date_mode")=="exact" else 2
+    default=5 if c.get("date_mode")=="exact" else 4
+    value=c.get("hotel_queries_per_run",default)
+    return value if type(value) is int and 1<=value<=10 else default
 
 def hotel_stays(c,today):
     from .search import date_window,latest_departure,night_range
@@ -118,7 +121,7 @@ def hotel_queries(c,today):
     if mode=="nearby":
         query=(name or "Hotels")+" near "+c["hotel_reference"].strip()+", "+city
     else:
-        query=" ".join(x for x in (name,city) if x)
+        query=" ".join(x for x in (name,city) if x) if name else "Hotels in "+city
     params={"engine":"google_hotels","q":query,"adults":c["adults"],"children":len(a),"currency":"NOK","gl":"no","hl":"en","no_cache":"true"}
     if a:params["children_ages"]=",".join(map(str,a))
     if c["stars"]:params["hotel_class"]=",".join(map(str,range(max(2,c["stars"]),6)))
@@ -138,7 +141,7 @@ def observed_total(raw):
     price=total.get("extracted_after_taxes_fees")
     if positive_price(price):return price,"included_in_reported_total"
     # Only actual stay totals, never extrapolate a nightly rate or assume tax inclusion.
-    for field in ("extracted_display_price","extracted_lowest","extracted_before_taxes_fees"):
+    for field in ("extracted_before_taxes_fees","extracted_display_price","extracted_lowest"):
         price=total.get(field)
         if positive_price(price):
             return price,"taxes_excluded" if field=="extracted_before_taxes_fees" else "taxes_unverified"
@@ -159,7 +162,7 @@ def parse_hotels(payload,params,c,diagnostics=None):
             properties=[payload]
         else:
             raise ValueError("Hotel response has no property list or recognized single hotel")
-    counts={"properties":len(properties),"hotels":0,"without_price":0,"without_identity":0,"filtered":0,"accepted":0,"unverified":0}
+    counts={"properties":len(properties),"hotels":0,"without_price":0,"without_identity":0,"filtered":0,"accepted":0,"unverified":0,"filtered_stars":0,"filtered_rating":0,"filtered_features":0,"filtered_cancellation":0,"filtered_name":0,"filtered_radius":0}
     offers=[]
     for raw in properties:
         if not isinstance(raw,dict) or raw.get("type")!="hotel":continue
@@ -178,20 +181,34 @@ def parse_hotels(payload,params,c,diagnostics=None):
         amenities=raw.get("amenities")
         known={v.casefold() for v in amenities if isinstance(v,str)} if isinstance(amenities,list) else set()
         features=[k for k,v in HOTEL_FEATURES.items() if v&known]
-        if c["stars"] and (type(stars) not in (int,float) or not c["stars"]<=stars<=5):continue
-        if c["guest_rating"] and (type(rating) not in (int,float) or not 0<=rating<=5 or rating*2<c["guest_rating"]):continue
-        if not set(c["features"]).issubset(features):continue
-        if c.get("hotel_free_cancellation") and raw.get("free_cancellation") is not True:continue
+        if c["stars"] and (type(stars) not in (int,float) or not c["stars"]<=stars<=5):
+            counts["filtered_stars"]+=1
+            continue
+        if c["guest_rating"] and (type(rating) not in (int,float) or not 0<=rating<=5 or rating*2<c["guest_rating"]):
+            counts["filtered_rating"]+=1
+            continue
+        if not set(c["features"]).issubset(features):
+            counts["filtered_features"]+=1
+            continue
+        if c.get("hotel_free_cancellation") and raw.get("free_cancellation") is not True:
+            counts["filtered_cancellation"]+=1
+            continue
         requested=normalized_name(c.get("hotel",""))
         actual=normalized_name(name)
-        if requested and (actual!=requested if c.get("hotel_exact_name",False) else requested not in actual):continue
+        if requested and (actual!=requested if c.get("hotel_exact_name",False) else requested not in actual):
+            counts["filtered_name"]+=1
+            continue
         gps=coordinates(raw.get("gps_coordinates"))
         distance=None
         if search_mode(c)=="nearby":
             center=coordinates(c.get("hotel_center"))
-            if gps is None or center is None:continue
+            if gps is None or center is None:
+                counts["filtered_radius"]+=1
+                continue
             distance=distance_km(center,gps)
-            if distance>c.get("hotel_radius_km",2):continue
+            if distance>c.get("hotel_radius_km",2):
+                counts["filtered_radius"]+=1
+                continue
         key=sha256(("serpapi:"+token).encode()).hexdigest()
         link="https://www.google.com/travel/search?"+urlencode({"q":name+" "+c["destination"],"checkin":params["check_in_date"],"checkout":params["check_out_date"],"gl":params["gl"],"curr":"NOK","hl":"en"})
         offer={"travel_type":"hotel","provider":"serpapi","sales_market":params["gl"],"hotel_key":key,"hotel_name":name,"destination_name":c["destination"],"departure_date":params["check_in_date"],"return_date":params["check_out_date"],"number_of_nights":(date.fromisoformat(params["check_out_date"])-date.fromisoformat(params["check_in_date"])).days,"origin_airport_code":"","supplier_name":"Google Hotels via SerpApi","total_price":ceil(price),"currency":"NOK","url":link,"features":features,"tax_status":tax_status,"price_type":"lowest_reported_stay_total" if tax_status=="included_in_reported_total" else "unverified_reported_stay_total","free_cancellation":raw.get("free_cancellation") is True}

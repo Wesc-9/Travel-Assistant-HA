@@ -174,7 +174,7 @@ class TravelCoordinator(DataUpdateCoordinator):
                 break
             except (ClientError,asyncio.TimeoutError,ValueError,UpdateFailed) as exc:
                 if not hybrid:
-                    if not fresh and len(qs)>1:
+                    if not fresh and (hotel_search or len(qs)>1):
                         failed_markets.append(market_of(q))
                         failed_routes+=1
                         attempted_routes+=1
@@ -241,6 +241,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             if hotel_search:
                 self.last_search_stats["hotel_checked_stays"]=checked_stays
                 self.last_search_stats["hotel_parse_stats"]=self._hotel_parse_stats.copy()
+                self.last_search_stats["hotel_queries_per_run"]=hotel_batch_size(self.settings)
         if not fresh:
             self.last_search_stats.update(markets_completed=list(dict.fromkeys(completed_markets)),markets_failed=list(dict.fromkeys(failed_markets)),markets_requested=list(dict.fromkeys(market_of(q) for q in qs)))
             self.last_search_stats["climate_unverified"]=climate_unknown

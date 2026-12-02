@@ -1,3 +1,5 @@
 # Travel Assistant 1.0.27 — TEST RELEASE
 
 Show actual reported hotel stay totals even when taxes/fees are not confirmed. Such prices are not eligible for budget matches, price alerts, price history or market comparisons; confirmed lowest-price sensor may remain unknown. Never extrapolate nightly rates. Count API properties, missing prices, filtered and accepted hotels in search diagnostics. Record last successful checked batch even if additional routes remain. Existing search settings retained. Update JS resource to v=1.0.27. Live SerpApi/HA verification pending.
+
+- Additional native sensor for lowest observed hotel price with tax status; confirmed lowest-price sensor remains separate. Search results shown even if confirmed price is unknown. City searches explicitly query hotels. Filter rejection counts, and configurable 1–10 ordinary searches per run (default 4 flexible, 5 exact; an alert recheck may use one more). Shared 200/31-day cap retained. No claim of exhaustive coverage or equal quota allocation. Existing history scope unaffected by batch-size changes.

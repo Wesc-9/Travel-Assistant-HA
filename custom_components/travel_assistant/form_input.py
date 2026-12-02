@@ -1,7 +1,7 @@
 """Keep persisted watch settings flat and backwards compatible with previous forms."""
 import re
 
-INTEGER_FIELDS=("hotel_flex_days","lead_days","horizon_days","nights","nights_max","adults","children","infants","budget","budget_persons","price_drop_percent","interval","checked_bag","carryon_bag","package_bag_reserve","stars","beach","centre","airport_distance","package_pages","max_stops","max_flight_minutes","digest_hour")
+INTEGER_FIELDS=("hotel_queries_per_run","hotel_flex_days","lead_days","horizon_days","nights","nights_max","adults","children","infants","budget","budget_persons","price_drop_percent","interval","checked_bag","carryon_bag","package_bag_reserve","stars","beach","centre","airport_distance","package_pages","max_stops","max_flight_minutes","digest_hour")
 
 def mobile_services(value):
     items=value if isinstance(value,list) else str(value or "").split(",")
@@ -85,7 +85,7 @@ def quiet_now(config,now):
 
 def group_fields(kind,category):
     groups={
-      "general":{"name","enabled","watch_mode","hotel_markets"},
+      "general":{"name","enabled","watch_mode","hotel_markets","hotel_queries_per_run"},
       "locations":{"origin_countries","airports","countries","destination_airports","destination","hotel","hotel_exact_name","hotel_search_mode","hotel_reference","hotel_center","hotel_radius_km","country_filters"},
       "travellers":{"adults","children","infants","hotel_children_ages","checked_bag","carryon_bag","baggage_mode"},
       "filters":{"direct","suppliers","stars","guest_rating","board","features","beach","centre","airport_distance","package_pages","category","hotel_free_cancellation","max_stops","max_flight_minutes","airline_include","airline_exclude"},

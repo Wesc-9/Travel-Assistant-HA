@@ -34,6 +34,14 @@ class HotelTest(unittest.TestCase):
         observed=parse_hotels(self.payload({**self.raw,"total_rate":{"extracted_display_price":4000}}),self.q,self.c,stats)[0]
         self.assertEqual(observed["total_price"],4000)
         self.assertEqual(stats["unverified"],1)
+        pre=parse_hotels(self.payload({**self.raw,"total_rate":{"extracted_before_taxes_fees":3500,"extracted_display_price":4000}}),self.q,self.c)[0]
+        self.assertEqual(pre["tax_status"],"taxes_excluded")
+        self.assertEqual(pre["total_price"],3500)
+        self.assertFalse(matching(pre,self.c))
+        rejected={}
+        self.assertEqual(parse_hotels(self.payload({**self.raw,"extracted_hotel_class":3}),self.q,self.c,rejected),[])
+        self.assertEqual(rejected["filtered_stars"],1)
+        self.assertEqual(self.q["q"],"Hotels in Tenerife")
         self.assertEqual(parse_hotels(self.payload({**self.raw,"total_rate":{},"rate_per_night":{"extracted_lowest":500}}),self.q,self.c),[])
         self.assertNotIn("api_key",self.q)
         self.assertEqual(scope_key(self.c),scope_key({**self.c,"hotel_api_key":"changed"}))
@@ -73,7 +81,10 @@ class HotelTest(unittest.TestCase):
         self.assertEqual(str(stays[0][0]),"2027-01-29")
         self.assertEqual(str(stays[-1][0]),"2027-02-04")
         self.assertEqual(len(hotel_queries(c,self.today)),21*13)
-        self.assertEqual(hotel_batch_size(c),2)
+        self.assertEqual(hotel_batch_size(c),4)
+        self.assertEqual(hotel_batch_size({**c,"hotel_queries_per_run":6}),6)
+        self.assertEqual(scope_key(c),scope_key({**c,"hotel_queries_per_run":6}))
+        with self.assertRaises(ValueError):validate_hotel({**c,"hotel_queries_per_run":11},self.today)
         for a,b in stays:
             self.assertTrue(within_dates({"departure_date":str(a),"return_date":str(b),"number_of_nights":(b-a).days},c,self.today))
         self.assertEqual(hotel_access(self.c,{"hotel_api_key":"new","hotel_storage_confirmed":True})["hotel_api_key"],"new")
