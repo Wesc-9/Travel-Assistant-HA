@@ -4,7 +4,7 @@
 
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant)
 
-**Version 1.0.18 – development** · Home Assistant custom integration · Norsk / English
+**Version 1.0.25 – development** · Home Assistant custom integration · Norsk / English
 
 Overvåk reisepriser fra Norge, kombiner reisefiltre, sett egne prisgrenser og bygg opp lokal prishistorikk. Ingen separat Home Assistant-app eller obligatorisk betalt API.
 
@@ -95,3 +95,10 @@ Ferdig dashboard følger med integrasjonen i `custom_components/travel_assistant
 
 ### 1.0.22 – Alle observerte treff og bekreftet bagasje
 Alle filtrerte og dedupliserte tilbud fra siste kjøring beholdes i minnet; sensor viser kun 25 forhåndsvisninger. Dashboardets Reisetreff henter alle via lokale sider på 50, med hotellgruppering eller alle tilbud. Ingen ekstra leverandørkall ved visning. Pakkereisesider kan økes til 10 innenfor eksisterende rutebudsjett; fly returnerer opptil 25 per kall. Ikke alle tilbud i markedet; API-dekning og delvise søk gjelder. Trefflisten er fra siste kjøring, ikke persistent etter omstart. Bagasjereserve ignoreres, ingen prisestimat. Tre bagasjemoduser: ingen krav, krev bekreftet medregnet bagasje, eller vis ukjent med advarsel. Varslingsmodus med advarsel kan sende mulig budsjettreff basert på oppgitt pris, men ikke telle som bekreftet budsjettmatch. Rene flysøk med advarsel søker både med og uten bagasje; dette kan doble kall og inngår i kvotene. Pakkereiser uten dokumentert bagasjepris kan ikke oppfylle strengt krav. Ikke verifisert i HA-runtime.
+
+### 1.0.25 – Nordiske datakilder, salgsmarkeder og budsjett
+Pakkereise og fly: velg faktiske avreiseland Norge, Sverige, Danmark og Finland, eller flyplasser i disse landene. Oppslag rutes til Restplass, Sistaminuten, Afbudsrejser eller Akkilahdot. Felles eksisterende reise-API-kvote gjelder på tvers av portalene; ingen ekstra abonnement. Ved utenlandske treff vises originalpris og NOK omregnet med datert ECB-referansekurs; bankpåslag og transport til avreiseflyplassen er ikke med. Utenlandsk hotellidentitet holdes adskilt per portal. Historiske NOK-priser påvirkes også av valutakurs. Andre avreiseland, inkludert Storbritannia, krever ny adapter og dokumentert tilgang. Dette er ikke VPN-søk etter samme norske avreise.
+Kun hotell: velg inntil fire ekstra salgsmarkeder under Grunninnstillinger. Norge søkes alltid, pluss valgte markeder via SerpApi `gl` og `geo_search` der leverandøren støtter det, med NOK som valuta. Samme hotellidentitet og datoer sammenlignes, men rom, leverandør, bostedskrav og vilkår kan variere. Egen tilbudshistorikk per marked. Vanlige budsjett-/prisfallvarsler oppgir marked, ikke garantert besparelse. Søkehistorikk for Norge beholdes separat. Søkeplanen styrer tidspunkt; ett kall per marked pluss eventuelt kontrollsøk. Gratisplan og lokal kvote 200/31 døgn beholdes. Restplass-bagasje er ikke estimert.
+Budsjett: per person multipliseres som før med reisende, men kan nå bruke eksplisitt antall under Budsjett og varsling (0 = alle). To personer × 9 000 = 18 000 NOK. Kontroller reisende separat; et budsjettgrunnlag på 2 endrer ikke antall reisende i API-søket. Dashboardet viser regnestykket. Oppdater JS-ressurs til `/travel_assistant/travel-assistant-card.js?v=1.0.25`. Runtime-test og publisering gjenstår.
+
+API-dokumentasjon: https://www.restplass.no/api · https://www.sistaminuten.se/api · https://www.afbudsrejser.dk/api · https://www.akkilahdot.fi/api · https://serpapi.com/google-hotels-api · https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html
