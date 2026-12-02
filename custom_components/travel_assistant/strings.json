@@ -284,7 +284,8 @@
           }
         },
         "data_description": {
-          "notify_service": "Select one or more registered Home Assistant mobile devices. None selected = HA notification only. Missing phone? Connect the Companion app to this HA instance and allow notifications."
+          "notify_service": "Select one or more registered Home Assistant mobile devices. None selected = HA notification only. Missing phone? Connect the Companion app to this HA instance and allow notifications.",
+          "origin_countries": "Choose countries you can actually depart from: Norway, Sweden, Denmark and Finland. This changes origin, not just sales market."
         }
       },
       "travellers": {
@@ -640,7 +641,8 @@
       "invalid_schedule": "Use HH:MM and at least one hour between times.",
       "one_daily_search": "Choose one daily time for hotel or market mode.",
       "invalid_budget_persons": "Choose zero or a count not exceeding the party.",
-      "invalid_markets": "Select up to four extra sales markets."
+      "invalid_markets": "Select up to four extra sales markets.",
+      "unsupported_origin_market": "Departures from Norway, Sweden, Denmark and Finland are supported. Other origin countries are not connected."
     },
     "abort": {
       "already_configured": "This favorite already has a separate watch.",
@@ -924,7 +926,8 @@
           }
         },
         "data_description": {
-          "notify_service": "Select one or more registered Home Assistant mobile devices. None selected = HA notification only. Missing phone? Connect the Companion app to this HA instance and allow notifications."
+          "notify_service": "Select one or more registered Home Assistant mobile devices. None selected = HA notification only. Missing phone? Connect the Companion app to this HA instance and allow notifications.",
+          "origin_countries": "Choose countries you can actually depart from: Norway, Sweden, Denmark and Finland. This changes origin, not just sales market."
         }
       },
       "travellers": {
@@ -1303,7 +1306,8 @@
       "invalid_schedule": "Use HH:MM and at least one hour between times.",
       "one_daily_search": "Choose one daily time for hotel or market mode.",
       "invalid_budget_persons": "Choose zero or a count not exceeding the party.",
-      "invalid_markets": "Select up to four extra sales markets."
+      "invalid_markets": "Select up to four extra sales markets.",
+      "unsupported_origin_market": "Departures from Norway, Sweden, Denmark and Finland are supported. Other origin countries are not connected."
     },
     "abort": {
       "shared_saved": "Shared defaults saved."
