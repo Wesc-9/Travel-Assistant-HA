@@ -18,12 +18,9 @@
           "countries": "Reiseland (velg flere eller skriv ISO-koder)",
           "destination": "Reisemål (valgfritt)",
           "hotel": "Hotellnavn (valgfritt)",
-          "start": "Tidligste avreise",
-          "end": "Seneste hjemreise",
           "adults": "Voksne",
           "children": "Barn 2–11 år",
           "infants": "Barn 0–1 år",
-          "nights": "Minste netter (automatisk ved eksakte datoer)",
           "stars": "Minste stjerner (0 = alle)",
           "guest_rating": "Minste gjestevurdering (0 = alle)",
           "board": "Måltider",
@@ -35,17 +32,12 @@
           "budget_mode": "Prisgrense gjelder",
           "interval": "Søkeintervall i minutter (min. 60)",
           "notify_service": "Send mobilvarsel til",
-          "date_mode": "Datotype",
-          "lead_days": "Tidligste avreise om antall dager (rullerende)",
-          "horizon_days": "Antall dager fremover (rullerende)",
-          "nights_max": "Maks netter (0 = eksakt; automatisk ved eksakte datoer)",
           "water_temperature": "Minimum forventet badetemperatur (0 = av)",
           "centre": "Maks avstand til sentrum i meter (-1 = alle)",
           "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
           "category": "Ferietype",
           "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
-          "departure_end": "Seneste avreise (ÅÅÅÅ-MM-DD, tom = ingen egen grense)",
           "checked_bag": "Innsjekkede kolli totalt",
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
@@ -78,6 +70,52 @@
         },
         "data_description": {
           "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler."
+        }
+      },
+      "date_mode": {
+        "title": "Velg reiseperiode",
+        "description": "Velg hvordan datoene skal fungere. Neste trinn viser bare relevante datofelt.",
+        "data": {
+          "date_mode": "Datotype"
+        }
+      },
+      "dates_fixed": {
+        "title": "Fast reiseperiode",
+        "description": "Hele reisen må være innenfor perioden. Seneste avreise er valgfri.",
+        "data": {
+          "start": "Tidligste avreise",
+          "end": "Seneste hjemreise",
+          "departure_end": "Seneste avreise (valgfritt)",
+          "nights": "Minste netter",
+          "nights_max": "Maks netter (0 = samme som minste)"
+        }
+      },
+      "dates_rolling": {
+        "title": "Hele reisen innen de neste X dagene",
+        "description": "Perioden flytter seg automatisk hver dag. Både utreise og retur må være innenfor vinduet.",
+        "data": {
+          "lead_days": "Tidligste avreise om antall dager",
+          "horizon_days": "Hele reisen innen antall dager",
+          "nights": "Minste netter",
+          "nights_max": "Maks netter (0 = samme som minste)"
+        }
+      },
+      "dates_rolling_departure": {
+        "title": "Avreise innen de neste X dagene",
+        "description": "Bare avreise må ligge i vinduet. Hjemreisen kan være senere.",
+        "data": {
+          "lead_days": "Tidligste avreise om antall dager",
+          "horizon_days": "Seneste avreise om antall dager",
+          "nights": "Minste netter",
+          "nights_max": "Maks netter (0 = samme som minste)"
+        }
+      },
+      "dates_exact": {
+        "title": "Eksakte reisedatoer",
+        "description": "Antall netter beregnes automatisk. For hotell velger du innsjekk og utsjekk.",
+        "data": {
+          "start": "Utreise / innsjekk",
+          "end": "Retur / utsjekk"
         }
       }
     },
@@ -115,6 +153,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Velg reiseperiode",
+        "description": "Velg hvordan datoene skal fungere. Neste trinn viser bare relevante datofelt.",
+        "data": {
+          "date_mode": "Datotype"
+        }
+      },
+      "filters": {
         "title": "Rediger dette reisevarselet",
         "description": "Velg avreiseland og/eller flyplasser. Store landvalg fordeles over flere søk. Tomme felt betyr alle.",
         "data": {
@@ -124,12 +169,9 @@
           "countries": "Reiseland (velg flere eller skriv ISO-koder)",
           "destination": "Reisemål (valgfritt)",
           "hotel": "Hotellnavn (valgfritt)",
-          "start": "Tidligste avreise",
-          "end": "Seneste hjemreise",
           "adults": "Voksne",
           "children": "Barn 2–11 år",
           "infants": "Barn 0–1 år",
-          "nights": "Minste netter (automatisk ved eksakte datoer)",
           "stars": "Minste stjerner (0 = alle)",
           "guest_rating": "Minste gjestevurdering (0 = alle)",
           "board": "Måltider",
@@ -141,17 +183,12 @@
           "budget_mode": "Prisgrense gjelder",
           "interval": "Søkeintervall i minutter (min. 60)",
           "notify_service": "Send mobilvarsel til",
-          "date_mode": "Datotype",
-          "lead_days": "Tidligste avreise om antall dager (rullerende)",
-          "horizon_days": "Antall dager fremover (rullerende)",
-          "nights_max": "Maks netter (0 = eksakt; automatisk ved eksakte datoer)",
           "water_temperature": "Minimum forventet badetemperatur (0 = av)",
           "centre": "Maks avstand til sentrum i meter (-1 = alle)",
           "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
           "category": "Ferietype",
           "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
-          "departure_end": "Seneste avreise (ÅÅÅÅ-MM-DD, tom = ingen egen grense)",
           "checked_bag": "Innsjekkede kolli totalt",
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
@@ -184,6 +221,45 @@
         },
         "data_description": {
           "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler."
+        }
+      },
+      "dates_fixed": {
+        "title": "Fast reiseperiode",
+        "description": "Hele reisen må være innenfor perioden. Seneste avreise er valgfri.",
+        "data": {
+          "start": "Tidligste avreise",
+          "end": "Seneste hjemreise",
+          "departure_end": "Seneste avreise (valgfritt)",
+          "nights": "Minste netter",
+          "nights_max": "Maks netter (0 = samme som minste)"
+        }
+      },
+      "dates_rolling": {
+        "title": "Hele reisen innen de neste X dagene",
+        "description": "Perioden flytter seg automatisk hver dag. Både utreise og retur må være innenfor vinduet.",
+        "data": {
+          "lead_days": "Tidligste avreise om antall dager",
+          "horizon_days": "Hele reisen innen antall dager",
+          "nights": "Minste netter",
+          "nights_max": "Maks netter (0 = samme som minste)"
+        }
+      },
+      "dates_rolling_departure": {
+        "title": "Avreise innen de neste X dagene",
+        "description": "Bare avreise må ligge i vinduet. Hjemreisen kan være senere.",
+        "data": {
+          "lead_days": "Tidligste avreise om antall dager",
+          "horizon_days": "Seneste avreise om antall dager",
+          "nights": "Minste netter",
+          "nights_max": "Maks netter (0 = samme som minste)"
+        }
+      },
+      "dates_exact": {
+        "title": "Eksakte reisedatoer",
+        "description": "Antall netter beregnes automatisk. For hotell velger du innsjekk og utsjekk.",
+        "data": {
+          "start": "Utreise / innsjekk",
+          "end": "Retur / utsjekk"
         }
       }
     },

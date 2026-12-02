@@ -16,3 +16,24 @@ class FormInputTest(unittest.TestCase):
         self.assertEqual(flatten_form({"country_filters":{"excluded_countries":["EG","ES"]},"adults":2.0,"nights":14.0,"guest_rating":8.5}),{"excluded_countries":["EG","ES"],"adults":2,"nights":14,"guest_rating":8.5})
         self.assertEqual(flatten_form({"country_filters":{"excluded_countries":[]}}),{"excluded_countries":[]})
         self.assertEqual(flatten_form({}),{})
+
+    def test_conditional_dates(self):
+        from datetime import date
+        from travel_assistant.form_input import date_input,date_error,DATE_FIELDS
+        from travel_assistant.search import DEFAULTS,date_window,night_range
+        today=date(2026,12,2)
+        base={**DEFAULTS,"start":"2027-01-01","end":"2027-02-01","departure_end":"2027-01-20","date_mode":"exact"}
+        exact=date_input(base,{"start":"2027-01-03","end":"2027-01-17","nights":1,"horizon_days":1})
+        self.assertEqual(night_range(exact),(14,14))
+        self.assertEqual(exact["nights"],base["nights"])
+        self.assertIsNone(date_error(exact,today))
+        fixed=date_input({**base,"date_mode":"fixed"},{"start":"2027-01-01","end":"2027-02-01","nights":7,"nights_max":14})
+        self.assertEqual(fixed["departure_end"],"")
+        rolling=date_input({**base,"date_mode":"rolling"},{"lead_days":2,"horizon_days":30,"nights":7,"nights_max":14,"start":"1999-01-01"})
+        self.assertEqual(rolling["start"],base["start"])
+        self.assertEqual(date_window(rolling,today),(date(2026,12,4),date(2027,1,1)))
+        self.assertIsNone(date_error(rolling,today))
+        self.assertEqual(date_error({**rolling,"horizon_days":3},today),"invalid_dates")
+        self.assertIsNone(date_error({**rolling,"date_mode":"rolling_departure","horizon_days":3},today))
+        self.assertNotIn("nights",DATE_FIELDS["exact"])
+        self.assertNotIn("start",DATE_FIELDS["rolling"])

@@ -18,12 +18,9 @@
           "countries": "Destination countries (select or enter ISO codes)",
           "destination": "Destination (optional)",
           "hotel": "Hotel name (optional)",
-          "start": "Earliest departure",
-          "end": "Latest return",
           "adults": "Adults",
           "children": "Children 2–11",
           "infants": "Infants 0–1",
-          "nights": "Minimum nights (automatic for exact dates)",
           "stars": "Minimum stars (0 = any)",
           "guest_rating": "Minimum guest rating (0 = any)",
           "board": "Meals",
@@ -35,17 +32,12 @@
           "budget_mode": "Budget basis",
           "interval": "Polling minutes (minimum 60)",
           "notify_service": "Send mobile notifications to",
-          "date_mode": "Date mode",
-          "lead_days": "Earliest departure in days (rolling)",
-          "horizon_days": "Days ahead (rolling)",
-          "nights_max": "Maximum nights (0 = exact; automatic for exact dates)",
           "water_temperature": "Minimum expected water temperature (0 = off)",
           "centre": "Maximum distance to center in metres (-1 = any)",
           "airport_distance": "Maximum distance to airport in km (-1 = any)",
           "category": "Holiday type",
           "destination_airports": "Destination airports (select or enter IATA)",
           "suppliers": "Allowed suppliers (exact names, comma separated)",
-          "departure_end": "Latest departure (YYYY-MM-DD, blank = no separate limit)",
           "checked_bag": "Total checked bags",
           "carryon_bag": "Total carry-on bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
@@ -78,6 +70,52 @@
         },
         "data_description": {
           "notify_service": "Select one or more registered Home Assistant mobile devices. None selected = HA notification only. Missing phone? Connect the Companion app to this HA instance and allow notifications."
+        }
+      },
+      "date_mode": {
+        "title": "Choose travel period",
+        "description": "Choose the date mode. The next step shows only relevant date fields.",
+        "data": {
+          "date_mode": "Date mode"
+        }
+      },
+      "dates_fixed": {
+        "title": "Fixed travel window",
+        "description": "The entire trip must fit within the window. Latest departure is optional.",
+        "data": {
+          "start": "Earliest departure",
+          "end": "Latest return",
+          "departure_end": "Latest departure (optional)",
+          "nights": "Minimum nights",
+          "nights_max": "Maximum nights (0 = same as minimum)"
+        }
+      },
+      "dates_rolling": {
+        "title": "Whole trip within the next X days",
+        "description": "The window moves daily. Both departure and return must fit.",
+        "data": {
+          "lead_days": "Earliest departure in days",
+          "horizon_days": "Whole trip within days",
+          "nights": "Minimum nights",
+          "nights_max": "Maximum nights (0 = same as minimum)"
+        }
+      },
+      "dates_rolling_departure": {
+        "title": "Depart within the next X days",
+        "description": "Only departure must fit in the window. Return may be later.",
+        "data": {
+          "lead_days": "Earliest departure in days",
+          "horizon_days": "Latest departure in days",
+          "nights": "Minimum nights",
+          "nights_max": "Maximum nights (0 = same as minimum)"
+        }
+      },
+      "dates_exact": {
+        "title": "Exact travel dates",
+        "description": "Nights are calculated automatically. For hotels, select check-in and check-out.",
+        "data": {
+          "start": "Departure / check-in",
+          "end": "Return / check-out"
         }
       }
     },
@@ -115,6 +153,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Choose travel period",
+        "description": "Choose the date mode. The next step shows only relevant date fields.",
+        "data": {
+          "date_mode": "Date mode"
+        }
+      },
+      "filters": {
         "title": "Edit this travel watch",
         "description": "Choose departure countries and/or airports. Large country selections are rotated over multiple searches. Blank means any.",
         "data": {
@@ -124,12 +169,9 @@
           "countries": "Destination countries (select or enter ISO codes)",
           "destination": "Destination (optional)",
           "hotel": "Hotel name (optional)",
-          "start": "Earliest departure",
-          "end": "Latest return",
           "adults": "Adults",
           "children": "Children 2–11",
           "infants": "Infants 0–1",
-          "nights": "Minimum nights (automatic for exact dates)",
           "stars": "Minimum stars (0 = any)",
           "guest_rating": "Minimum guest rating (0 = any)",
           "board": "Meals",
@@ -141,17 +183,12 @@
           "budget_mode": "Budget basis",
           "interval": "Polling minutes (minimum 60)",
           "notify_service": "Send mobile notifications to",
-          "date_mode": "Date mode",
-          "lead_days": "Earliest departure in days (rolling)",
-          "horizon_days": "Days ahead (rolling)",
-          "nights_max": "Maximum nights (0 = exact; automatic for exact dates)",
           "water_temperature": "Minimum expected water temperature (0 = off)",
           "centre": "Maximum distance to center in metres (-1 = any)",
           "airport_distance": "Maximum distance to airport in km (-1 = any)",
           "category": "Holiday type",
           "destination_airports": "Destination airports (select or enter IATA)",
           "suppliers": "Allowed suppliers (exact names, comma separated)",
-          "departure_end": "Latest departure (YYYY-MM-DD, blank = no separate limit)",
           "checked_bag": "Total checked bags",
           "carryon_bag": "Total carry-on bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
@@ -184,6 +221,45 @@
         },
         "data_description": {
           "notify_service": "Select one or more registered Home Assistant mobile devices. None selected = HA notification only. Missing phone? Connect the Companion app to this HA instance and allow notifications."
+        }
+      },
+      "dates_fixed": {
+        "title": "Fixed travel window",
+        "description": "The entire trip must fit within the window. Latest departure is optional.",
+        "data": {
+          "start": "Earliest departure",
+          "end": "Latest return",
+          "departure_end": "Latest departure (optional)",
+          "nights": "Minimum nights",
+          "nights_max": "Maximum nights (0 = same as minimum)"
+        }
+      },
+      "dates_rolling": {
+        "title": "Whole trip within the next X days",
+        "description": "The window moves daily. Both departure and return must fit.",
+        "data": {
+          "lead_days": "Earliest departure in days",
+          "horizon_days": "Whole trip within days",
+          "nights": "Minimum nights",
+          "nights_max": "Maximum nights (0 = same as minimum)"
+        }
+      },
+      "dates_rolling_departure": {
+        "title": "Depart within the next X days",
+        "description": "Only departure must fit in the window. Return may be later.",
+        "data": {
+          "lead_days": "Earliest departure in days",
+          "horizon_days": "Latest departure in days",
+          "nights": "Minimum nights",
+          "nights_max": "Maximum nights (0 = same as minimum)"
+        }
+      },
+      "dates_exact": {
+        "title": "Exact travel dates",
+        "description": "Nights are calculated automatically. For hotels, select check-in and check-out.",
+        "data": {
+          "start": "Departure / check-in",
+          "end": "Return / check-out"
         }
       }
     },

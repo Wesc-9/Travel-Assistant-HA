@@ -4,7 +4,7 @@
 
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant)
 
-**Version 1.0.15 – development** · Home Assistant custom integration · Norsk / English
+**Version 1.0.16 – development** · Home Assistant custom integration · Norsk / English
 
 Overvåk reisepriser fra Norge, kombiner reisefiltre, sett egne prisgrenser og bygg opp lokal prishistorikk. Ingen separat Home Assistant-app eller obligatorisk betalt API.
 
@@ -72,3 +72,6 @@ Opprett en Travel Assistant-konfigurasjon per reisevarsel. Integrasjonen støtte
 
 ### 1.0.15 – Mer kompakt konfigurasjon
 Antall reisende/netter og andre heltallsfelt bruker synlige tallfelt i stedet for slidervisning. Temperatur og radius beholder slider. Mobilvarsling viser registrerte `notify.mobile_app_*`-handlinger med flervalg per varsel; tomt valg gir kun HA-varsel. Koble nye mobiler til HA med Companion-appen og tillat varslinger, åpne deretter konfigurasjonen på nytt. Tidligere valgte tjenester beholdes i listen, men må være registrert for å lagre konfigurasjonen. Ekskluderte land ligger i en innfelt seksjon som er lukket som standard. Lagrede felt og entry-ID-er beholdes. Krever HA som støtter config flow sections. HA-runtime-test gjenstår.
+
+### 1.0.16 – Betinget reiseperiode
+Oppretting og redigering: velg datotype først, deretter vises kun relevante datofelt i neste trinn, før øvrige reisefiltre. Fast periode har start/slutt, valgfri seneste avreise og netter. Rullerende perioder har kun antall dager og netter. Eksakte datoer har bare utreise og retur; netter beregnes automatisk. Hotell hopper direkte til innsjekk/utsjekk. Datoer valideres før øvrige filtre. Lagrede innstillinger holdes flate og eksisterende entry-ID-er beholdes; skjulte, irrelevante tidligere verdier endrer ikke beregningen. Native HA config flow viser ikke betingede felt live i samme skjema; derfor separate trinn. Runtime-test gjenstår.

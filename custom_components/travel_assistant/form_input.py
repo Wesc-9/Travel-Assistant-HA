@@ -24,3 +24,42 @@ def flatten_form(user_input):
         if type(value) is float and value.is_integer():
             data[k]=int(value)
     return data
+
+DATE_FIELDS={
+    "fixed":("start","end","departure_end","nights","nights_max"),
+    "rolling":("lead_days","horizon_days","nights","nights_max"),
+    "rolling_departure":("lead_days","horizon_days","nights","nights_max"),
+    "exact":("start","end"),
+}
+
+def date_input(values,user_input):
+    """Only accept date fields for the chosen mode; preserve other settings."""
+    mode=values.get("date_mode","fixed")
+    if values.get("travel_type")=="hotel":
+        mode="exact"
+    incoming=flatten_form(user_input)
+    changes={k:incoming[k] for k in DATE_FIELDS[mode] if k in incoming}
+    if mode=="fixed" and "departure_end" not in changes:
+        changes["departure_end"]=""
+    return {**values,**changes,"date_mode":mode}
+
+def date_error(values,today):
+    from .search import date_window,latest_departure,night_range
+    from datetime import timedelta
+    try:
+        start,end=date_window(values,today)
+        lo,hi=night_range(values)
+        maximum=30 if values.get("travel_type")=="hotel" else 60
+        if not 1<=lo<=hi<=maximum:
+            return "invalid_nights"
+        if values.get("date_mode")=="exact" and start<today:
+            return "invalid_dates"
+        if values.get("date_mode") in ("rolling","rolling_departure") and values["lead_days"]>values["horizon_days"]:
+            return "invalid_dates"
+        if end<start+timedelta(days=lo) or latest_departure(values,today)<start:
+            return "invalid_dates"
+        if values.get("date_mode")=="fixed" and values.get("departure_end") and latest_departure(values,today)<start:
+            return "invalid_dates"
+    except (ValueError,TypeError,KeyError,OverflowError):
+        return "invalid_dates"
+    return None
