@@ -1,7 +1,7 @@
 {
   "domain": "travel_assistant",
   "name": "Travel Assistant",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "codeowners": [
     "@Wesc-9"
   ],
@@ -10,5 +10,8 @@
   "issue_tracker": "https://github.com/Wesc-9/Eurobonus_HA/issues",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "requirements": []
+  "requirements": [],
+  "dependencies": [
+    "http"
+  ]
 }

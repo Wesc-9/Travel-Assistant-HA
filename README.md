@@ -16,10 +16,13 @@ Velg Innstillinger → Enheter og tjenester → Legg til integrasjon → Travel 
 - Pris er observert API-pris, ikke garanti ved booking. Måltider og flere andre filtre håndheves av kilden; datakilden returnerer ikke alle filterfelt for uavhengig validering. Bruksgrenser for hyppig automatisk polling er ikke avklart; start med ett søk.
 
 ## Status
-Utviklingsversjon: ikke end-to-end-testet i Home Assistant eller publisert som release. Kun pakkereiser; fly, kun hotell, spesialdashboard, utvidet prishistorikk er senere arbeid. Ingen automatisk migrering fra EuroBonus. Standard HA-dashboard kan bruke de opprettede sensorene og søkeknappen.
+Utviklingsversjon: ikke end-to-end-testet i Home Assistant eller publisert som release. Kun pakkereiser; fly, kun hotell, utvidet prishistorikk er senere arbeid. Ingen automatisk migrering fra EuroBonus. Standard HA-dashboard kan bruke de opprettede sensorene og søkeknappen.
 
 ## Tester
 python -m unittest discover -s tests -v
 
 ## Videreutvikling
 Rullerende datovindu regnes på nytt ved hvert søk. Tilgjengelige, målbare API-felter kontrolleres lokalt før et tilbud godkjennes. Direktefly, kategori, rom/måltider og tekstsøk avhenger fortsatt av leverandørens filtre. Varsling til flere mobiler bruker kommaseparerte tjenestenavn; ved delvis mislykket levering kan et varsel gjentas. Prisene kan utelate lokale avgifter; sjekk bestillingssiden.
+
+## Dashboard og favoritter
+Se [dashboardoppsett](docs/dashboard.md) for det nye Lovelace-kortet. Favoritter lagres lokalt per søk; pris vises kun ved treff i siste søk. Separat overvåking av et hotell gjøres ved et eget søk med hotellnavn. Ressursregistrering gjøres manuelt én gang. Frontend og tjenester er ikke testet end-to-end ennå.

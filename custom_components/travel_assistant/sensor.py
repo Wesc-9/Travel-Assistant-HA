@@ -5,7 +5,7 @@ from .search import total_budget
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([TravelSensor(coordinator, entry, k) for k in ("lowest_price", "budget", "matches", "search_status", "last_success")])
+    async_add_entities([TravelSensor(coordinator, entry, k) for k in ("lowest_price", "budget", "matches", "search_status", "last_success", "favorites")])
 
 class TravelSensor(TravelEntity, SensorEntity):
     def __init__(self, coordinator, entry, key):
@@ -21,11 +21,13 @@ class TravelSensor(TravelEntity, SensorEntity):
 
     @property
     def available(self):
-        return self.key in ("search_status","last_success","budget") or super().available
+        return self.key in ("search_status","last_success","budget","favorites") or super().available
 
     @property
     def native_value(self):
         data = self.coordinator.data or {}
+        if self.key == "favorites":
+            return len(self.coordinator.favorites)
         if self.key == "budget":
             return total_budget(self.coordinator.settings)
         if self.key == "last_success":
@@ -40,6 +42,9 @@ class TravelSensor(TravelEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         data = self.coordinator.data or {}
+        if self.key == "favorites":
+            current = data.get("favorite_offers", {}) if self.coordinator.last_update_success and data.get("status") == "ok" else {}
+            return {"hotels": [{**hotel, "hotel_key": key, "current_offer": current.get(key), "observed_at": self.coordinator.last_success.isoformat() if key in current and self.coordinator.last_success else None} for key, hotel in self.coordinator.favorites.items()]}
         if self.key != "lowest_price" or not self.coordinator.last_update_success:
             return None
         offers = data.get("offers", [])

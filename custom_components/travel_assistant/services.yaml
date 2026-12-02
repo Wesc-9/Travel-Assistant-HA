@@ -1,0 +1,12 @@
+toggle_favorite:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: travel_assistant
+          domain: sensor
+    hotel_key:
+      required: true
+      selector:
+        text:

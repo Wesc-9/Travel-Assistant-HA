@@ -108,6 +108,7 @@ def parse(payload):
         except ValueError:
             continue
         offer = {k: raw[k] for k in FIELDS if k in raw}
+        offer["hotel_key"] = hotel_identity(offer)
         if not https_url(offer.get("hotel_image")):
             offer.pop("hotel_image", None)
         offers.append(offer)
@@ -118,6 +119,15 @@ def parse(payload):
 def identity(offer):
     fields = ("hotel_name", "country_code", "destination_name", "origin_airport_code", "destination_airport_code", "departure_date", "return_date", "room_type", "supplier_name")
     return hashlib.sha256(json.dumps([offer.get(k) for k in fields], ensure_ascii=False).encode()).hexdigest()
+
+def hotel_identity(offer):
+    """Prefer provider hotel ID, otherwise normalized name and location."""
+    parts = urlsplit(offer.get("url", "")).path.split("/")
+    if len(parts) > 2 and parts[1] == "hotel" and parts[2].isdigit():
+        key = ["restplass", parts[2]]
+    else:
+        key = [str(offer.get(k, "")).strip().casefold() for k in ("hotel_name", "country_code", "destination_name")]
+    return hashlib.sha256(json.dumps(key, ensure_ascii=False).encode()).hexdigest()
 
 def within_dates(offer, config, today):
     start, end = date_window(config, today)

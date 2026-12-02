@@ -18,6 +18,9 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.settings = {**DEFAULTS, **entry.data, **entry.options}
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.sent = {}
+        self.favorites = {}
+        self.favorite_store = Store(hass, 1, f"{DOMAIN}.favorites.{entry.entry_id}")
+        self.favorite_lock = asyncio.Lock()
         self.last_success = None
         self.session = async_get_clientsession(hass)
         super().__init__(hass, _LOGGER, name=entry.title, update_interval=timedelta(minutes=self.settings["interval"]))
@@ -26,6 +29,28 @@ class TravelCoordinator(DataUpdateCoordinator):
         data = await self.store.async_load()
         if isinstance(data, dict):
             self.sent = data.get("sent", {}) if isinstance(data.get("sent"), dict) else {}
+
+        favorites = await self.favorite_store.async_load()
+        if isinstance(favorites, dict):
+            self.favorites = {k:v for k,v in favorites.items() if isinstance(k,str) and isinstance(v,dict)}
+
+    async def async_toggle_favorite(self, key):
+        async with self.favorite_lock:
+            favorites = dict(self.favorites)
+            if key in favorites:
+                favorites.pop(key)
+            else:
+                if not self.last_update_success or (self.data or {}).get("status") != "ok":
+                    raise ValueError("No current offers available")
+                offer = next((o for o in self.data.get("offers", []) if o.get("hotel_key") == key), None)
+                if not offer:
+                    raise ValueError("Hotel not in current results")
+                if len(favorites) >= 100:
+                    raise ValueError("Maximum 100 favorites per search")
+                favorites[key] = {k:offer[k] for k in ("hotel_name","country_name","country_code","destination_name","hotel_image","rating","guest_rating") if k in offer}
+            await self.favorite_store.async_save(favorites)
+            self.favorites = favorites
+            self.async_update_listeners()
 
     async def _fetch(self, q):
         async with self.session.get(URL, params=q, timeout=ClientTimeout(total=30), allow_redirects=False) as response:
@@ -69,7 +94,7 @@ class TravelCoordinator(DataUpdateCoordinator):
                         if confirmed:
                             await self._alert(confirmed)
             self.last_success = dt_util.utcnow()
-            return {"status": "ok", "offers": offers[:10], "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
+            return {"status": "ok", "offers": offers[:10], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
         except (ClientError, asyncio.TimeoutError, ValueError) as exc:
             raise UpdateFailed(f"Restplass lookup failed: {type(exc).__name__}") from exc
 

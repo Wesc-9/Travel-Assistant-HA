@@ -1,0 +1,89 @@
+/* Native Lovelace custom card; no external dependencies. */
+const money = n => Number.isFinite(n) ? new Intl.NumberFormat("nb-NO",{style:"currency",currency:"NOK",maximumFractionDigits:0}).format(n) : "–";
+const safeUrl = value => { try { const u = new URL(value); return u.protocol === "https:" && !u.username && !u.password ? u.href : null; } catch { return null; } };
+const node = (tag, text, cls) => { const el=document.createElement(tag); if(text!==undefined)el.textContent=text; if(cls)el.className=cls; return el; };
+const states = {ok:"Oppdatert",paused:"Pauset",expired:"Utløpt",api_error:"API-feil",unavailable:"Utilgjengelig",unknown:"Ukjent"};
+class TravelAssistantCard extends HTMLElement {
+  setConfig(config) {
+    if(!config.entity || !config.budget_entity || !config.favorites_entity || !config.status_entity || !config.refresh_entity) throw new Error("Velg entity, budget_entity, favorites_entity, status_entity og refresh_entity.");
+    this.config=config;
+    this.render();
+  }
+  set hass(hass) {
+    this._hass=hass;
+    if (!this.config) return;
+    const signature=JSON.stringify([this.config.entity,this.config.budget_entity,this.config.favorites_entity,this.config.status_entity,this.config.refresh_entity].map(id=>hass.states[id]||null));
+    if(signature!==this.signature){this.signature=signature;this.render();}
+  }
+  getCardSize(){return 7;}
+  async action(domain,service,data){
+    if(this.busy)return;
+    this.busy=true;this.error="";this.render();
+    try{await this._hass.callService(domain,service,data);}
+    catch(e){this.error=e?.message||"Handlingen kunne ikke utføres.";}
+    finally{this.busy=false;this.render();}
+  }
+  render(){
+    if(!this.config||!this._hass)return;
+    if(!this.shadowRoot)this.attachShadow({mode:"open"});
+    const root=this.shadowRoot, c=this.config, h=this._hass;
+    const price=h.states[c.entity], budget=h.states[c.budget_entity], fav=h.states[c.favorites_entity], status=h.states[c.status_entity];
+    const good=status?.state==="ok" && price && !["unavailable","unknown"].includes(price.state);
+    const offers=good && Array.isArray(price.attributes.offers)?price.attributes.offers:[];
+    const hotels=Array.isArray(fav?.attributes.hotels)?fav.attributes.hotels:[];
+    const max=budget && !["unknown","unavailable"].includes(budget.state)?Number(budget.state):NaN;
+    const card=node("ha-card");
+    const css=node("style",`
+      :host{display:block} ha-card{overflow:hidden;color:var(--primary-text-color);background:var(--ha-card-background,var(--card-background-color));}
+      .wrap{padding:20px} .eyebrow{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--secondary-text-color)}
+      h2{margin:5px 0 12px;font-size:24px;font-weight:650} .top,.row,.tabs,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+      .top{justify-content:space-between} .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+      .stat{border:1px solid var(--divider-color);border-radius:14px;padding:12px;min-width:0} .number{font-size:23px;font-weight:650;margin-top:5px}
+      .muted{color:var(--secondary-text-color);font-size:12px;line-height:1.5}
+      button,a.link{font:inherit;color:var(--primary-text-color);background:transparent;border:1px solid var(--divider-color);border-radius:10px;padding:9px 12px;cursor:pointer;text-decoration:none}
+      button:disabled{opacity:.55;cursor:wait} button.selected{background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:transparent}
+      .tabs{margin:16px 0}.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+      article{border:1px solid var(--divider-color);border-radius:15px;overflow:hidden;min-width:0}
+      img{width:100%;height:140px;object-fit:cover;display:block}.body{padding:12px;overflow-wrap:anywhere}
+      .hotel{font-size:16px;font-weight:650;margin:0 0 4px}.price{font-size:21px;font-weight:650;margin:10px 0 4px}
+      .positive{color:var(--success-color,#268348)} .actions{margin-top:12px;justify-content:space-between}.empty{padding:14px 0;color:var(--secondary-text-color)}
+      .error{color:var(--error-color);margin:8px 0} a.settings{color:var(--primary-color);font-size:13px}
+    `);
+    const wrap=node("div",undefined,"wrap"), top=node("div",undefined,"top"), title=node("div");
+    title.append(node("div","TRAVEL ASSISTANT · RESTPLASS.NO","eyebrow"),node("h2",c.title||"Mine reisesøk"));top.append(title);
+    const refresh=node("button",this.busy?"Arbeider…":"Søk nå");refresh.disabled=!!this.busy||!h.states[c.refresh_entity];refresh.onclick=()=>this.action("button","press",{entity_id:c.refresh_entity});top.append(refresh);wrap.append(top);
+    wrap.append(node("div",states[status?.state]||"Ukjent status","muted"));
+    const stats=node("div",undefined,"stats");
+    for(const [label,value] of [["Laveste observerte pris",good?money(Number(price.state)):"–"],["Makspris",money(max)]]){
+      const stat=node("div",undefined,"stat");stat.append(node("div",label,"muted"),node("div",value,"number"));stats.append(stat);
+    }
+    wrap.append(stats);
+    const tabs=node("div",undefined,"tabs");
+    for(const [key,label] of [["offers","Tilbud ("+offers.length+")"],["favorites","Favoritter ("+hotels.length+")"]]){
+      const tab=node("button",label,(this.tab||"offers")===key?"selected":"");tab.setAttribute("aria-pressed",String((this.tab||"offers")===key));tab.onclick=()=>{this.tab=key;this.render();};tabs.append(tab);
+    }
+    wrap.append(tabs);
+    if(this.error){const err=node("div",this.error,"error");err.setAttribute("role","alert");wrap.append(err);}
+    const favoriteTab=this.tab==="favorites", items=favoriteTab?hotels:offers,list=node("div",undefined,"list");
+    if(!items.length)wrap.append(node("div",favoriteTab?"Ingen lagrede favoritthoteller.":good?"Ingen tilbud i dette søket.":"Ingen oppdaterte tilbud tilgjengelig.","empty"));
+    for(const item of items){
+      const offer=favoriteTab?item.current_offer:item, hotel=offer||item;
+      const art=node("article"), url=safeUrl(hotel.hotel_image);
+      if(url){const img=node("img");img.src=url;img.alt=hotel.hotel_name||"Hotell";img.loading="lazy";img.referrerPolicy="no-referrer";img.onerror=()=>img.remove();art.append(img);}
+      const body=node("div",undefined,"body");body.append(node("p",hotel.hotel_name||"Hotell","hotel"),node("div",[hotel.destination_name,hotel.country_name,hotel.rating?hotel.rating+" ★":null,hotel.guest_rating?"Gjester "+hotel.guest_rating:null].filter(Boolean).join(" · "),"muted"));
+      if(offer){
+        body.append(node("div",money(offer.total_price),"price"),node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.number_of_nights+" netter",offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"));
+        if(offer.room_type)body.append(node("div",offer.room_type,"muted"));
+        if(Number.isFinite(max)&&offer.total_price<=max)body.append(node("div","Innenfor budsjett · "+money(max-offer.total_price)+" under","positive"));
+      } else body.append(node("div","Ingen aktuell pris i siste søk","muted"));
+      const actions=node("div",undefined,"actions"), link=safeUrl(offer?.url);
+      if(link){const a=node("a","Se tilbud","link");a.href=link;a.target="_blank";a.rel="noopener noreferrer";actions.append(a);}
+      const saved=hotels.some(x=>x.hotel_key===item.hotel_key), button=node("button",saved?"♥ Fjern":"♡ Lagre");button.setAttribute("aria-label",saved?"Fjern favoritthotell":"Lagre favoritthotell");button.disabled=!!this.busy||!item.hotel_key;button.onclick=()=>this.action("travel_assistant","toggle_favorite",{entity_id:c.favorites_entity,hotel_key:item.hotel_key});actions.append(button);body.append(actions);art.append(body);list.append(art);
+    }
+    wrap.append(list,node("p","Observerte pakkereisepriser. Priser og tilgjengelighet kan endres før bestilling. Favoritter overvåkes innenfor dette søkets filtre.","muted"));
+    const settings=node("a","Administrer reisesøk","settings");settings.href="/config/integrations/integration/travel_assistant";wrap.append(settings);card.append(wrap);root.replaceChildren(css,card);
+  }
+}
+if(!customElements.get("travel-assistant-card"))customElements.define("travel-assistant-card",TravelAssistantCard);
+window.customCards=window.customCards||[];
+if(!window.customCards.some(c=>c.type==="travel-assistant-card"))window.customCards.push({type:"travel-assistant-card",name:"Travel Assistant",description:"Pakkereiser, priser og favoritthoteller"});

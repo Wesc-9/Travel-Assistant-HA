@@ -161,6 +161,9 @@
       },
       "last_success": {
         "name": "Siste vellykkede søk"
+      },
+      "favorites": {
+        "name": "Favoritthoteller"
       }
     },
     "binary_sensor": {
@@ -171,6 +174,22 @@
     "button": {
       "search_now": {
         "name": "Søk nå"
+      }
+    }
+  },
+  "services": {
+    "toggle_favorite": {
+      "name": "Endre favoritthotell",
+      "description": "Lagre eller fjern et hotell fra favorittene for reisesøket.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor",
+          "description": "Travel Assistant sensor"
+        },
+        "hotel_key": {
+          "name": "Hotell-ID",
+          "description": "Hotel key from the current offer or saved favorite"
+        }
       }
     }
   }

@@ -64,6 +64,12 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(s.notify_services(self.c),["mobile_app_a","mobile_app_b"])
         s.validate(self.c,self.today)
 
+    def test_hotel_identity(self):
+        a = {"url":"https://www.restplass.no/hotel/123/280/hotel?offer_id=a", "hotel_name":"Hotel"}
+        b = {**a, "url":"https://www.restplass.no/hotel/123/280/hotel?offer_id=b"}
+        self.assertEqual(s.hotel_identity(a),s.hotel_identity(b))
+        self.assertNotEqual(s.hotel_identity(a),s.hotel_identity({**b,"url":"https://www.restplass.no/hotel/124/280/hotel"}))
+
     def test_route_cap(self):
         self.c["countries"]="EG, ES, GR"
         with self.assertRaisesRegex(ValueError,"too_many_routes"):

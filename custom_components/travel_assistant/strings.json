@@ -161,6 +161,9 @@
       },
       "last_success": {
         "name": "Last successful search"
+      },
+      "favorites": {
+        "name": "Favorite hotels"
       }
     },
     "binary_sensor": {
@@ -171,6 +174,22 @@
     "button": {
       "search_now": {
         "name": "Search now"
+      }
+    }
+  },
+  "services": {
+    "toggle_favorite": {
+      "name": "Toggle favorite hotel",
+      "description": "Save or remove a hotel from the search favorites.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor",
+          "description": "Travel Assistant sensor"
+        },
+        "hotel_key": {
+          "name": "Hotel key",
+          "description": "Hotel key from the current offer or saved favorite"
+        }
       }
     }
   }
