@@ -26,3 +26,6 @@ Rullerende datovindu regnes på nytt ved hvert søk. Tilgjengelige, målbare API
 
 ## Dashboard og favoritter
 Se [dashboardoppsett](docs/dashboard.md) for det nye Lovelace-kortet. Favoritter lagres lokalt per søk; pris vises kun ved treff i siste søk. Separat overvåking av et hotell gjøres ved et eget søk med hotellnavn. Ressursregistrering gjøres manuelt én gang. Frontend og tjenester er ikke testet end-to-end ennå.
+
+## 1.0.2
+Velg pakkereise eller kun fly (tur-retur) ved opprettelse; hotellfiltre skjules for fly. Eksakte datoer, egen seneste avreise, destinasjonsflyplasser, ekskluderte land, arrangørfilter og pris per natt for pakkereiser. Maks fire kombinasjoner per søk. Lokale arrangør-/eksklusjonsfiltre kan ikke garantere uttømmende søkeresultater. Flyadapter er basert på dokumentert responsformat, men positive live flyresultater og bagasjepris er ikke verifisert. Kun hotell er ikke aktivert uten en separat datakilde. Rullerende perioder avgrenser også retur. Ingen betalte API-er aktiveres automatisk.

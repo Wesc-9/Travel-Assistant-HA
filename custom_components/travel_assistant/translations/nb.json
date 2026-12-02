@@ -2,6 +2,13 @@
   "config": {
     "step": {
       "user": {
+        "title": "Velg reisetype",
+        "description": "Pakkereiser eller fly tur-retur. Kun hotell krever separat datakilde.",
+        "data": {
+          "travel_type": "Reisetype"
+        }
+      },
+      "filters": {
         "title": "Konfigurer reisesøk",
         "description": "Opptil fire kombinasjoner av land og flyplass. Pris per person omregnes til totalbudsjett for alle reisende.",
         "data": {
@@ -35,7 +42,13 @@
           "water_temperature": "Minste forventede badetemperatur (0 = alle)",
           "centre": "Maks avstand til sentrum i meter (-1 = alle)",
           "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
-          "category": "Ferietype"
+          "category": "Ferietype",
+          "destination_airports": "Destinasjonsflyplasser (IATA, komma)",
+          "excluded_countries": "Utelukk land (ISO, komma)",
+          "suppliers": "Tillatte arrangører (eksakte navn, komma)",
+          "departure_end": "Seneste avreise (ÅÅÅÅ-MM-DD, tom = ingen egen grense)",
+          "checked_bag": "Innsjekkede kolli totalt",
+          "carryon_bag": "Håndbagasjekolli totalt"
         }
       }
     },
@@ -45,7 +58,8 @@
       "invalid_dates": "Datoperioden må romme valgt antall netter.",
       "invalid_name": "Skriv inn et navn.",
       "invalid_notify": "Velg en eksisterende mobilvarslingstjeneste (mobile_app_...).",
-      "invalid_nights": "Maks antall netter må være minst like stort som minimum."
+      "invalid_nights": "Maks antall netter må være minst like stort som minimum.",
+      "unsupported_type": "Reisetypen er ikke tilgjengelig."
     }
   },
   "options": {
@@ -84,7 +98,13 @@
           "water_temperature": "Minste forventede badetemperatur (0 = alle)",
           "centre": "Maks avstand til sentrum i meter (-1 = alle)",
           "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
-          "category": "Ferietype"
+          "category": "Ferietype",
+          "destination_airports": "Destinasjonsflyplasser (IATA, komma)",
+          "excluded_countries": "Utelukk land (ISO, komma)",
+          "suppliers": "Tillatte arrangører (eksakte navn, komma)",
+          "departure_end": "Seneste avreise (ÅÅÅÅ-MM-DD, tom = ingen egen grense)",
+          "checked_bag": "Innsjekkede kolli totalt",
+          "carryon_bag": "Håndbagasjekolli totalt"
         }
       }
     },
@@ -94,7 +114,8 @@
       "invalid_dates": "Datoperioden må romme valgt antall netter.",
       "invalid_name": "Skriv inn et navn.",
       "invalid_notify": "Velg en eksisterende mobilvarslingstjeneste (mobile_app_...).",
-      "invalid_nights": "Maks antall netter må være minst like stort som minimum."
+      "invalid_nights": "Maks antall netter må være minst like stort som minimum.",
+      "unsupported_type": "Reisetypen er ikke tilgjengelig."
     }
   },
   "selector": {
@@ -110,7 +131,8 @@
     "budget_mode": {
       "options": {
         "total": "Totalt",
-        "per_person": "Per reisende"
+        "per_person": "Per reisende",
+        "per_night": "Per natt"
       }
     },
     "features": {
@@ -132,7 +154,8 @@
     "date_mode": {
       "options": {
         "fixed": "Fast periode",
-        "rolling": "Rullerende periode"
+        "rolling": "Rullerende periode",
+        "exact": "Eksakt utreise og retur"
       }
     },
     "category": {
@@ -142,6 +165,12 @@
         "CITY": "Storby",
         "SKI": "Ski",
         "EXOTIC": "Eksotisk"
+      }
+    },
+    "travel_type": {
+      "options": {
+        "package": "Fly + hotell",
+        "flight": "Kun fly (tur-retur)"
       }
     }
   },

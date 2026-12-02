@@ -42,6 +42,8 @@ class TravelSensor(TravelEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         data = self.coordinator.data or {}
+        if self.key == "budget":
+            return {"budget_mode":self.coordinator.settings["budget_mode"],"travel_type":self.coordinator.settings.get("travel_type","package")}
         if self.key == "favorites":
             current = data.get("favorite_offers", {}) if self.coordinator.last_update_success and data.get("status") == "ok" else {}
             return {"hotels": [{**hotel, "hotel_key": key, "current_offer": current.get(key), "observed_at": self.coordinator.last_success.isoformat() if key in current and self.coordinator.last_success else None} for key, hotel in self.coordinator.favorites.items()]}

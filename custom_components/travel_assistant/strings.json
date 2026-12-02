@@ -2,6 +2,13 @@
   "config": {
     "step": {
       "user": {
+        "title": "Choose travel type",
+        "description": "Packages or round-trip flights. Hotel-only requires a separate source.",
+        "data": {
+          "travel_type": "Travel type"
+        }
+      },
+      "filters": {
         "title": "Configure travel watch",
         "description": "Up to four airport/country combinations. Per-person budget is multiplied by all travelers.",
         "data": {
@@ -35,7 +42,13 @@
           "water_temperature": "Minimum expected water temperature (0 = any)",
           "centre": "Maximum distance to center in metres (-1 = any)",
           "airport_distance": "Maximum distance to airport in km (-1 = any)",
-          "category": "Holiday type"
+          "category": "Holiday type",
+          "destination_airports": "Destination airports (IATA, comma separated)",
+          "excluded_countries": "Excluded countries (ISO, comma separated)",
+          "suppliers": "Allowed suppliers (exact names, comma separated)",
+          "departure_end": "Latest departure (YYYY-MM-DD, blank = no separate limit)",
+          "checked_bag": "Total checked bags",
+          "carryon_bag": "Total carry-on bags"
         }
       }
     },
@@ -45,7 +58,8 @@
       "invalid_dates": "Date window must fit the trip duration.",
       "invalid_name": "Enter a name.",
       "invalid_notify": "Enter an existing mobile_app notification service.",
-      "invalid_nights": "Maximum nights must be at least the minimum."
+      "invalid_nights": "Maximum nights must be at least the minimum.",
+      "unsupported_type": "Travel type unavailable."
     }
   },
   "options": {
@@ -84,7 +98,13 @@
           "water_temperature": "Minimum expected water temperature (0 = any)",
           "centre": "Maximum distance to center in metres (-1 = any)",
           "airport_distance": "Maximum distance to airport in km (-1 = any)",
-          "category": "Holiday type"
+          "category": "Holiday type",
+          "destination_airports": "Destination airports (IATA, comma separated)",
+          "excluded_countries": "Excluded countries (ISO, comma separated)",
+          "suppliers": "Allowed suppliers (exact names, comma separated)",
+          "departure_end": "Latest departure (YYYY-MM-DD, blank = no separate limit)",
+          "checked_bag": "Total checked bags",
+          "carryon_bag": "Total carry-on bags"
         }
       }
     },
@@ -94,7 +114,8 @@
       "invalid_dates": "Date window must fit the trip duration.",
       "invalid_name": "Enter a name.",
       "invalid_notify": "Enter an existing mobile_app notification service.",
-      "invalid_nights": "Maximum nights must be at least the minimum."
+      "invalid_nights": "Maximum nights must be at least the minimum.",
+      "unsupported_type": "Travel type unavailable."
     }
   },
   "selector": {
@@ -110,7 +131,8 @@
     "budget_mode": {
       "options": {
         "total": "Total",
-        "per_person": "Per traveler"
+        "per_person": "Per traveler",
+        "per_night": "Per night"
       }
     },
     "features": {
@@ -132,7 +154,8 @@
     "date_mode": {
       "options": {
         "fixed": "Fixed dates",
-        "rolling": "Rolling dates"
+        "rolling": "Rolling dates",
+        "exact": "Exact departure and return"
       }
     },
     "category": {
@@ -142,6 +165,12 @@
         "CITY": "City",
         "SKI": "Ski",
         "EXOTIC": "Exotic"
+      }
+    },
+    "travel_type": {
+      "options": {
+        "package": "Flight + hotel",
+        "flight": "Flights only (round trip)"
       }
     }
   },

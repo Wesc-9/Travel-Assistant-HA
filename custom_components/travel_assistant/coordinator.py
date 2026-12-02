@@ -8,6 +8,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
+from .flight import FLIGHT_URL, parse_flights
 from .search import URL, queries, parse, identity, satisfies_filters, matching, total_budget, notify_services, DEFAULTS
 
 _LOGGER = logging.getLogger(__name__)
@@ -53,10 +54,11 @@ class TravelCoordinator(DataUpdateCoordinator):
             self.async_update_listeners()
 
     async def _fetch(self, q):
-        async with self.session.get(URL, params=q, timeout=ClientTimeout(total=30), allow_redirects=False) as response:
+        flight=self.settings.get("travel_type")=="flight"
+        async with self.session.get(FLIGHT_URL if flight else URL, params=q, timeout=ClientTimeout(total=30), allow_redirects=False) as response:
             if response.status != 200:
                 raise UpdateFailed(f"Restplass HTTP {response.status}")
-            return parse(await response.json())
+            return (parse_flights if flight else parse)(await response.json())
 
     async def _search(self, qs, today):
         combined = {}
@@ -82,7 +84,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             if candidates:
                 # Re-query only the applicable origin/country combination, once.
                 candidate = candidates[0]
-                specific = [q for q in qs if dict(q).get("origin_airport_code", candidate["origin_airport_code"]) == candidate["origin_airport_code"] and dict(q).get("country_iso", candidate.get("country_code")) == candidate.get("country_code")]
+                specific = [q for q in qs if dict(q).get("origin_airport_code",dict(q).get("orig",candidate["origin_airport_code"])) == candidate["origin_airport_code"] and dict(q).get("country_iso",candidate.get("country_code")) == candidate.get("country_code") and dict(q).get("destination_airport_code",dict(q).get("dest",candidate.get("destination_airport_code"))) == candidate.get("destination_airport_code")]
                 if specific:
                     # Do not bypass provider limits with rapid retry loops.
                     try:
@@ -101,10 +103,11 @@ class TravelCoordinator(DataUpdateCoordinator):
     async def _alert(self, offer):
         price = offer["total_price"]
         title = f"Reisetilbud: {offer['hotel_name']}"
+        budget_label = f"{self.settings['budget']:,} kr per natt" if self.settings["budget_mode"] == "per_night" else f"{total_budget(self.settings):,} kr totalt"
         message = (f"{price:,} kr totalt · {offer['destination_name'] if 'destination_name' in offer else ''} · "
                    f"{offer['departure_date'][:10]} – {offer['return_date'][:10]} · "
                    f"{offer['origin_airport_code']} · {offer['supplier_name']}. "
-                   f"Makspris: {total_budget(self.settings):,} kr. Pris kan endres før booking.")
+                   f"Makspris: {budget_label}. Pris kan endres før booking.")
         try:
             await self.hass.services.async_call("persistent_notification", "create", {"title": title, "message": message + "\n\n" + offer["url"], "notification_id": f"{DOMAIN}_{self.entry.entry_id}"}, blocking=True)
             for service in notify_services(self.settings):

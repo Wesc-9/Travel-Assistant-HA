@@ -9,7 +9,7 @@ URL = "https://www.restplass.no/services/charter/api_search"
 FEATURES = ("ac", "adultsonly", "apartment", "bar", "childspool", "gym", "heatedpool", "kidsclub", "pool", "seaview", "restaurant", "spa")
 BOARDS = ("any", "breakfast", "half_board", "full_board", "all_inclusive")
 FIELDS = ("offer_id", "hotel_name", "destination_name", "country_code", "country_name", "origin_airport_code", "destination_airport_code", "departure_date", "return_date", "number_of_nights", "room_type", "supplier_name", "total_price", "price_per_pers", "currency", "rating", "guest_rating", "hotel_image", "url", "features", "distance_beach", "distance_centre", "distance_airport", "temp_air_day", "temp_water")
-DEFAULTS = dict(name="Reisesøk", airports="OSL", countries="", destination="", hotel="", adults=2, children=0, infants=0, nights=7, nights_max=0, stars=0, guest_rating=0, board="any", features=[], direct=False, beach=-1, temperature=0, budget=25000, budget_mode="total", interval=60, notify_service="", enabled=True, date_mode="fixed", lead_days=0, horizon_days=90, category="any", water_temperature=0, centre=-1, airport_distance=-1)
+DEFAULTS = dict(travel_type="package", destination_airports="", excluded_countries="", suppliers="", departure_end="", checked_bag=0, carryon_bag=0, name="Reisesøk", airports="OSL", countries="", destination="", hotel="", adults=2, children=0, infants=0, nights=7, nights_max=0, stars=0, guest_rating=0, board="any", features=[], direct=False, beach=-1, temperature=0, budget=25000, budget_mode="total", interval=60, notify_service="", enabled=True, date_mode="fixed", lead_days=0, horizon_days=90, category="any", water_temperature=0, centre=-1, airport_distance=-1)
 
 def codes(value, size):
     items = list(dict.fromkeys(x.strip().upper() for x in value.split(",") if x.strip()))
@@ -18,9 +18,19 @@ def codes(value, size):
     return items or [""]
 
 def date_window(c, today):
+    if c.get("date_mode") == "exact":
+        return date.fromisoformat(c["start"]), date.fromisoformat(c["end"])
     if c.get("date_mode") == "rolling":
         return today + timedelta(days=c.get("lead_days", 0)), today + timedelta(days=c.get("horizon_days", 90))
     return max(date.fromisoformat(c["start"]), today), date.fromisoformat(c["end"])
+
+def latest_departure(c, today):
+    start, end = date_window(c, today)
+    if c.get("date_mode") == "exact":
+        return start
+    if c.get("date_mode") == "rolling":
+        return end
+    return min(end, date.fromisoformat(c["departure_end"])) if c.get("departure_end") else end
 
 def night_range(c):
     return c["nights"], c.get("nights_max", 0) or c["nights"]
@@ -30,13 +40,19 @@ def notify_services(c):
 
 def validate(config, today):
     a, c = codes(config["airports"], 3), codes(config["countries"], 2)
-    if len(a) * len(c) > 4:
+    d = codes(config.get("destination_airports", ""), 3)
+    codes(config.get("excluded_countries", ""), 2)
+    if config.get("travel_type", "package") not in ("package", "flight"):
+        raise ValueError("unsupported_type")
+    if len(a) * len(c) * len(d) > 4:
         raise ValueError("too_many_routes")
     start, end = date_window(config, today)
     lo, hi = night_range(config)
     if hi < lo:
         raise ValueError("invalid_nights")
-    if end < start + timedelta(days=lo):
+    if end < start + timedelta(days=lo) or latest_departure(config,today) < start:
+        raise ValueError("invalid_dates")
+    if config.get("date_mode") == "exact" and (start < today or not lo <= (end-start).days <= hi):
         raise ValueError("invalid_dates")
     if not config["name"].strip():
         raise ValueError("invalid_name")
@@ -49,9 +65,17 @@ def total_budget(c):
 def queries(c, today):
     start, end = date_window(c, today)
     lo, hi = night_range(c)
-    if end < start + timedelta(days=lo):
+    if end < start + timedelta(days=lo) or latest_departure(c,today)<start or (c.get("date_mode")=="exact" and start<today):
         return []
+    if c.get("travel_type") == "flight":
+        from .flight import flight_queries
+        return flight_queries(c,today)
     base = {"adults": c["adults"], "children": c["children"], "infants": c["infants"], "depart_date_min": str(start)+"T00:00:00Z", "return_date_max": str(end)+"T23:59:59Z", "sort": "price_asc", "limit": 10}
+    base["depart_date_max"] = str(latest_departure(c,today))+"T23:59:59Z"
+    if c.get("date_mode") == "exact":
+        for key in ("depart_date_min","depart_date_max","return_date_max"):
+            base.pop(key,None)
+        base.update(depart_date_exact=str(start)+"T00:00:00Z",return_date_exact=str(end)+"T23:59:59Z")
     if lo == hi:
         base["number_of_nights"] = lo
     else:
@@ -73,12 +97,15 @@ def queries(c, today):
     result = []
     for airport in codes(c["airports"], 3):
         for country in codes(c["countries"], 2):
-            q = dict(base)
-            if airport:
-                q["origin_airport_code"] = airport
-            if country:
-                q["country_iso"] = country
-            result.append(list(q.items()) + [("features", f) for f in c["features"]])
+            for destination in codes(c.get("destination_airports",""),3):
+                q=dict(base)
+                if airport:
+                    q["origin_airport_code"]=airport
+                if country:
+                    q["country_iso"]=country
+                if destination:
+                    q["destination_airport_code"]=destination
+                result.append(list(q.items()) + [("features", f) for f in c["features"]])
     return result
 
 def https_url(value):
@@ -117,6 +144,8 @@ def parse(payload):
     return sorted(offers, key=lambda x: x["total_price"])
 
 def identity(offer):
+    if offer.get("travel_type") == "flight":
+        return hashlib.sha256(json.dumps([offer.get(k) for k in ("travel_type","supplier_name","legs","baggage")],sort_keys=True).encode()).hexdigest()
     fields = ("hotel_name", "country_code", "destination_name", "origin_airport_code", "destination_airport_code", "departure_date", "return_date", "room_type", "supplier_name")
     return hashlib.sha256(json.dumps([offer.get(k) for k in fields], ensure_ascii=False).encode()).hexdigest()
 
@@ -135,7 +164,7 @@ def within_dates(offer, config, today):
     ret = date.fromisoformat(offer["return_date"][:10])
     lo, hi = night_range(config)
     nights = offer.get("number_of_nights")
-    return start <= dep <= ret <= end and type(nights) is int and lo <= nights <= hi
+    return start <= dep <= min(ret,latest_departure(config,today)) and ret <= end and (config.get("date_mode")!="exact" or (dep==start and ret==end)) and type(nights) is int and lo <= nights <= hi
 
 def satisfies_filters(offer, c, today):
     if not within_dates(offer, c, today):
@@ -143,7 +172,22 @@ def satisfies_filters(offer, c, today):
     airports, countries = codes(c["airports"], 3), codes(c["countries"], 2)
     if airports != [""] and offer.get("origin_airport_code") not in airports:
         return False
+    destinations=codes(c.get("destination_airports",""),3)
+    if destinations != [""] and offer.get("destination_airport_code") not in destinations:
+        return False
+    suppliers={x.strip().casefold() for x in c.get("suppliers","").split(",") if x.strip()}
+    if suppliers and str(offer.get("supplier_name","")).casefold() not in suppliers:
+        return False
+    if c.get("travel_type")=="flight":
+        if c["direct"] and not all(type(leg.get("stop_quantity")) is int and leg["stop_quantity"]==0 for leg in offer.get("legs",[]) or [{}]):
+            return False
+        if (c.get("checked_bag") or c.get("carryon_bag")) and not isinstance(offer.get("baggage"),dict):
+            return False
+        return True
     if countries != [""] and offer.get("country_code") not in countries:
+        return False
+    excluded=codes(c.get("excluded_countries",""),2)
+    if excluded != [""] and (not offer.get("country_code") or offer["country_code"] in excluded):
         return False
     for key, threshold in (("rating", c["stars"]), ("guest_rating", c["guest_rating"]), ("temp_air_day", c["temperature"]), ("temp_water", c.get("water_temperature", 0))):
         value = offer.get(key)
@@ -158,4 +202,6 @@ def satisfies_filters(offer, c, today):
     return True
 
 def matching(offer, c):
+    if c["budget_mode"] == "per_night":
+        return offer["total_price"] <= c["budget"] * offer["number_of_nights"]
     return offer["total_price"] <= total_budget(c)

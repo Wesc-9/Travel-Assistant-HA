@@ -54,7 +54,7 @@ class TravelAssistantCard extends HTMLElement {
     const refresh=node("button",this.busy?"Arbeider…":"Søk nå");refresh.disabled=!!this.busy||!h.states[c.refresh_entity];refresh.onclick=()=>this.action("button","press",{entity_id:c.refresh_entity});top.append(refresh);wrap.append(top);
     wrap.append(node("div",states[status?.state]||"Ukjent status","muted"));
     const stats=node("div",undefined,"stats");
-    for(const [label,value] of [["Laveste observerte pris",good?money(Number(price.state)):"–"],["Makspris",money(max)]]){
+    for(const [label,value] of [["Laveste observerte pris",good?money(Number(price.state)):"–"],[budget?.attributes.budget_mode==="per_night"?"Makspris per natt":"Makspris",money(max)]]){
       const stat=node("div",undefined,"stat");stat.append(node("div",label,"muted"),node("div",value,"number"));stats.append(stat);
     }
     wrap.append(stats);
@@ -74,11 +74,12 @@ class TravelAssistantCard extends HTMLElement {
       if(offer){
         body.append(node("div",money(offer.total_price),"price"),node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.number_of_nights+" netter",offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"));
         if(offer.room_type)body.append(node("div",offer.room_type,"muted"));
-        if(Number.isFinite(max)&&offer.total_price<=max)body.append(node("div","Innenfor budsjett · "+money(max-offer.total_price)+" under","positive"));
+        const cap=budget?.attributes.budget_mode==="per_night"?max*offer.number_of_nights:max;
+        if(Number.isFinite(cap)&&offer.total_price<=cap)body.append(node("div","Innenfor budsjett · "+money(cap-offer.total_price)+" under","positive"));
       } else body.append(node("div","Ingen aktuell pris i siste søk","muted"));
       const actions=node("div",undefined,"actions"), link=safeUrl(offer?.url);
       if(link){const a=node("a","Se tilbud","link");a.href=link;a.target="_blank";a.rel="noopener noreferrer";actions.append(a);}
-      const saved=hotels.some(x=>x.hotel_key===item.hotel_key), button=node("button",saved?"♥ Fjern":"♡ Lagre");button.setAttribute("aria-label",saved?"Fjern favoritthotell":"Lagre favoritthotell");button.disabled=!!this.busy||!item.hotel_key;button.onclick=()=>this.action("travel_assistant","toggle_favorite",{entity_id:c.favorites_entity,hotel_key:item.hotel_key});actions.append(button);body.append(actions);art.append(body);list.append(art);
+      const saved=hotels.some(x=>x.hotel_key===item.hotel_key), button=node("button",saved?"♥ Fjern":"♡ Lagre");button.setAttribute("aria-label",saved?"Fjern favoritthotell":"Lagre favoritthotell");button.disabled=!!this.busy||!item.hotel_key;button.onclick=()=>this.action("travel_assistant","toggle_favorite",{entity_id:c.favorites_entity,hotel_key:item.hotel_key});if(item.hotel_key)actions.append(button);body.append(actions);art.append(body);list.append(art);
     }
     wrap.append(list,node("p","Observerte pakkereisepriser. Priser og tilgjengelighet kan endres før bestilling. Favoritter overvåkes innenfor dette søkets filtre.","muted"));
     const settings=node("a","Administrer reisesøk","settings");settings.href="/config/integrations/integration/travel_assistant";wrap.append(settings);card.append(wrap);root.replaceChildren(css,card);
