@@ -140,7 +140,7 @@ def errors_for(hass,data):
     try:
         validate(data,dt_util.now().date())
     except ValueError as exc:
-        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required","invalid_flight_filter","invalid_baggage","invalid_schedule",""one_daily_search","invalid_budget_persons","invalid_markets") else "invalid_dates"}
+        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required","invalid_flight_filter","invalid_baggage","invalid_schedule",""one_daily_search","invalid_budget_persons","invalid_markets","unsupported_origin_market") else "invalid_dates"}
     if any(not hass.services.has_service("notify",service) for service in notify_services(data)):
         return {"base":"invalid_notify"}
     return {}
@@ -374,7 +374,10 @@ class WatchSteps:
         except (ValueError,TypeError,KeyError):
             duration="–"
         summary={"name":str(c["name"]),"duration":duration,"budget":str(c["budget"]),"budget_mode":str(c["budget_mode"]),"adults":str(c["adults"]),"requests":str(requests),"source":"SerpApi" if c.get("travel_type")=="hotel" else "Restplass"}
-        summary.update(party=str(party_count(c)),budget_persons=str(budget_person_count(c)),total_budget=str(total_budget(c)))
+        try:
+            summary.update(party=str(party_count(c)),budget_persons=str(budget_person_count(c)),total_budget=str(total_budget(c)))
+        except (ValueError,TypeError,KeyError):
+            summary.update(party="–",budget_persons="–",total_budget="–")
         return self._show_named_menu("review", ["save_watch", *self._menu()], description_placeholders=summary)
 
     async def async_step_save_watch(self,user_input=None):
