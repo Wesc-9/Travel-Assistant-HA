@@ -6,7 +6,7 @@ from datetime import date
 pkg=types.ModuleType("travel_assistant")
 pkg.__path__=[str(Path(__file__).resolve().parents[1]/"custom_components/travel_assistant")]
 sys.modules.setdefault("travel_assistant",pkg)
-from travel_assistant.hotel import hotel_queries,parse_hotels,validate_hotel
+from travel_assistant.hotel import hotel_queries,parse_hotels,validate_hotel,distance_km
 from travel_assistant.search import DEFAULTS,matching,identity
 from travel_assistant.history import scope_key
 from travel_assistant.archive import product_key

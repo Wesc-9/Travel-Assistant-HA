@@ -14,6 +14,14 @@ def scope_key(config):
     keys={k:v for k,v in config.items() if k not in skip}
     if keys.get("package_pages",1)==1 or keys.get("travel_type")=="flight":
         keys.pop("package_pages",None)
+    if keys.get("travel_type")=="hotel":
+        from .hotel import search_mode
+        # Unchanged legacy name/city settings retain their existing history scope.
+        if search_mode(config)!="nearby":
+            for k in ("hotel_search_mode","hotel_reference","hotel_center","hotel_radius_km"):
+                keys.pop(k,None)
+        if not keys.get("hotel_exact_name"):
+            keys.pop("hotel_exact_name",None)
     if keys.get("date_mode") in ("rolling","rolling_departure"):
         for k in ("start","end","departure_end"):
             keys.pop(k,None)

@@ -197,6 +197,7 @@ class TravelAssistantCard extends HTMLElement {
         body.append(node("div",money(offer.total_price),"price"),node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.number_of_nights+" netter",offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"));
         if(offer.room_type)body.append(node("div",offer.room_type,"muted"));
         const bag=offer.bag_info||{};
+        if(Number.isFinite(offer.distance_km))body.append(node("div",new Intl.NumberFormat("nb-NO",{maximumFractionDigits:2}).format(offer.distance_km)+" km i luftlinje fra "+offer.distance_reference,"muted"));
         if(offer.travel_type==="hotel")body.append(node("div","Kun hotell · oppgitte skatter og gebyrer medregnet · "+(offer.free_cancellation?"Gratis avbestilling rapportert":"Avbestillingsvilkår må kontrolleres"),"muted"));
         else body.append(node("div",bag.status==="included"?"Bagasje medregnet: "+bag.checked_bags+" innsjekket · "+bag.carryon_bags+" håndbagasje · "+money(bag.fee_amount)+" av totalpris":bag.status==="not_requested"?"Ekstra bagasje ikke etterspurt – sjekk billetten":"Bagasje: ukjent – sjekk arrangør","muted"));
         const compare=offer.comparison||{};

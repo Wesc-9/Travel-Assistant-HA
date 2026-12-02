@@ -1,13 +1,38 @@
 """SerpApi Google Hotels; explicitly tax-inclusive stay totals only."""
 from datetime import date
 from hashlib import sha256
-from math import ceil,isfinite
+from math import ceil,isfinite,radians,sin,cos,asin,sqrt
+import re
+import unicodedata
 from urllib.parse import urlencode
 from .search import https_url
 
 URL="https://serpapi.com/search.json"
 ACCOUNT="https://serpapi.com/account.json"
 HOTEL_FEATURES={"pool":{"pool","outdoor pool","indoor pool"},"gym":{"fitness center","fitness centre","gym"},"spa":{"spa"},"ac":{"air conditioning"},"restaurant":{"restaurant"},"bar":{"bar"}}
+
+def search_mode(c):
+    return c.get("hotel_search_mode") or ("name" if c.get("hotel","").strip() else "city")
+
+def normalized_name(value):
+    text=unicodedata.normalize("NFKD",value.casefold())
+    text="".join(x for x in text if not unicodedata.combining(x))
+    return " ".join(re.findall(r"\w+",text))
+
+def coordinates(value):
+    if not isinstance(value,dict):
+        return None
+    lat,lon=value.get("latitude"),value.get("longitude")
+    if type(lat) not in (int,float) or type(lon) not in (int,float) or not isfinite(lat) or not isfinite(lon) or not -90<=lat<=90 or not -180<=lon<=180:
+        return None
+    return float(lat),float(lon)
+
+def distance_km(a,b):
+    """Great-circle distance, including antimeridian and pole cases."""
+    lat1,lon1=map(radians,a)
+    lat2,lon2=map(radians,b)
+    h=sin((lat2-lat1)/2)**2+cos(lat1)*cos(lat2)*sin((lon2-lon1)/2)**2
+    return 6371.0088*2*asin(sqrt(min(1,max(0,h))))
 
 def ages(c):
     raw=c.get("hotel_children_ages","").strip()
@@ -29,6 +54,15 @@ def validate_hotel(c,today):
         raise ValueError("invalid_dates")
     if not 1<=c["adults"]<=8 or not 1440<=c["interval"]<=10080:
         raise ValueError("invalid_hotel_interval")
+    mode=search_mode(c)
+    if mode not in ("name","city","nearby"):
+        raise ValueError("invalid_hotel_search_mode")
+    if mode=="name" and not normalized_name(c.get("hotel","")):
+        raise ValueError("hotel_name_required")
+    if mode=="nearby":
+        radius=c.get("hotel_radius_km",2)
+        if not c.get("hotel_reference","").strip() or coordinates(c.get("hotel_center")) is None or type(radius) not in (int,float) or not isfinite(radius) or not .5<=radius<=50:
+            raise ValueError("hotel_radius_required")
     ages(c)
     if any(x not in HOTEL_FEATURES for x in c["features"]):
         raise ValueError("invalid_hotel_features")
@@ -37,7 +71,14 @@ def hotel_queries(c,today):
     start,end=date.fromisoformat(c["start"]),date.fromisoformat(c["end"])
     if start<today or end<=start:return []
     a=ages(c)
-    params={"engine":"google_hotels","q":" ".join(x for x in (c.get("hotel","").strip(),c["destination"].strip()) if x),"check_in_date":str(start),"check_out_date":str(end),"adults":c["adults"],"children":len(a),"currency":"NOK","gl":"no","hl":"en","no_cache":"true"}
+    mode=search_mode(c)
+    name=c.get("hotel","").strip()
+    city=c["destination"].strip()
+    if mode=="nearby":
+        query=(name or "Hotels")+" near "+c["hotel_reference"].strip()+", "+city
+    else:
+        query=" ".join(x for x in (name,city) if x)
+    params={"engine":"google_hotels","q":query,"check_in_date":str(start),"check_out_date":str(end),"adults":c["adults"],"children":len(a),"currency":"NOK","gl":"no","hl":"en","no_cache":"true"}
     if a:params["children_ages"]=",".join(map(str,a))
     if c["stars"]:params["hotel_class"]=",".join(map(str,range(max(2,c["stars"]),6)))
     if c.get("hotel_free_cancellation"):params["free_cancellation"]="true"
@@ -52,7 +93,12 @@ def parse_hotels(payload,params,c):
     if ages(c) and str(echo.get("children_ages"))!=params["children_ages"]:
         raise ValueError("Hotel response does not confirm child ages")
     properties=payload.get("properties")
-    if not isinstance(properties,list):raise ValueError("Hotel response has no property list")
+    if not isinstance(properties,list):
+        info=payload.get("search_information") or {}
+        if info.get("hotels_results_state")=="Showing results for property details" and payload.get("type")=="hotel":
+            properties=[payload]
+        else:
+            raise ValueError("Hotel response has no property list or recognized single hotel")
     offers=[]
     for raw in properties:
         if not isinstance(raw,dict) or raw.get("type")!="hotel":continue
@@ -68,10 +114,21 @@ def parse_hotels(payload,params,c):
         if c["guest_rating"] and (type(rating) not in (int,float) or not 0<=rating<=5 or rating*2<c["guest_rating"]):continue
         if not set(c["features"]).issubset(features):continue
         if c.get("hotel_free_cancellation") and raw.get("free_cancellation") is not True:continue
-        if c.get("hotel") and c["hotel"].strip().casefold() not in name.casefold():continue
+        requested=normalized_name(c.get("hotel",""))
+        actual=normalized_name(name)
+        if requested and (actual!=requested if c.get("hotel_exact_name",False) else requested not in actual):continue
+        gps=coordinates(raw.get("gps_coordinates"))
+        distance=None
+        if search_mode(c)=="nearby":
+            center=coordinates(c.get("hotel_center"))
+            if gps is None or center is None:continue
+            distance=distance_km(center,gps)
+            if distance>c.get("hotel_radius_km",2):continue
         key=sha256(("serpapi:"+token).encode()).hexdigest()
         link="https://www.google.com/travel/search?"+urlencode({"q":name+" "+c["destination"],"checkin":params["check_in_date"],"checkout":params["check_out_date"]})
         offer={"travel_type":"hotel","provider":"serpapi","hotel_key":key,"hotel_name":name,"destination_name":c["destination"],"departure_date":params["check_in_date"],"return_date":params["check_out_date"],"number_of_nights":(date.fromisoformat(params["check_out_date"])-date.fromisoformat(params["check_in_date"])).days,"origin_airport_code":"","supplier_name":"Google Hotels via SerpApi","total_price":ceil(price),"currency":"NOK","url":link,"features":features,"tax_status":"included_in_reported_total","price_type":"lowest_reported_stay_total","free_cancellation":raw.get("free_cancellation") is True}
+        if gps is not None:offer.update(latitude=gps[0],longitude=gps[1])
+        if distance is not None:offer.update(distance_km=round(distance,3),distance_reference=c["hotel_reference"].strip(),radius_km=c.get("hotel_radius_km",2))
         if type(stars) in (int,float) and 0<=stars<=5:offer["rating"]=stars
         if type(rating) in (int,float) and 0<=rating<=5:offer["guest_rating"]=rating*2
         images=raw.get("images")

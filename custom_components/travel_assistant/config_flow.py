@@ -22,11 +22,16 @@ def schema(values):
     def number(low,high):
         return vol.All(vol.Coerce(int),vol.Range(min=low,max=high))
     if values.get("travel_type")=="hotel":
-        from .hotel import HOTEL_FEATURES
+        from .hotel import HOTEL_FEATURES, search_mode
+        location_field=vol.Optional("hotel_center",default=values["hotel_center"]) if values.get("hotel_center") else vol.Optional("hotel_center")
         return vol.Schema({field("name"):str,field("enabled"):bool,field("watch_mode"):select(["alert","market"],"watch_mode"),
             vol.Optional("hotel_api_key"):selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
             vol.Required("hotel_storage_confirmed",default=values.get("hotel_storage_confirmed",False)):bool,
-            field("destination"):str,optional("hotel"):str,field("start"):selector.DateSelector(),field("end"):selector.DateSelector(),
+            vol.Required("hotel_search_mode",default=search_mode(values)):select(["name","city","nearby"],"hotel_search_mode"),
+            field("destination"):str,optional("hotel"):str,vol.Required("hotel_exact_name",default=values.get("hotel_exact_name",False)):bool,
+            optional("hotel_reference"):str,location_field:selector.LocationSelector(),
+            vol.Required("hotel_radius_km",default=values.get("hotel_radius_km",2)):selector.NumberSelector(selector.NumberSelectorConfig(min=.5,max=50,step=.5,unit_of_measurement="km",mode=selector.NumberSelectorMode.SLIDER)),
+            field("start"):selector.DateSelector(),field("end"):selector.DateSelector(),
             field("adults"):number(1,8),optional("hotel_children_ages"):str,field("stars"):number(0,5),field("guest_rating"):vol.All(vol.Coerce(float),vol.Range(min=0,max=10)),
             field("features"):select(HOTEL_FEATURES,"features",True),vol.Required("hotel_free_cancellation",default=values.get("hotel_free_cancellation",False)):bool,
             field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person","per_night"],"budget_mode"),
@@ -65,7 +70,7 @@ def errors_for(hass,data):
     try:
         validate(data,dt_util.now().date())
     except ValueError as exc:
-        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features") else "invalid_dates"}
+        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required") else "invalid_dates"}
     if any(not hass.services.has_service("notify",service) for service in notify_services(data)):
         return {"base":"invalid_notify"}
     return {}

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Velg reisetype",
-        "description": "Pakkereiser eller fly tur-retur. Kun hotell krever separat datakilde.",
+        "description": "Velg pakkereise, fly tur-retur eller kun hotell. Hotell krever egen SerpApi-nøkkel.",
         "data": {
           "travel_type": "Reisetype"
         }
@@ -55,7 +55,12 @@
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
-          "hotel_free_cancellation": "Krev gratis avbestilling"
+          "hotel_free_cancellation": "Krev gratis avbestilling",
+          "hotel_search_mode": "Hotellsøkemåte",
+          "hotel_exact_name": "Krev eksakt hotellnavn (valgfritt)",
+          "hotel_reference": "Referansested (f.eks. arena eller stasjon, kun nærhetssøk)",
+          "hotel_center": "Velg referansested på kartet (kun nærhetssøk)",
+          "hotel_radius_km": "Maks avstand i luftlinje (kun nærhetssøk)"
         }
       }
     },
@@ -72,7 +77,10 @@
       "hotel_access_required": "API-nøkkel og bekreftelse på prislagring kreves.",
       "invalid_hotel_ages": "Bruk 1–17 år, maks seks barn.",
       "invalid_hotel_interval": "Hotellsøk krever 1–8 voksne og minst ett døgn mellom søk.",
-      "invalid_hotel_features": "Ustøttet hotellfasilitet."
+      "invalid_hotel_features": "Ustøttet hotellfasilitet.",
+      "invalid_hotel_search_mode": "Velg en gyldig søkemåte.",
+      "hotel_name_required": "Skriv inn hotellnavnet.",
+      "hotel_radius_required": "Oppgi referansested, velg punkt på kartet og radius mellom 0,5 og 50 km."
     },
     "abort": {
       "already_configured": "Dette favoritthotellet har allerede et eget varsel.",
@@ -128,7 +136,12 @@
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
-          "hotel_free_cancellation": "Krev gratis avbestilling"
+          "hotel_free_cancellation": "Krev gratis avbestilling",
+          "hotel_search_mode": "Hotellsøkemåte",
+          "hotel_exact_name": "Krev eksakt hotellnavn (valgfritt)",
+          "hotel_reference": "Referansested (f.eks. arena eller stasjon, kun nærhetssøk)",
+          "hotel_center": "Velg referansested på kartet (kun nærhetssøk)",
+          "hotel_radius_km": "Maks avstand i luftlinje (kun nærhetssøk)"
         }
       }
     },
@@ -145,7 +158,10 @@
       "hotel_access_required": "API-nøkkel og bekreftelse på prislagring kreves.",
       "invalid_hotel_ages": "Bruk 1–17 år, maks seks barn.",
       "invalid_hotel_interval": "Hotellsøk krever 1–8 voksne og minst ett døgn mellom søk.",
-      "invalid_hotel_features": "Ustøttet hotellfasilitet."
+      "invalid_hotel_features": "Ustøttet hotellfasilitet.",
+      "invalid_hotel_search_mode": "Velg en gyldig søkemåte.",
+      "hotel_name_required": "Skriv inn hotellnavnet.",
+      "hotel_radius_required": "Oppgi referansested, velg punkt på kartet og radius mellom 0,5 og 50 km."
     }
   },
   "selector": {
@@ -209,6 +225,13 @@
       "options": {
         "alert": "Aktivt reisevarsel",
         "market": "Daglig markedsovervåking – kun historikk"
+      }
+    },
+    "hotel_search_mode": {
+      "options": {
+        "name": "Bestemt hotell",
+        "city": "By eller reisemål",
+        "nearby": "Nær et sted – kart og radius"
       }
     }
   },

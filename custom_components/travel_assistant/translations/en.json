@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Choose travel type",
-        "description": "Packages or round-trip flights. Hotel-only requires a separate source.",
+        "description": "Choose package, round-trip flights or hotel only. Hotel requires your own SerpApi key.",
         "data": {
           "travel_type": "Travel type"
         }
@@ -55,7 +55,12 @@
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
-          "hotel_free_cancellation": "Require free cancellation"
+          "hotel_free_cancellation": "Require free cancellation",
+          "hotel_search_mode": "Hotel search mode",
+          "hotel_exact_name": "Require exact hotel name (optional)",
+          "hotel_reference": "Reference place (e.g. arena or station, nearby only)",
+          "hotel_center": "Pin reference place on map (nearby only)",
+          "hotel_radius_km": "Maximum straight-line distance (nearby only)"
         }
       }
     },
@@ -72,7 +77,10 @@
       "hotel_access_required": "API key and storage confirmation required.",
       "invalid_hotel_ages": "Use ages 1–17, up to six children.",
       "invalid_hotel_interval": "Hotel searches require 1–8 adults and at least one day between searches.",
-      "invalid_hotel_features": "Unsupported hotel amenity."
+      "invalid_hotel_features": "Unsupported hotel amenity.",
+      "invalid_hotel_search_mode": "Choose a valid search mode.",
+      "hotel_name_required": "Enter a hotel name.",
+      "hotel_radius_required": "Enter reference place, select a map point and radius from 0.5 to 50 km."
     },
     "abort": {
       "already_configured": "This favorite already has a separate watch.",
@@ -128,7 +136,12 @@
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
-          "hotel_free_cancellation": "Require free cancellation"
+          "hotel_free_cancellation": "Require free cancellation",
+          "hotel_search_mode": "Hotel search mode",
+          "hotel_exact_name": "Require exact hotel name (optional)",
+          "hotel_reference": "Reference place (e.g. arena or station, nearby only)",
+          "hotel_center": "Pin reference place on map (nearby only)",
+          "hotel_radius_km": "Maximum straight-line distance (nearby only)"
         }
       }
     },
@@ -145,7 +158,10 @@
       "hotel_access_required": "API key and storage confirmation required.",
       "invalid_hotel_ages": "Use ages 1–17, up to six children.",
       "invalid_hotel_interval": "Hotel searches require 1–8 adults and at least one day between searches.",
-      "invalid_hotel_features": "Unsupported hotel amenity."
+      "invalid_hotel_features": "Unsupported hotel amenity.",
+      "invalid_hotel_search_mode": "Choose a valid search mode.",
+      "hotel_name_required": "Enter a hotel name.",
+      "hotel_radius_required": "Enter reference place, select a map point and radius from 0.5 to 50 km."
     }
   },
   "selector": {
@@ -209,6 +225,13 @@
       "options": {
         "alert": "Active travel alert",
         "market": "Daily market monitoring – history only"
+      }
+    },
+    "hotel_search_mode": {
+      "options": {
+        "name": "Named hotel",
+        "city": "City or destination",
+        "nearby": "Near a place – map and radius"
       }
     }
   },
