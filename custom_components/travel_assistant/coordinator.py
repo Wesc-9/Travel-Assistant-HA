@@ -229,7 +229,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             self.last_search_stats["climate_source"]=self.settings.get("climate_source","provider")
         if completed==0 and qs:
             if (hybrid and sum(failed_groups.values())) or failed_routes:
-                raise UpdateFailed("All attempted hybrid routes failed")
+                raise UpdateFailed("All attempted routes failed")
             raise DeferredSearch("No routes could be searched")
         return sorted(combined.values(), key=lambda o: o["total_price"])
 
@@ -386,7 +386,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             title="Mulig reisetilbud – bagasje må kontrolleres"
             bag_text+=" Ønsket bagasje og totalpris med bagasje er ikke bekreftet; budsjett kan overskrides."
         if offer.get("sales_market"):
-            bag_text+=f" Salgsmarked: {offer['sales_market'].upper()}. Kontroller romtype, vilkår og bostedskrav før booking."
+            bag_text+=f" Salgsmarked: {offer['sales_market'].upper()}. Kontroller vilkår og bostedskrav før booking."
         if offer.get("original_currency"):
             bag_text+=f" Originalpris: {offer['original_price']} {offer['original_currency']}. NOK omregnet med ECB-kurs {offer['fx_date']}; valutapåslag og transport til avreiseflyplassen kan komme i tillegg."
         climate=offer.get("climate")
