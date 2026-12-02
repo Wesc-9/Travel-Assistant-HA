@@ -16,7 +16,7 @@
           "adults": "Voksne",
           "children": "Barn 2–11 år",
           "infants": "Barn 0–1 år",
-          "nights": "Antall netter",
+          "nights": "Minste antall netter",
           "stars": "Minste stjerner (0 = alle)",
           "guest_rating": "Minste gjestevurdering (0 = alle)",
           "board": "Måltider",
@@ -27,7 +27,15 @@
           "budget": "Makspris i NOK",
           "budget_mode": "Prisgrense gjelder",
           "interval": "Søkeintervall i minutter (min. 60)",
-          "notify_service": "Mobilvarsling (f.eks. mobile_app_iphone; tom = kun HA)"
+          "notify_service": "Mobilvarsling (mobile_app_...; flere med komma; tom = kun HA)",
+          "date_mode": "Datotype",
+          "lead_days": "Tidligste avreise om antall dager (rullerende)",
+          "horizon_days": "Seneste hjemreise om antall dager (rullerende)",
+          "nights_max": "Maks antall netter (0 = eksakt)",
+          "water_temperature": "Minste forventede badetemperatur (0 = alle)",
+          "centre": "Maks avstand til sentrum i meter (-1 = alle)",
+          "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
+          "category": "Ferietype"
         }
       }
     },
@@ -36,7 +44,8 @@
       "too_many_routes": "Maks fire kombinasjoner av flyplass og land.",
       "invalid_dates": "Datoperioden må romme valgt antall netter.",
       "invalid_name": "Skriv inn et navn.",
-      "invalid_notify": "Velg en eksisterende mobilvarslingstjeneste (mobile_app_...)."
+      "invalid_notify": "Velg en eksisterende mobilvarslingstjeneste (mobile_app_...).",
+      "invalid_nights": "Maks antall netter må være minst like stort som minimum."
     }
   },
   "options": {
@@ -56,7 +65,7 @@
           "adults": "Voksne",
           "children": "Barn 2–11 år",
           "infants": "Barn 0–1 år",
-          "nights": "Antall netter",
+          "nights": "Minste antall netter",
           "stars": "Minste stjerner (0 = alle)",
           "guest_rating": "Minste gjestevurdering (0 = alle)",
           "board": "Måltider",
@@ -67,7 +76,15 @@
           "budget": "Makspris i NOK",
           "budget_mode": "Prisgrense gjelder",
           "interval": "Søkeintervall i minutter (min. 60)",
-          "notify_service": "Mobilvarsling (f.eks. mobile_app_iphone; tom = kun HA)"
+          "notify_service": "Mobilvarsling (mobile_app_...; flere med komma; tom = kun HA)",
+          "date_mode": "Datotype",
+          "lead_days": "Tidligste avreise om antall dager (rullerende)",
+          "horizon_days": "Seneste hjemreise om antall dager (rullerende)",
+          "nights_max": "Maks antall netter (0 = eksakt)",
+          "water_temperature": "Minste forventede badetemperatur (0 = alle)",
+          "centre": "Maks avstand til sentrum i meter (-1 = alle)",
+          "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
+          "category": "Ferietype"
         }
       }
     },
@@ -76,7 +93,8 @@
       "too_many_routes": "Maks fire kombinasjoner av flyplass og land.",
       "invalid_dates": "Datoperioden må romme valgt antall netter.",
       "invalid_name": "Skriv inn et navn.",
-      "invalid_notify": "Velg en eksisterende mobilvarslingstjeneste (mobile_app_...)."
+      "invalid_notify": "Velg en eksisterende mobilvarslingstjeneste (mobile_app_...).",
+      "invalid_nights": "Maks antall netter må være minst like stort som minimum."
     }
   },
   "selector": {
@@ -109,6 +127,21 @@
         "seaview": "Havutsikt",
         "restaurant": "Restaurant",
         "spa": "Spa"
+      }
+    },
+    "date_mode": {
+      "options": {
+        "fixed": "Fast periode",
+        "rolling": "Rullerende periode"
+      }
+    },
+    "category": {
+      "options": {
+        "any": "Alle",
+        "SUNBATH": "Sol og bad",
+        "CITY": "Storby",
+        "SKI": "Ski",
+        "EXOTIC": "Eksotisk"
       }
     }
   },

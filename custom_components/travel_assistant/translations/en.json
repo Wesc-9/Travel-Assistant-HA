@@ -16,7 +16,7 @@
           "adults": "Adults",
           "children": "Children 2–11",
           "infants": "Infants 0–1",
-          "nights": "Number of nights",
+          "nights": "Minimum nights",
           "stars": "Minimum stars (0 = any)",
           "guest_rating": "Minimum guest rating (0 = any)",
           "board": "Meals",
@@ -27,7 +27,15 @@
           "budget": "Maximum price in NOK",
           "budget_mode": "Budget basis",
           "interval": "Polling minutes (minimum 60)",
-          "notify_service": "Mobile notify service (e.g. mobile_app_iphone; blank = HA only)"
+          "notify_service": "Mobile notify services (comma separated; blank = HA only)",
+          "date_mode": "Date mode",
+          "lead_days": "Earliest departure in days (rolling)",
+          "horizon_days": "Latest return in days (rolling)",
+          "nights_max": "Maximum nights (0 = exact)",
+          "water_temperature": "Minimum expected water temperature (0 = any)",
+          "centre": "Maximum distance to center in metres (-1 = any)",
+          "airport_distance": "Maximum distance to airport in km (-1 = any)",
+          "category": "Holiday type"
         }
       }
     },
@@ -36,7 +44,8 @@
       "too_many_routes": "At most four airport-country combinations.",
       "invalid_dates": "Date window must fit the trip duration.",
       "invalid_name": "Enter a name.",
-      "invalid_notify": "Enter an existing mobile_app notification service."
+      "invalid_notify": "Enter an existing mobile_app notification service.",
+      "invalid_nights": "Maximum nights must be at least the minimum."
     }
   },
   "options": {
@@ -56,7 +65,7 @@
           "adults": "Adults",
           "children": "Children 2–11",
           "infants": "Infants 0–1",
-          "nights": "Number of nights",
+          "nights": "Minimum nights",
           "stars": "Minimum stars (0 = any)",
           "guest_rating": "Minimum guest rating (0 = any)",
           "board": "Meals",
@@ -67,7 +76,15 @@
           "budget": "Maximum price in NOK",
           "budget_mode": "Budget basis",
           "interval": "Polling minutes (minimum 60)",
-          "notify_service": "Mobile notify service (e.g. mobile_app_iphone; blank = HA only)"
+          "notify_service": "Mobile notify services (comma separated; blank = HA only)",
+          "date_mode": "Date mode",
+          "lead_days": "Earliest departure in days (rolling)",
+          "horizon_days": "Latest return in days (rolling)",
+          "nights_max": "Maximum nights (0 = exact)",
+          "water_temperature": "Minimum expected water temperature (0 = any)",
+          "centre": "Maximum distance to center in metres (-1 = any)",
+          "airport_distance": "Maximum distance to airport in km (-1 = any)",
+          "category": "Holiday type"
         }
       }
     },
@@ -76,7 +93,8 @@
       "too_many_routes": "At most four airport-country combinations.",
       "invalid_dates": "Date window must fit the trip duration.",
       "invalid_name": "Enter a name.",
-      "invalid_notify": "Enter an existing mobile_app notification service."
+      "invalid_notify": "Enter an existing mobile_app notification service.",
+      "invalid_nights": "Maximum nights must be at least the minimum."
     }
   },
   "selector": {
@@ -109,6 +127,21 @@
         "seaview": "Sea view",
         "restaurant": "Restaurant",
         "spa": "Spa"
+      }
+    },
+    "date_mode": {
+      "options": {
+        "fixed": "Fixed dates",
+        "rolling": "Rolling dates"
+      }
+    },
+    "category": {
+      "options": {
+        "any": "Any",
+        "SUNBATH": "Sun and beach",
+        "CITY": "City",
+        "SKI": "Ski",
+        "EXOTIC": "Exotic"
       }
     }
   },

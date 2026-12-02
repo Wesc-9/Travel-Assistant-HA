@@ -8,14 +8,14 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
-from .search import URL, queries, parse, identity, within_dates, matching, total_budget
+from .search import URL, queries, parse, identity, satisfies_filters, matching, total_budget, notify_services, DEFAULTS
 
 _LOGGER = logging.getLogger(__name__)
 
 class TravelCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry):
         self.entry = entry
-        self.settings = {**entry.data, **entry.options}
+        self.settings = {**DEFAULTS, **entry.data, **entry.options}
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.sent = {}
         self.last_success = None
@@ -25,7 +25,7 @@ class TravelCoordinator(DataUpdateCoordinator):
     async def async_load(self):
         data = await self.store.async_load()
         if isinstance(data, dict):
-            self.sent = data.get("sent", {})
+            self.sent = data.get("sent", {}) if isinstance(data.get("sent"), dict) else {}
 
     async def _fetch(self, q):
         async with self.session.get(URL, params=q, timeout=ClientTimeout(total=30), allow_redirects=False) as response:
@@ -37,7 +37,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         combined = {}
         for q in qs:
             for offer in await self._fetch(q):
-                if not within_dates(offer, self.settings, today):
+                if not satisfies_filters(offer, self.settings, today):
                     continue
                 key = identity(offer)
                 if key not in combined or offer["total_price"] < combined[key]["total_price"]:
@@ -82,8 +82,7 @@ class TravelCoordinator(DataUpdateCoordinator):
                    f"Makspris: {total_budget(self.settings):,} kr. Pris kan endres før booking.")
         try:
             await self.hass.services.async_call("persistent_notification", "create", {"title": title, "message": message + "\n\n" + offer["url"], "notification_id": f"{DOMAIN}_{self.entry.entry_id}"}, blocking=True)
-            service = self.settings["notify_service"]
-            if service:
+            for service in notify_services(self.settings):
                 data = {"url": offer["url"], "actions": [{"action": "URI", "title": "Se tilbud", "uri": offer["url"]}]}
                 if offer.get("hotel_image"):
                     data["image"] = offer["hotel_image"]
@@ -93,4 +92,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             return
         self.sent[identity(offer)] = price
         self.sent = dict(list(self.sent.items())[-250:])
-        await self.store.async_save({"sent": self.sent})
+        try:
+            await self.store.async_save({"sent": self.sent})
+        except Exception:
+            _LOGGER.exception("Unable to persist travel alert history")

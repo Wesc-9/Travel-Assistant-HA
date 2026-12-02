@@ -1,0 +1,2 @@
+# Dashboard i Home Assistant (standardkort)
+Opprett et dashboard og legg til enheter fra Travel Assistant. Velg sensorene for laveste pris, totalbudsjett, treff, søkestatus og sist vellykkede søk. Legg til knappen Søk nå. Bruk et History graph-kort med laveste pris og budsjett for prishistorikk (Recorder må være aktivert). Entity-IDer genereres av Home Assistant; velg faktiske entiteter fra UI. Tilbud, bilde og original bestillingslenke ligger i attributtene best_offer og offers. Et eget frontendkort for søkeresultater og redigering gjenstår.

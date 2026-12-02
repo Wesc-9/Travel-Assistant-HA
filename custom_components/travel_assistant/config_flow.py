@@ -5,7 +5,7 @@ from homeassistant import config_entries
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
-from .search import DEFAULTS, FEATURES, BOARDS, validate
+from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services
 
 def schema(values):
     def field(k):
@@ -18,14 +18,19 @@ def schema(values):
         field("name"): str, field("enabled"): bool,
         optional("airports"): str, optional("countries"): str,
         optional("destination"): str, optional("hotel"): str,
+        field("date_mode"): selector.SelectSelector(selector.SelectSelectorConfig(options=["fixed","rolling"], translation_key="date_mode")),
         field("start"): selector.DateSelector(), field("end"): selector.DateSelector(),
+        field("lead_days"): number(0,365), field("horizon_days"): number(1,365),
         field("adults"): number(1,9), field("children"): number(0,6), field("infants"): number(0,6),
-        field("nights"): number(1,60), field("stars"): number(0,5),
+        field("nights"): number(1,60), field("nights_max"): number(0,60), field("stars"): number(0,5),
         field("guest_rating"): vol.All(vol.Coerce(float), vol.Range(min=0,max=10)),
         field("board"): selector.SelectSelector(selector.SelectSelectorConfig(options=list(BOARDS), translation_key="board")),
         field("features"): selector.SelectSelector(selector.SelectSelectorConfig(options=list(FEATURES), multiple=True, translation_key="features")),
         field("direct"): bool, field("beach"): number(-1,100000),
-        field("temperature"): number(0,50), field("budget"): number(1,10000000),
+        field("temperature"): number(0,50), field("water_temperature"): number(0,50),
+        field("centre"): number(-1,100000), field("airport_distance"): number(-1,1000),
+        field("category"): selector.SelectSelector(selector.SelectSelectorConfig(options=["any","SUNBATH","CITY","SKI","EXOTIC"], translation_key="category")),
+        field("budget"): number(1,10000000),
         field("budget_mode"): selector.SelectSelector(selector.SelectSelectorConfig(options=["total","per_person"], translation_key="budget_mode")),
         field("interval"): number(60,1440), optional("notify_service"): str,
     })
@@ -38,9 +43,8 @@ def errors_for(hass, data):
     try:
         validate(data, dt_util.now().date())
     except ValueError as exc:
-        return {"base": str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify") else "invalid_dates"}
-    service = data["notify_service"]
-    if service and not hass.services.has_service("notify", service):
+        return {"base": str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights") else "invalid_dates"}
+    if any(not hass.services.has_service("notify", service) for service in notify_services(data)):
         return {"base": "invalid_notify"}
     return {}
 

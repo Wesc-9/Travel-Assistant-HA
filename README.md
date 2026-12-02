@@ -8,15 +8,18 @@ Velg Innstillinger → Enheter og tjenester → Legg til integrasjon → Travel 
 
 ## Funksjoner
 - Restplass.no sitt dokumenterte pakkereise-API: https://www.restplass.no/api
-- Opptil fire kombinasjoner av flyplass og land per søk; tomt felt betyr alle. Landkoder er ISO (EG, ES), flyplasser IATA (OSL, TRD). Eksakt antall netter; fleksibelt datointervall. Hotellets vurdering, fasiliteter, måltider, direktefly, strandavstand og forventet temperatur.
+- Opptil fire kombinasjoner av flyplass og land per søk; tomt felt betyr alle. Landkoder er ISO (EG, ES), flyplasser IATA (OSL, TRD). Eksakt antall netter eller intervall (f.eks. 10–14). Faste eller rullerende datoer. Hotellets vurdering, fasiliteter, måltider, direktefly, strandavstand og forventet temperatur.
 - Prisgrensen kan være total eller gjennomsnitt per reisende (inkludert barn/spedbarn i beregningen). Søk uten prisbegrensning for å vise billigste observerte pris også over målpris.
 - Sensorer: laveste pris, makspris, antall treff innenfor budsjett blant returnerte tilbud, søkestatus og siste vellykkede søk. Binærsensor under budsjett og knapp Søk nå. Prishistorikk gjennom HA Recorder dersom den er aktivert.
-- HA-varsel samt valgfri eksisterende notify.mobile_app_* tjeneste, direkte lenke og valgfritt bilde. Nytt eller billigere beste tilbud kontrolleres på nytt mot samme API før varsel. Historikk for inntil 250 tilbudsidentiteter lagres lokalt. Maks ett tilbud varsles per søkesyklus. Ingen booking eller betalingshandlinger.
+- HA-varsel samt opptil åtte eksisterende notify.mobile_app_* tjenester, direkte lenke og valgfritt bilde. Nytt eller billigere beste tilbud kontrolleres på nytt mot samme API før varsel. Historikk for inntil 250 tilbudsidentiteter lagres lokalt. Maks ett tilbud varsles per søkesyklus. Ingen booking eller betalingshandlinger.
 - Standard 60 minutter per søk, maks ti returnerte tilbud per kombinasjon, ingen automatisk rask retry. Utgåtte og pausede søk gjør ingen forespørsler. API-feil gir utilgjengelige prissensorer, ikke null kroner.
 - Pris er observert API-pris, ikke garanti ved booking. Måltider og flere andre filtre håndheves av kilden; datakilden returnerer ikke alle filterfelt for uavhengig validering. Bruksgrenser for hyppig automatisk polling er ikke avklart; start med ett søk.
 
 ## Status
-Utviklingsversjon: ikke end-to-end-testet i Home Assistant eller publisert som release. Kun pakkereiser; fly, kun hotell, spesialdashboard, flere mobilmottakere per søk, utvidet prishistorikk og dynamiske datovelgere er senere arbeid. Ingen automatisk migrering fra EuroBonus. Standard HA-dashboard kan bruke de opprettede sensorene og søkeknappen.
+Utviklingsversjon: ikke end-to-end-testet i Home Assistant eller publisert som release. Kun pakkereiser; fly, kun hotell, spesialdashboard, utvidet prishistorikk er senere arbeid. Ingen automatisk migrering fra EuroBonus. Standard HA-dashboard kan bruke de opprettede sensorene og søkeknappen.
 
 ## Tester
 python -m unittest discover -s tests -v
+
+## Videreutvikling
+Rullerende datovindu regnes på nytt ved hvert søk. Tilgjengelige, målbare API-felter kontrolleres lokalt før et tilbud godkjennes. Direktefly, kategori, rom/måltider og tekstsøk avhenger fortsatt av leverandørens filtre. Varsling til flere mobiler bruker kommaseparerte tjenestenavn; ved delvis mislykket levering kan et varsel gjentas. Prisene kan utelate lokale avgifter; sjekk bestillingssiden.
