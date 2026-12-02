@@ -102,7 +102,7 @@ class SearchTests(unittest.TestCase):
         self.assertNotIn("features",q)
         def leg(a,b,d):
             return {"departure":{"airport_code":a,"datetime":d},"arrival":{"airport_code":b,"datetime":d},"stop_quantity":0}
-        raw={"supplier":"Test","total_price":{"amount":7000,"currency_code":"NOK"},"origin_destinations":[leg("OSL","AGP","2027-01-10"),leg("AGP","OSL","2027-01-17")],"trip_duration_nights":7,"url":"https://example.com/offer",baggage":{"checked_bags":2,"carryon_bags":0,"fee_amount":500,"included_in_total_price":True}}
+        raw={"supplier":"Test","total_price":{"amount":7000,"currency_code":"NOK"},"origin_destinations":[leg("OSL","AGP","2027-01-10"),leg("AGP","OSL","2027-01-17")],"trip_duration_nights":7,"url":"https://example.com/offer","baggage":{"checked_bags":2,"carryon_bags":0,"fee_amount":500,"included_in_total_price":True}}
         offer=parse_flights({"offers":[raw]})[0]
         self.assertTrue(s.satisfies_filters(offer,self.c,self.today))
         self.assertFalse(s.satisfies_filters({**offer,"baggage":None},self.c,self.today))

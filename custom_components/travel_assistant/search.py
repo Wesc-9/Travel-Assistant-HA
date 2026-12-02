@@ -171,7 +171,8 @@ def baggage_matches(offer, c):
 
 def identity(offer):
     if offer.get("travel_type") == "flight":
-        return hashlib.sha256(json.dumps([offer.get(k) for k in ("travel_type","supplier_name","legs")] + [{k: (offer.get("baggage") or {}).get(k) for k in ("checked_bags","carryon_bags","included_in_total_price")}],sort_keys=True).encode()).hexdigest()
+        bag = offer.get("baggage") if isinstance(offer.get("baggage"),dict) else {}
+        return hashlib.sha256(json.dumps([offer.get(k) for k in ("travel_type","supplier_name","legs")] + [{k: bag.get(k) for k in ("checked_bags","carryon_bags","included_in_total_price")}],sort_keys=True).encode()).hexdigest()
     fields = ("hotel_name", "country_code", "destination_name", "origin_airport_code", "destination_airport_code", "departure_date", "return_date", "room_type", "supplier_name")
     return hashlib.sha256(json.dumps([offer.get(k) for k in fields], ensure_ascii=False).encode()).hexdigest()
 

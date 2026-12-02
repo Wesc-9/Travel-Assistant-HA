@@ -112,7 +112,7 @@ class TravelAssistantCard extends HTMLElement {
         body.append(node("div",money(offer.total_price),"price"),node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.number_of_nights+" netter",offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"));
         if(offer.room_type)body.append(node("div",offer.room_type,"muted"));
         const bag=offer.bag_info||{};
-        body.append(node("div",bag.status==="included"?"Bagasje medregnet: "+bag.checked_bags+" innsjekket · "+bag.carryon_bags+" håndbagasje · "+money(bag.fee_amount)+" av totalpris":bag.status==="not_requested"?"Ekstra bagasje ikke medregnet i søket":"Bagasje: ukjent – sjekk arrangør","muted"));
+        body.append(node("div",bag.status==="included"?"Bagasje medregnet: "+bag.checked_bags+" innsjekket · "+bag.carryon_bags+" håndbagasje · "+money(bag.fee_amount)+" av totalpris":bag.status==="not_requested"?"Ekstra bagasje ikke etterspurt – sjekk billetten":"Bagasje: ukjent – sjekk arrangør","muted"));
         const compare=offer.comparison||{};
         if(Number.isFinite(compare.discount_percent))body.append(node("div",Math.abs(compare.discount_percent)+" % "+(compare.discount_percent>=0?"under":"over")+" tidligere 30-dagers median ("+compare.days_observed+" dager observert)",compare.discount_percent>0?"positive":"muted"));
         if(offer.history_key){const hist=node("button","Prishistorikk");hist.onclick=()=>this.openHistory(offer.history_key,hotel.hotel_name||"Tilbud");body.append(hist);}

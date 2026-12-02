@@ -128,7 +128,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         price = offer["total_price"]
         title = f"Reisetilbud: {offer['hotel_name']}" if matching(offer,self.settings) else f"Prisfall: {offer['hotel_name']}"
         bag=offer.get("bag_info",{})
-        bag_text=(f"Bagasje medregnet: {bag['checked_bags']} innsjekket, {bag['carryon_bags']} håndbagasje; {bag['fee_amount']} kr av totalprisen." if bag.get("status")=="included" else "Ekstra bagasje ikke bestilt i søket." if bag.get("status")=="not_requested" else "Bagasje: ukjent, sjekk arrangør.")
+        bag_text=(f"Bagasje medregnet: {bag['checked_bags']} innsjekket, {bag['carryon_bags']} håndbagasje; {bag['fee_amount']} kr av totalprisen." if bag.get("status")=="included" else "Ekstra bagasje ikke etterspurt i søket." if bag.get("status")=="not_requested" else "Bagasje: ukjent, sjekk arrangør.")
         comparison=self.history.compare(self.history_scope,identity(offer),dt_util.now().date(),price)
         drop_text=f" {comparison['discount_percent']} % mot median av tidligere observerte dagspriser." if comparison["discount_percent"] is not None else ""
         budget_label = f"{self.settings['budget']:,} kr per natt" if self.settings["budget_mode"] == "per_night" else f"{total_budget(self.settings):,} kr totalt"
