@@ -182,7 +182,7 @@ def https_url(value):
     except ValueError:
         return False
 
-def parse(payload):
+def parse(payload,currency="NOK"):
     if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
         raise ValueError("Unexpected API response")
     offers = []
@@ -190,7 +190,7 @@ def parse(payload):
         if not isinstance(raw, dict):
             continue
         price = raw.get("total_price")
-        if type(price) is not int or price <= 0 or raw.get("currency") != "NOK":
+        if type(price) is not int or price <= 0 or raw.get("currency") != currency:
             continue
         if not https_url(raw.get("url")) or not all(isinstance(raw.get(k), str) and raw[k] for k in ("hotel_name", "departure_date", "return_date", "origin_airport_code", "supplier_name")):
             continue
@@ -205,7 +205,7 @@ def parse(payload):
             offer.pop("hotel_image", None)
         offers.append(offer)
     if payload["results"] and not offers:
-        raise ValueError("No valid NOK offers in nonempty response")
+        raise ValueError("No valid offers in expected currency")
     return sorted(offers, key=lambda x: x["total_price"])
 
 def baggage_mode(config):
@@ -251,9 +251,13 @@ def identity(offer):
         return hashlib.sha256(json.dumps(fields).encode()).hexdigest()
     if offer.get("travel_type") == "flight":
         bag = offer.get("baggage") if isinstance(offer.get("baggage"),dict) else {}
-        return hashlib.sha256(json.dumps([offer.get(k) for k in ("travel_type","supplier_name","legs")] + [{k: bag.get(k) for k in ("checked_bags","carryon_bags","included_in_total_price")}],sort_keys=True).encode()).hexdigest()
+        fields=[offer.get(k) for k in ("travel_type","supplier_name","legs")]+[{k:bag.get(k) for k in ("checked_bags","carryon_bags","included_in_total_price")}]
+        if offer.get("sales_market"):fields.append(offer["sales_market"])
+        return hashlib.sha256(json.dumps(fields,sort_keys=True).encode()).hexdigest()
     fields = ("hotel_name", "country_code", "destination_name", "origin_airport_code", "destination_airport_code", "departure_date", "return_date", "room_type", "supplier_name")
-    return hashlib.sha256(json.dumps([offer.get(k) for k in fields], ensure_ascii=False).encode()).hexdigest()
+    values=[offer.get(k) for k in fields]
+    if offer.get("sales_market"):values.append(offer["sales_market"])
+    return hashlib.sha256(json.dumps(values, ensure_ascii=False).encode()).hexdigest()
 
 def hotel_identity(offer):
     """Prefer provider hotel ID, otherwise normalized name and location."""
