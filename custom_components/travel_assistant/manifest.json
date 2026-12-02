@@ -1,7 +1,7 @@
 {
   "domain": "travel_assistant",
   "name": "Travel Assistant",
-  "version": "1.0.23",
+  "version": "1.0.24",
   "codeowners": [
     "@Wesc-9"
   ],
