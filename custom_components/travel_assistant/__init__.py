@@ -3,7 +3,9 @@ from pathlib import Path
 import voluptuous as vol
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.core import SupportsResponse
+from homeassistant.core import SupportsResponse, callback
+from homeassistant.helpers.event import async_track_time_change
+from .schedule import validate_schedule
 from homeassistant.util import dt as dt_util
 from .history import PERIODS
 from .archive import Archive
@@ -87,7 +89,7 @@ async def async_setup(hass, config):
         if not parent or key not in parent.favorites:
             raise HomeAssistantError("Save this hotel as a favorite first")
         try:
-            settings=favorite_watch(parent.settings,parent.favorites[key],key,call.data["budget"],call.data["budget_mode"],call.data["price_drop_percent"],dt_util.now().date())
+            settings=favorite_watch(parent.settings,parent.favorites[key],key,call.data["budget"],call.data["budget_mode"],call.data["price_drop_percent"],dt_util.now().date(),call.data["date_choice"])
         except ValueError as exc:
             raise HomeAssistantError(str(exc)) from exc
         result=await hass.config_entries.flow.async_init(DOMAIN,context={"source":"favorite"},data={"config":settings,"parent_id":parent.entry.entry_id})
@@ -101,6 +103,7 @@ async def async_setup(hass, config):
         vol.Required("budget"):vol.All(vol.Coerce(int),vol.Range(min=1,max=10000000)),
         vol.Optional("budget_mode",default="total"):vol.In(("total","per_person","per_night")),
         vol.Optional("price_drop_percent",default=0):vol.All(vol.Coerce(int),vol.Range(min=0,max=90)),
+        vol.Optional("date_choice",default="inherit"):vol.In(("inherit","flexible")),
     }))
 
     async def require_admin(call):
@@ -201,12 +204,18 @@ async def async_setup(hass, config):
             raise HomeAssistantError("Travel search is not loaded")
         changes={k:v for k,v in call.data.items() if k!="entity_id"}
         if changes:
+            try:
+                validate_schedule({**coordinator.settings,**changes})
+            except ValueError as exc:
+                raise HomeAssistantError("Invalid search schedule; use HH:MM, at least 60 minutes apart (hotel/market: one daily search).") from exc
             entry=coordinator.entry
             hass.config_entries.async_update_entry(entry,options={**entry.options,**changes})
 
     hass.services.async_register(DOMAIN,"update_watch",update_watch,schema=vol.Schema({
         vol.Required("entity_id"):cv.entity_id,
         vol.Optional("enabled"):cv.boolean,
+        vol.Optional("schedule_mode"):vol.In(("interval","fixed","manual")),
+        vol.Optional("search_times"):cv.string,
         vol.Optional("budget"):vol.All(vol.Coerce(int),vol.Range(min=1,max=10000000)),
         vol.Optional("price_drop_percent"):vol.All(vol.Coerce(int),vol.Range(min=0,max=90)),
     }))
@@ -223,7 +232,14 @@ async def async_setup(hass, config):
         if not coordinator:
             raise HomeAssistantError("Travel search is not loaded")
         try:
-            result=await hass.async_add_executor_job(coordinator.archive.read,coordinator.history_scope,call.data["key"],dt_util.now().date(),call.data["days"])
+            scope,key=coordinator.history_scope,call.data["key"]
+            if call.data["favorite"]:
+                favorite=coordinator.favorites.get(key,{})
+                key=favorite.get("history_key")
+                scope=favorite.get("saved_history_scope",scope)
+                if not key:
+                    raise HomeAssistantError("No saved itinerary history. Re-save this hotel from a current result.")
+            result=await hass.async_add_executor_job(coordinator.archive.read,scope,key,dt_util.now().date(),call.data["days"])
         except (sqlite3.Error,OSError) as exc:
             raise HomeAssistantError("Price archive unavailable") from exc
         if call.data.get("csv"):
@@ -242,6 +258,7 @@ async def async_setup(hass, config):
         vol.Optional("key",default="search"):vol.Match(r"^(search|[a-f0-9]{64})$"),
         vol.Optional("days",default=30):vol.All(vol.Coerce(int),vol.In(PERIODS)),
         vol.Optional("csv",default=False):cv.boolean,
+        vol.Optional("favorite",default=False):cv.boolean,
     }),supports_response=SupportsResponse.ONLY)
     return True
 
@@ -252,6 +269,13 @@ async def async_setup_entry(hass, entry):
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_reload))
+    if coordinator.schedule_mode=="fixed" and coordinator.settings["enabled"]:
+        async def run_scheduled(now):
+            # HA local time; API quotas and provider backoff still apply.
+            await coordinator.async_request_refresh()
+        for stamp in coordinator.search_times:
+            hour,minute=map(int,stamp.split(":"))
+            entry.async_on_unload(async_track_time_change(hass,run_scheduled,hour=hour,minute=minute,second=0))
     return True
 
 async def _reload(hass, entry):

@@ -13,6 +13,9 @@ toggle_favorite:
 
 get_price_history:
   fields:
+    favorite:
+      selector:
+        boolean:
     entity_id:
       required: true
       selector:
@@ -43,6 +46,10 @@ get_price_history:
 
 create_favorite_watch:
   fields:
+    date_choice:
+      selector:
+        select:
+          options: ["inherit", "flexible"]
     entity_id:
       required: true
       selector:
@@ -114,6 +121,13 @@ set_archive_settings:
 
 update_watch:
   fields:
+    schedule_mode:
+      selector:
+        select:
+          options: ["interval", "fixed", "manual"]
+    search_times:
+      selector:
+        text:
     entity_id:
       required: true
       selector:

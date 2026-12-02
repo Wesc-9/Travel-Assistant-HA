@@ -65,7 +65,9 @@ def date_error(values,today):
         return "invalid_dates"
     return None
 
-WATCH_SETTINGS={"watch_priority":"normal","adaptive_polling":False,"quiet_hours":False,"quiet_start":"23:00:00","quiet_end":"07:00:00","record_alert":False,"daily_digest":False,"weekly_digest":False,"digest_hour":18}
+from .schedule import DEFAULTS as SCHEDULE_DEFAULTS
+
+WATCH_SETTINGS={**SCHEDULE_DEFAULTS,"watch_priority":"normal","adaptive_polling":False,"quiet_hours":False,"quiet_start":"23:00:00","quiet_end":"07:00:00","record_alert":False,"daily_digest":False,"weekly_digest":False,"digest_hour":18}
 
 def quiet_now(config,now):
     if not config.get("quiet_hours"):
@@ -87,7 +89,7 @@ def group_fields(kind,category):
       "travellers":{"adults","children","infants","hotel_children_ages","checked_bag","carryon_bag","package_bag_reserve"},
       "filters":{"direct","suppliers","stars","guest_rating","board","features","beach","centre","airport_distance","package_pages","category","hotel_free_cancellation","max_stops","max_flight_minutes","airline_include","airline_exclude"},
       "climate":{"climate_source","climate_noncommercial_confirmed","temperature","temperature_max","night_temperature","sun_hours_min","precipitation_max","water_temperature"},
-      "notifications":{"budget","budget_mode","price_drop_percent","interval","notify_service","watch_priority","adaptive_polling","quiet_hours","quiet_start","quiet_end","record_alert","daily_digest","weekly_digest","digest_hour"},
+      "notifications":{"schedule_mode","search_times","budget","budget_mode","price_drop_percent","interval","notify_service","watch_priority","adaptive_polling","quiet_hours","quiet_start","quiet_end","record_alert","daily_digest","weekly_digest","digest_hour"},
     }
     return groups[category]
 
@@ -106,6 +108,10 @@ def estimate_requests(c,today):
     else:
         count=min(len(qs),24)
     from math import ceil
+    from .schedule import configured_times
+    mode=c.get("schedule_mode","interval")
+    if mode=="manual":return 0
+    if mode=="fixed":return count*len(configured_times(c))
     return ceil(count*1440/interval)
 
 SHARED_WATCH_KEYS=("adults","children","infants","airports","origin_countries","notify_service","hotel_api_key")

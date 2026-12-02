@@ -54,6 +54,8 @@ def notify_services(c):
     return mobile_services(c.get("notify_service",""))
 
 def validate(config, today):
+    from .schedule import validate_schedule
+    validate_schedule(config)
     validate_climate(config)
     reserve=config.get("package_bag_reserve",0)
     if type(reserve) is not int or not 0<=reserve<=100000:

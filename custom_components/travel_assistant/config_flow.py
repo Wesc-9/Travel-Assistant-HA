@@ -48,12 +48,14 @@ def schema(values,hass):
         return {vol.Optional('notify_service',default=mobile_services(values.get('notify_service',''))):selector.SelectSelector(selector.SelectSelectorConfig(options=options,multiple=True,mode=selector.SelectSelectorMode.DROPDOWN))}
     def notification_fields():
         fields={vol.Required(k,default=values.get(k,v)):bool for k,v in WATCH_SETTINGS.items() if type(v) is bool}
-        fields.update({vol.Required("watch_priority",default=values.get("watch_priority","normal")):select(["normal","high"],"watch_priority"),
+        fields.update({vol.Required("schedule_mode",default=values.get("schedule_mode","interval")):select(["interval","fixed","manual"],"schedule_mode"),
+            vol.Required("search_times",default=values.get("search_times","08:00,18:00")):str,
+            vol.Required("watch_priority",default=values.get("watch_priority","normal")):select(["normal","high"],"watch_priority"),
             vol.Required("quiet_start",default=values.get("quiet_start","23:00:00")):selector.TimeSelector(),
             vol.Required("quiet_end",default=values.get("quiet_end","07:00:00")):selector.TimeSelector(),
             vol.Required("digest_hour",default=values.get("digest_hour",18)):number(0,23)})
         if values.get("watch_mode")=="market":
-            fields={k:v for k,v in fields.items() if k.schema in ("watch_priority","adaptive_polling")}
+            fields={k:v for k,v in fields.items() if k.schema in ("watch_priority","adaptive_polling","schedule_mode","search_times")}
         return fields
     def climate_fields():
         return {vol.Required(k,default=values.get(k,0)):selector.NumberSelector(selector.NumberSelectorConfig(min=0,max=50,step=1,unit_of_measurement="°C",mode=selector.NumberSelectorMode.BOX)) for k in ("temperature","temperature_max")}
@@ -137,7 +139,7 @@ def errors_for(hass,data):
     try:
         validate(data,dt_util.now().date())
     except ValueError as exc:
-        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required","invalid_flight_filter","invalid_baggage") else "invalid_dates"}
+        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required","invalid_flight_filter","invalid_baggage","invalid_schedule","one_daily_search") else "invalid_dates"}
     if any(not hass.services.has_service("notify",service) for service in notify_services(data)):
         return {"base":"invalid_notify"}
     return {}

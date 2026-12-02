@@ -17,6 +17,7 @@ from .locations import AIRPORTS, selected_codes
 from .request_pool import DeferredSearch
 from .history import scope_key
 from .form_input import WATCH_SETTINGS, quiet_now
+from .schedule import configured_times
 from .offer_analysis import alternatives
 from .archive import Archive
 from .search import baggage_info, budget_price
@@ -53,7 +54,10 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.broad_offers=[]
         self.offer_queries={}
         interval=1440 if self.settings["watch_mode"]=="market" else self.settings["interval"]
-        super().__init__(hass, _LOGGER, name=entry.title, update_interval=timedelta(minutes=interval))
+        self.schedule_mode=self.settings.get("schedule_mode","interval")
+        self.search_times=configured_times(self.settings)
+        self._skip_initial_search=self.schedule_mode!="interval"
+        super().__init__(hass, _LOGGER, name=entry.title, update_interval=timedelta(minutes=interval) if self.schedule_mode=="interval" else None)
 
     def protected_hotels(self,favorites=None):
         keys=set(self.favorites if favorites is None else favorites)
@@ -102,7 +106,8 @@ class TravelCoordinator(DataUpdateCoordinator):
                     raise ValueError("Hotel not in current results")
                 if len(favorites) >= 100:
                     raise ValueError("Maximum 100 favorites per search")
-                favorites[key] = {k:offer[k] for k in ("hotel_name","country_name","country_code","destination_name","hotel_image","rating","guest_rating") if k in offer}
+                favorites[key] = {k:offer[k] for k in ("hotel_name","country_name","country_code","destination_name","hotel_image","rating","guest_rating","history_key","departure_date","return_date","room_type","origin_airport_code") if k in offer}
+                favorites[key]["saved_history_scope"]=self.history_scope
             await self.favorite_store.async_save(favorites)
             self.favorites = favorites
             try:
@@ -226,7 +231,10 @@ class TravelCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self):
         today = dt_util.now().date()
         self.last_search_stats={}
-        self.update_interval=timedelta(minutes=self.base_interval)
+        self.update_interval=timedelta(minutes=self.base_interval) if self.schedule_mode=="interval" else None
+        if self._skip_initial_search:
+            self._skip_initial_search=False
+            return {"status":"waiting" if self.settings["enabled"] else "paused","offers":[],"matches":[]}
         if not self.settings["enabled"]:
             return {"status": "paused", "offers": [], "matches": []}
         if self.settings.get("travel_type")=="hotel" and not self.settings.get("hotel_storage_confirmed"):
@@ -285,12 +293,12 @@ class TravelCoordinator(DataUpdateCoordinator):
                 _LOGGER.exception("Unable to persist price history; check disk space")
             if complete or broad_complete:
                 self.last_success = dt_util.utcnow()
-            if self.settings.get("adaptive_polling") and self.settings["watch_mode"]!="market" and not candidates and complete:
+            if self.schedule_mode=="interval" and self.settings.get("adaptive_polling") and self.settings["watch_mode"]!="market" and not candidates and complete:
                 self.update_interval=timedelta(minutes=min(1440,self.base_interval*2))
             await self._digest(offers,dt_util.now())
             return {"status": "ok" if complete else "partial", "offers": offers[:25], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
         except DeferredSearch:
-            if self.settings.get("adaptive_polling"):
+            if self.schedule_mode=="interval" and self.settings.get("adaptive_polling"):
                 self.update_interval=timedelta(minutes=min(1440,self.base_interval*2))
             if not self.last_search_stats:
                 self.last_search_stats={"routes_completed":0,"routes_total":len(qs)}
