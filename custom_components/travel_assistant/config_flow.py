@@ -427,7 +427,10 @@ class WatchSteps:
             return await getattr(self,"async_step_"+user_input["fix_category"])()
         from .hotel import hotel_access
         if self.values.get("travel_type")=="hotel":
-            self.values=hotel_access(self.values,self.hass.data.get(DOMAIN,{}).get("_defaults",{}))
+            shared=self.hass.data.get(DOMAIN,{}).get("_defaults")
+            if shared is None:shared=await Store(self.hass,1,f"{DOMAIN}.defaults").async_load() or {}
+            self.values=hotel_access(self.values,shared)
+            self._shared_hotel_access=bool(shared.get("hotel_api_key") and shared.get("hotel_storage_confirmed"))
         errors=errors_for(self.hass,self.values)
         if not errors:
             return self._finish()
@@ -455,8 +458,14 @@ class TravelConfigFlow(WatchSteps,config_entries.ConfigFlow,domain=DOMAIN):
             return await self.async_step_date_mode()
         return self.async_show_form(step_id="user",data_schema=vol.Schema({vol.Required("travel_type",default=getattr(self,"values",{}).get("travel_type","package")):select(["package","flight","hotel","hotel_api"],"travel_type")}))
 
+    def _stored_watch(self,config):
+        shared=self.hass.data.get(DOMAIN,{}).get("_defaults",{})
+        if config.get("travel_type")=="hotel" and (getattr(self,"_shared_hotel_access",False) or (shared.get("hotel_api_key") and shared.get("hotel_storage_confirmed"))):
+            return {k:v for k,v in config.items() if k not in ("hotel_api_key","hotel_storage_confirmed")}
+        return config
+
     def _finish(self):
-        return self.async_create_entry(title=self.values["name"],data=self.values)
+        return self.async_create_entry(title=self.values["name"],data=self._stored_watch(self.values))
 
     async def async_step_favorite(self,user_input=None):
         if not user_input or not user_input.get("config"):
@@ -466,14 +475,14 @@ class TravelConfigFlow(WatchSteps,config_entries.ConfigFlow,domain=DOMAIN):
         self._abort_if_unique_id_configured()
         if errors_for(self.hass,config):
             return self.async_abort(reason="invalid_favorite")
-        return self.async_create_entry(title=config["name"],data=config)
+        return self.async_create_entry(title=config["name"],data=self._stored_watch(config))
 
     async def async_step_duplicate(self,user_input=None):
         if not user_input or not user_input.get("config"):
             return self.async_abort(reason="invalid_favorite")
         config=user_input["config"]
         # New independent disabled watch; only an administrator can invoke the service.
-        return self.async_create_entry(title=config["name"],data=config)
+        return self.async_create_entry(title=config["name"],data=self._stored_watch(config))
 
     @staticmethod
     def async_get_options_flow(config_entry):
@@ -493,7 +502,10 @@ class TravelOptionsFlow(WatchSteps,config_entries.OptionsFlow):
         if self.values.get("favorite_hotel_key"):
             self.values["hotel"]=self.config_entry.data["hotel"]
         self.hass.config_entries.async_update_entry(self.config_entry,title=self.values["name"])
-        return self.async_create_entry(title="",data=self.values)
+        values=self.values
+        if values.get("travel_type")=="hotel" and getattr(self,"_shared_hotel_access",False):
+            values={k:v for k,v in values.items() if k not in ("hotel_api_key","hotel_storage_confirmed")}
+        return self.async_create_entry(title="",data=values)
 
     async def async_step_shared(self,user_input=None):
         shared=self.hass.data[DOMAIN]
