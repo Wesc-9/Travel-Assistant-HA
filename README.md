@@ -1,0 +1,22 @@
+# Travel Assistant HA
+Ny Home Assistant-integrasjon (1.0.0 utviklingsversjon) for prisovervåking av pakkereiser fra Norge. Ingen SAS Award Finder, gammel EuroBonus-kode eller separat app.
+
+## Oppsett
+Privat repository: HACS krever tilgang til repoet; alternativt kopier custom_components/travel_assistant til Home Assistant sin config/custom_components-mappe og restart. Dette er ikke en publisert HACS-release ennå. Fjern den gamle EuroBonus-integrasjonen og eventuelt den separate SAS Finder-appen manuelt dersom de fortsatt finnes.
+
+Velg Innstillinger → Enheter og tjenester → Legg til integrasjon → Travel Assistant. Opprett ett reisesøk per integrasjonsoppføring. Eksempel: flyplasser OSL,TRD; land EG; 14 netter; 5 stjerner; all inclusive; 2 voksne; 25 000 NOK totalt. Søk kan endres gjennom Konfigurer. Ingen YAML påkrevd.
+
+## Funksjoner
+- Restplass.no sitt dokumenterte pakkereise-API: https://www.restplass.no/api
+- Opptil fire kombinasjoner av flyplass og land per søk; tomt felt betyr alle. Landkoder er ISO (EG, ES), flyplasser IATA (OSL, TRD). Eksakt antall netter; fleksibelt datointervall. Hotellets vurdering, fasiliteter, måltider, direktefly, strandavstand og forventet temperatur.
+- Prisgrensen kan være total eller gjennomsnitt per reisende (inkludert barn/spedbarn i beregningen). Søk uten prisbegrensning for å vise billigste observerte pris også over målpris.
+- Sensorer: laveste pris, makspris, antall treff innenfor budsjett blant returnerte tilbud, søkestatus og siste vellykkede søk. Binærsensor under budsjett og knapp Søk nå. Prishistorikk gjennom HA Recorder dersom den er aktivert.
+- HA-varsel samt valgfri eksisterende notify.mobile_app_* tjeneste, direkte lenke og valgfritt bilde. Nytt eller billigere beste tilbud kontrolleres på nytt mot samme API før varsel. Historikk for inntil 250 tilbudsidentiteter lagres lokalt. Maks ett tilbud varsles per søkesyklus. Ingen booking eller betalingshandlinger.
+- Standard 60 minutter per søk, maks ti returnerte tilbud per kombinasjon, ingen automatisk rask retry. Utgåtte og pausede søk gjør ingen forespørsler. API-feil gir utilgjengelige prissensorer, ikke null kroner.
+- Pris er observert API-pris, ikke garanti ved booking. Måltider og flere andre filtre håndheves av kilden; datakilden returnerer ikke alle filterfelt for uavhengig validering. Bruksgrenser for hyppig automatisk polling er ikke avklart; start med ett søk.
+
+## Status
+Utviklingsversjon: ikke end-to-end-testet i Home Assistant eller publisert som release. Kun pakkereiser; fly, kun hotell, spesialdashboard, flere mobilmottakere per søk, utvidet prishistorikk og dynamiske datovelgere er senere arbeid. Ingen automatisk migrering fra EuroBonus. Standard HA-dashboard kan bruke de opprettede sensorene og søkeknappen.
+
+## Tester
+python -m unittest discover -s tests -v

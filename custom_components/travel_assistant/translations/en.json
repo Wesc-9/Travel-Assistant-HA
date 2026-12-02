@@ -1,0 +1,144 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure travel watch",
+        "description": "Up to four airport/country combinations. Per-person budget is multiplied by all travelers.",
+        "data": {
+          "name": "Search name",
+          "enabled": "Enable monitoring",
+          "airports": "Departure airports (IATA, comma separated; blank = all)",
+          "countries": "Countries (ISO, comma separated; blank = all)",
+          "destination": "Destination (optional)",
+          "hotel": "Hotel name (optional)",
+          "start": "Earliest departure",
+          "end": "Latest return",
+          "adults": "Adults",
+          "children": "Children 2–11",
+          "infants": "Infants 0–1",
+          "nights": "Number of nights",
+          "stars": "Minimum stars (0 = any)",
+          "guest_rating": "Minimum guest rating (0 = any)",
+          "board": "Meals",
+          "features": "Hotel facilities",
+          "direct": "Direct flights only",
+          "beach": "Maximum beach distance in metres (-1 = any)",
+          "temperature": "Minimum expected daytime temperature (0 = any)",
+          "budget": "Maximum price in NOK",
+          "budget_mode": "Budget basis",
+          "interval": "Polling minutes (minimum 60)",
+          "notify_service": "Mobile notify service (e.g. mobile_app_iphone; blank = HA only)"
+        }
+      }
+    },
+    "error": {
+      "invalid_codes": "Use IATA airport and ISO country codes.",
+      "too_many_routes": "At most four airport-country combinations.",
+      "invalid_dates": "Date window must fit the trip duration.",
+      "invalid_name": "Enter a name.",
+      "invalid_notify": "Enter an existing mobile_app notification service."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure travel watch",
+        "description": "Up to four airport/country combinations. Per-person budget is multiplied by all travelers.",
+        "data": {
+          "name": "Search name",
+          "enabled": "Enable monitoring",
+          "airports": "Departure airports (IATA, comma separated; blank = all)",
+          "countries": "Countries (ISO, comma separated; blank = all)",
+          "destination": "Destination (optional)",
+          "hotel": "Hotel name (optional)",
+          "start": "Earliest departure",
+          "end": "Latest return",
+          "adults": "Adults",
+          "children": "Children 2–11",
+          "infants": "Infants 0–1",
+          "nights": "Number of nights",
+          "stars": "Minimum stars (0 = any)",
+          "guest_rating": "Minimum guest rating (0 = any)",
+          "board": "Meals",
+          "features": "Hotel facilities",
+          "direct": "Direct flights only",
+          "beach": "Maximum beach distance in metres (-1 = any)",
+          "temperature": "Minimum expected daytime temperature (0 = any)",
+          "budget": "Maximum price in NOK",
+          "budget_mode": "Budget basis",
+          "interval": "Polling minutes (minimum 60)",
+          "notify_service": "Mobile notify service (e.g. mobile_app_iphone; blank = HA only)"
+        }
+      }
+    },
+    "error": {
+      "invalid_codes": "Use IATA airport and ISO country codes.",
+      "too_many_routes": "At most four airport-country combinations.",
+      "invalid_dates": "Date window must fit the trip duration.",
+      "invalid_name": "Enter a name.",
+      "invalid_notify": "Enter an existing mobile_app notification service."
+    }
+  },
+  "selector": {
+    "board": {
+      "options": {
+        "any": "Any",
+        "breakfast": "Breakfast",
+        "half_board": "Half board",
+        "full_board": "Full board",
+        "all_inclusive": "All inclusive"
+      }
+    },
+    "budget_mode": {
+      "options": {
+        "total": "Total",
+        "per_person": "Per traveler"
+      }
+    },
+    "features": {
+      "options": {
+        "ac": "Air conditioning",
+        "adultsonly": "Adults only",
+        "apartment": "Apartment",
+        "bar": "Bar",
+        "childspool": "Children's pool",
+        "gym": "Gym",
+        "heatedpool": "Heated pool",
+        "kidsclub": "Kids club",
+        "pool": "Pool",
+        "seaview": "Sea view",
+        "restaurant": "Restaurant",
+        "spa": "Spa"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "lowest_price": {
+        "name": "Lowest price"
+      },
+      "budget": {
+        "name": "Total budget"
+      },
+      "matches": {
+        "name": "Offers within budget"
+      },
+      "search_status": {
+        "name": "Search status"
+      },
+      "last_success": {
+        "name": "Last successful search"
+      }
+    },
+    "binary_sensor": {
+      "under_budget": {
+        "name": "Under budget"
+      }
+    },
+    "button": {
+      "search_now": {
+        "name": "Search now"
+      }
+    }
+  }
+}

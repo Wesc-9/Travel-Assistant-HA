@@ -1,0 +1,144 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Konfigurer reisesøk",
+        "description": "Opptil fire kombinasjoner av land og flyplass. Pris per person omregnes til totalbudsjett for alle reisende.",
+        "data": {
+          "name": "Navn på reisesøk",
+          "enabled": "Aktiv overvåking",
+          "airports": "Avreiseflyplasser (IATA, komma; tom = alle)",
+          "countries": "Land (ISO, komma; tom = alle)",
+          "destination": "Reisemål (valgfritt)",
+          "hotel": "Hotellnavn (valgfritt)",
+          "start": "Tidligste avreise",
+          "end": "Seneste hjemreise",
+          "adults": "Voksne",
+          "children": "Barn 2–11 år",
+          "infants": "Barn 0–1 år",
+          "nights": "Antall netter",
+          "stars": "Minste stjerner (0 = alle)",
+          "guest_rating": "Minste gjestevurdering (0 = alle)",
+          "board": "Måltider",
+          "features": "Hotellfasiliteter",
+          "direct": "Kun direktefly",
+          "beach": "Maks strandavstand i meter (-1 = alle)",
+          "temperature": "Minste forventet dagtemperatur (0 = alle)",
+          "budget": "Makspris i NOK",
+          "budget_mode": "Prisgrense gjelder",
+          "interval": "Søkeintervall i minutter (min. 60)",
+          "notify_service": "Mobilvarsling (f.eks. mobile_app_iphone; tom = kun HA)"
+        }
+      }
+    },
+    "error": {
+      "invalid_codes": "Bruk IATA-flyplasskoder og ISO-landkoder.",
+      "too_many_routes": "Maks fire kombinasjoner av flyplass og land.",
+      "invalid_dates": "Datoperioden må romme valgt antall netter.",
+      "invalid_name": "Skriv inn et navn.",
+      "invalid_notify": "Velg en eksisterende mobilvarslingstjeneste (mobile_app_...)."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Konfigurer reisesøk",
+        "description": "Opptil fire kombinasjoner av land og flyplass. Pris per person omregnes til totalbudsjett for alle reisende.",
+        "data": {
+          "name": "Navn på reisesøk",
+          "enabled": "Aktiv overvåking",
+          "airports": "Avreiseflyplasser (IATA, komma; tom = alle)",
+          "countries": "Land (ISO, komma; tom = alle)",
+          "destination": "Reisemål (valgfritt)",
+          "hotel": "Hotellnavn (valgfritt)",
+          "start": "Tidligste avreise",
+          "end": "Seneste hjemreise",
+          "adults": "Voksne",
+          "children": "Barn 2–11 år",
+          "infants": "Barn 0–1 år",
+          "nights": "Antall netter",
+          "stars": "Minste stjerner (0 = alle)",
+          "guest_rating": "Minste gjestevurdering (0 = alle)",
+          "board": "Måltider",
+          "features": "Hotellfasiliteter",
+          "direct": "Kun direktefly",
+          "beach": "Maks strandavstand i meter (-1 = alle)",
+          "temperature": "Minste forventet dagtemperatur (0 = alle)",
+          "budget": "Makspris i NOK",
+          "budget_mode": "Prisgrense gjelder",
+          "interval": "Søkeintervall i minutter (min. 60)",
+          "notify_service": "Mobilvarsling (f.eks. mobile_app_iphone; tom = kun HA)"
+        }
+      }
+    },
+    "error": {
+      "invalid_codes": "Bruk IATA-flyplasskoder og ISO-landkoder.",
+      "too_many_routes": "Maks fire kombinasjoner av flyplass og land.",
+      "invalid_dates": "Datoperioden må romme valgt antall netter.",
+      "invalid_name": "Skriv inn et navn.",
+      "invalid_notify": "Velg en eksisterende mobilvarslingstjeneste (mobile_app_...)."
+    }
+  },
+  "selector": {
+    "board": {
+      "options": {
+        "any": "Alle",
+        "breakfast": "Frokost",
+        "half_board": "Halvpensjon",
+        "full_board": "Helpensjon",
+        "all_inclusive": "All inclusive"
+      }
+    },
+    "budget_mode": {
+      "options": {
+        "total": "Totalt",
+        "per_person": "Per reisende"
+      }
+    },
+    "features": {
+      "options": {
+        "ac": "Aircondition",
+        "adultsonly": "Kun voksne",
+        "apartment": "Leilighet",
+        "bar": "Bar",
+        "childspool": "Barnebasseng",
+        "gym": "Treningssenter",
+        "heatedpool": "Oppvarmet basseng",
+        "kidsclub": "Barneklubb",
+        "pool": "Basseng",
+        "seaview": "Havutsikt",
+        "restaurant": "Restaurant",
+        "spa": "Spa"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "lowest_price": {
+        "name": "Laveste pris"
+      },
+      "budget": {
+        "name": "Makspris totalt"
+      },
+      "matches": {
+        "name": "Tilbud innenfor budsjett"
+      },
+      "search_status": {
+        "name": "Søkestatus"
+      },
+      "last_success": {
+        "name": "Siste vellykkede søk"
+      }
+    },
+    "binary_sensor": {
+      "under_budget": {
+        "name": "Innenfor budsjett"
+      }
+    },
+    "button": {
+      "search_now": {
+        "name": "Søk nå"
+      }
+    }
+  }
+}

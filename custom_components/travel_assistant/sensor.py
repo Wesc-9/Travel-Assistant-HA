@@ -1,0 +1,46 @@
+from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, SensorStateClass
+from .const import DOMAIN
+from .entity import TravelEntity
+from .search import total_budget
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities([TravelSensor(coordinator, entry, k) for k in ("lowest_price", "budget", "matches", "search_status", "last_success")])
+
+class TravelSensor(TravelEntity, SensorEntity):
+    def __init__(self, coordinator, entry, key):
+        super().__init__(coordinator, entry, key)
+        self.key = key
+        if key in ("lowest_price", "budget"):
+            self._attr_device_class = SensorDeviceClass.MONETARY
+            self._attr_native_unit_of_measurement = "NOK"
+            if key == "lowest_price":
+                self._attr_state_class = SensorStateClass.MEASUREMENT
+        elif key == "last_success":
+            self._attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    @property
+    def available(self):
+        return self.key in ("search_status","last_success","budget") or super().available
+
+    @property
+    def native_value(self):
+        data = self.coordinator.data or {}
+        if self.key == "budget":
+            return total_budget(self.coordinator.settings)
+        if self.key == "last_success":
+            return self.coordinator.last_success
+        if self.key == "search_status":
+            return data.get("status") if self.coordinator.last_update_success else "api_error"
+        if self.key == "matches":
+            return len(data.get("matches", [])) if data.get("status") == "ok" else None
+        offers = data.get("offers", [])
+        return offers[0]["total_price"] if offers else None
+
+    @property
+    def extra_state_attributes(self):
+        data = self.coordinator.data or {}
+        if self.key != "lowest_price" or not self.coordinator.last_update_success:
+            return None
+        offers = data.get("offers", [])
+        return {"best_offer": offers[0] if offers else None, "offers": offers, "returned_offer_count": data.get("count", 0), "source": "Restplass.no"}
