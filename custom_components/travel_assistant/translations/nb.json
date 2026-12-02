@@ -72,7 +72,8 @@
           "airline_include": "Tillatte markedsførende flyselskap (IATA, komma)",
           "airline_exclude": "Ekskluderte markedsførende flyselskap (IATA, komma)",
           "weekly_digest": "Ukentlig oppsummering",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -89,10 +90,8 @@
       "date_mode": {
         "title": "Reisedatoer",
         "description": "Velg hvordan du vil søke. Ingen dato satt søker løpende etter avreiser de neste 365 dagene, avhengig av leverandørens dekning.",
-        "menu_options": {
-          "dates_exact": "Fast dato",
-          "dates_fixed": "Periode",
-          "dates_none": "Ingen dato satt"
+        "data": {
+          "navigation": "Velg handling"
         }
       },
       "dates_fixed": {
@@ -103,7 +102,8 @@
           "end": "Seneste hjemreise",
           "departure_end": "Seneste avreise (valgfritt)",
           "nights": "Minste netter",
-          "nights_max": "Maks netter (0 = samme som minste)"
+          "nights_max": "Maks netter (0 = samme som minste)",
+          "navigation": "Neste eller tilbake"
         }
       },
       "dates_rolling": {
@@ -113,7 +113,8 @@
           "lead_days": "Tidligste avreise om antall dager",
           "horizon_days": "Hele reisen innen antall dager",
           "nights": "Minste netter",
-          "nights_max": "Maks netter (0 = samme som minste)"
+          "nights_max": "Maks netter (0 = samme som minste)",
+          "navigation": "Neste eller tilbake"
         }
       },
       "dates_rolling_departure": {
@@ -123,7 +124,8 @@
           "lead_days": "Tidligste avreise om antall dager",
           "horizon_days": "Seneste avreise om antall dager",
           "nights": "Minste netter",
-          "nights_max": "Maks netter (0 = samme som minste)"
+          "nights_max": "Maks netter (0 = samme som minste)",
+          "navigation": "Neste eller tilbake"
         }
       },
       "dates_exact": {
@@ -131,7 +133,8 @@
         "description": "Antall netter beregnes automatisk. For hotell velger du innsjekk og utsjekk.",
         "data": {
           "start": "Utreise / innsjekk",
-          "end": "Retur / utsjekk"
+          "end": "Retur / utsjekk",
+          "navigation": "Neste eller tilbake"
         }
       },
       "general": {
@@ -193,7 +196,8 @@
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -266,7 +270,8 @@
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -340,7 +345,8 @@
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "weekly_digest": "Ukentlig oppsummering",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -409,7 +415,8 @@
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "replace_historical_climate": "Bytt til Restplass og fjern tidligere historiske klimakrav",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -485,7 +492,8 @@
           "weekly_digest": "Ukentlig oppsummering",
           "schedule_mode": "Når skal søket kjøres?",
           "search_times": "Faste søketidspunkter (HH:MM, komma)",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -559,7 +567,8 @@
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -576,17 +585,8 @@
       "review": {
         "title": "Oppsummering før lagring",
         "description": "{name} · {adults} voksne · {duration} netter · budsjett {budget} NOK ({budget_mode}). Estimert opptil {requests} ordinære forespørsler per døgn ({source}), før kontrollsøk og kvote. Velg Lagre reisevarsel eller endre en kategori.",
-        "menu_options": {
-          "save_watch": "Lagre reisevarsel",
-          "general": "Grunninnstillinger",
-          "locations": "Reisemål og flyplasser",
-          "travellers": "Reisende og bagasje",
-          "filters": "Reisefiltre",
-          "climate": "Temperatur på reisemålet",
-          "notifications": "Budsjett og varsling",
-          "date_mode": "Reiseperiode",
-          "hotel_mode": "Hotellsøkemåte",
-          "shared": "Felles standardinnstillinger"
+        "data": {
+          "navigation": "Velg handling"
         }
       },
       "dates_none": {
@@ -594,7 +594,8 @@
         "description": "Velg ønsket reiselengde. Søket ser løpende etter avreiser de neste 365 dagene; tilgjengelige datoer avhenger av Restplass.",
         "data": {
           "nights": "Minste antall netter",
-          "nights_max": "Maks antall netter (0 = samme som minste)"
+          "nights_max": "Maks antall netter (0 = samme som minste)",
+          "navigation": "Neste eller tilbake"
         }
       },
       "save_watch": {
@@ -645,16 +646,8 @@
     "step": {
       "init": {
         "title": "Hva vil du endre?",
-        "menu_options": {
-          "general": "Grunninnstillinger",
-          "locations": "Reisemål og flyplasser",
-          "travellers": "Reisende og bagasje",
-          "filters": "Reisefiltre",
-          "climate": "Temperatur på reisemålet",
-          "notifications": "Budsjett og varsling",
-          "date_mode": "Reiseperiode",
-          "hotel_mode": "Hotellsøkemåte",
-          "shared": "Felles standardinnstillinger"
+        "data": {
+          "navigation": "Velg handling"
         }
       },
       "filters": {
@@ -721,7 +714,8 @@
           "airline_include": "Tillatte markedsførende flyselskap (IATA, komma)",
           "airline_exclude": "Ekskluderte markedsførende flyselskap (IATA, komma)",
           "weekly_digest": "Ukentlig oppsummering",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -743,7 +737,8 @@
           "end": "Seneste hjemreise",
           "departure_end": "Seneste avreise (valgfritt)",
           "nights": "Minste netter",
-          "nights_max": "Maks netter (0 = samme som minste)"
+          "nights_max": "Maks netter (0 = samme som minste)",
+          "navigation": "Neste eller tilbake"
         }
       },
       "dates_rolling": {
@@ -753,7 +748,8 @@
           "lead_days": "Tidligste avreise om antall dager",
           "horizon_days": "Hele reisen innen antall dager",
           "nights": "Minste netter",
-          "nights_max": "Maks netter (0 = samme som minste)"
+          "nights_max": "Maks netter (0 = samme som minste)",
+          "navigation": "Neste eller tilbake"
         }
       },
       "dates_rolling_departure": {
@@ -763,7 +759,8 @@
           "lead_days": "Tidligste avreise om antall dager",
           "horizon_days": "Seneste avreise om antall dager",
           "nights": "Minste netter",
-          "nights_max": "Maks netter (0 = samme som minste)"
+          "nights_max": "Maks netter (0 = samme som minste)",
+          "navigation": "Neste eller tilbake"
         }
       },
       "dates_exact": {
@@ -771,7 +768,8 @@
         "description": "Antall netter beregnes automatisk. For hotell velger du innsjekk og utsjekk.",
         "data": {
           "start": "Utreise / innsjekk",
-          "end": "Retur / utsjekk"
+          "end": "Retur / utsjekk",
+          "navigation": "Neste eller tilbake"
         }
       },
       "general": {
@@ -833,7 +831,8 @@
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -906,7 +905,8 @@
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -980,7 +980,8 @@
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "weekly_digest": "Ukentlig oppsummering",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -1049,7 +1050,8 @@
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "replace_historical_climate": "Bytt til Restplass og fjern tidligere historiske klimakrav",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -1125,7 +1127,8 @@
           "weekly_digest": "Ukentlig oppsummering",
           "schedule_mode": "Når skal søket kjøres?",
           "search_times": "Faste søketidspunkter (HH:MM, komma)",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -1199,7 +1202,8 @@
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
-          "baggage_mode": "Krav til bagasje"
+          "baggage_mode": "Krav til bagasje",
+          "navigation": "Neste eller tilbake"
         },
         "sections": {
           "country_filters": {
@@ -1216,17 +1220,8 @@
       "review": {
         "title": "Oppsummering før lagring",
         "description": "{name} · {adults} voksne · {duration} netter · budsjett {budget} NOK ({budget_mode}). Estimert opptil {requests} ordinære forespørsler per døgn ({source}), før kontrollsøk og kvote. Velg Lagre reisevarsel eller endre en kategori.",
-        "menu_options": {
-          "save_watch": "Lagre reisevarsel",
-          "general": "Grunninnstillinger",
-          "locations": "Reisemål og flyplasser",
-          "travellers": "Reisende og bagasje",
-          "filters": "Reisefiltre",
-          "climate": "Temperatur på reisemålet",
-          "notifications": "Budsjett og varsling",
-          "date_mode": "Reiseperiode",
-          "hotel_mode": "Hotellsøkemåte",
-          "shared": "Felles standardinnstillinger"
+        "data": {
+          "navigation": "Velg handling"
         }
       },
       "shared": {
@@ -1241,16 +1236,15 @@
           "children": "Standard antall barn",
           "infants": "Standard antall spedbarn",
           "restplass_day_limit": "Felles Restplass-grense per døgn (maks 300)",
-          "restplass_hour_limit": "Felles Restplass-grense per time (maks 60)"
+          "restplass_hour_limit": "Felles Restplass-grense per time (maks 60)",
+          "navigation": "Neste eller tilbake"
         }
       },
       "date_mode": {
         "title": "Reisedatoer",
         "description": "Velg hvordan du vil søke. Ingen dato satt søker løpende etter avreiser de neste 365 dagene, avhengig av leverandørens dekning.",
-        "menu_options": {
-          "dates_exact": "Fast dato",
-          "dates_fixed": "Periode",
-          "dates_none": "Ingen dato satt"
+        "data": {
+          "navigation": "Velg handling"
         }
       },
       "dates_none": {
@@ -1258,7 +1252,8 @@
         "description": "Velg ønsket reiselengde. Søket ser løpende etter avreiser de neste 365 dagene; tilgjengelige datoer avhenger av Restplass.",
         "data": {
           "nights": "Minste antall netter",
-          "nights_max": "Maks antall netter (0 = samme som minste)"
+          "nights_max": "Maks antall netter (0 = samme som minste)",
+          "navigation": "Neste eller tilbake"
         }
       },
       "save_watch": {
