@@ -1,6 +1,7 @@
 from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, SensorStateClass
 from .const import DOMAIN
 from .entity import TravelEntity
+from .hotel import hotel_price_confirmed
 from .search import total_budget, notify_services, budget_person_count, party_count
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -37,7 +38,7 @@ class TravelSensor(TravelEntity, SensorEntity):
         if self.key == "matches":
             return len(data.get("matches", [])) if data.get("status") == "ok" or (data.get("status") == "partial" and data.get("matches")) else None
         offers = data.get("offers", [])
-        return offers[0]["total_price"] if offers else None
+        return next((o["total_price"] for o in offers if hotel_price_confirmed(o)),None)
 
     @property
     def extra_state_attributes(self):

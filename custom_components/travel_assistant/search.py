@@ -288,7 +288,7 @@ def within_dates(offer, config, today):
 
 def satisfies_filters(offer, c, today):
     if c.get("travel_type")=="hotel":
-        return offer.get("provider")=="serpapi" and offer.get("tax_status")=="included_in_reported_total" and within_dates(offer,c,today)
+        return offer.get("provider")=="serpapi" and offer.get("tax_status") in ("included_in_reported_total","taxes_excluded","taxes_unverified") and within_dates(offer,c,today)
     if not within_dates(offer, c, today):
         return False
     airports, countries = origin_airports(c), codes(c["countries"], 2)
@@ -334,6 +334,8 @@ def satisfies_filters(offer, c, today):
     return True
 
 def budget_price(offer,c):
+    if offer.get("travel_type")=="hotel" and offer.get("tax_status")!="included_in_reported_total":
+        return None
     if baggage_mode(c)!="any" and not baggage_confirmed(offer,c):
         return None
     return offer["total_price"]

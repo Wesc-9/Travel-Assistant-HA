@@ -25,7 +25,16 @@ class HotelTest(unittest.TestCase):
         self.assertEqual(o["total_price"],7001)
         self.assertTrue(matching(o,self.c))
         self.assertEqual(parse_hotels(self.payload({**self.raw,"amenities":[]}),self.q,self.c),[])
-        self.assertEqual(parse_hotels(self.payload({**self.raw,"total_rate":{"extracted_lowest":5000}}),self.q,self.c),[])
+        unknown=parse_hotels(self.payload({**self.raw,"total_rate":{"extracted_lowest":5000}}),self.q,self.c)[0]
+        self.assertEqual(unknown["total_price"],5000)
+        self.assertEqual(unknown["tax_status"],"taxes_unverified")
+        self.assertFalse(matching(unknown,self.c))
+        self.assertNotEqual(identity(o),identity(unknown))
+        stats={}
+        observed=parse_hotels(self.payload({**self.raw,"total_rate":{"extracted_display_price":4000}}),self.q,self.c,stats)[0]
+        self.assertEqual(observed["total_price"],4000)
+        self.assertEqual(stats["unverified"],1)
+        self.assertEqual(parse_hotels(self.payload({**self.raw,"total_rate":{},"rate_per_night":{"extracted_lowest":500}}),self.q,self.c),[])
         self.assertNotIn("api_key",self.q)
         self.assertEqual(scope_key(self.c),scope_key({**self.c,"hotel_api_key":"changed"}))
         o["history_key"]=identity(o)
