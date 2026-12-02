@@ -16,3 +16,5 @@ Kortet viser siste observerte totalpris, budsjett, hotellbilder, datoer, turoper
 Prishistorikk: legg til et standard History graph-kort med laveste pris og budsjett. Recorder må være aktivert. Kortets egen UI er ikke testet i en kjørende HA-instans.
 
 Fra 1.0.7: velg Travel Assistant i kortvelgeren og velg reisesøket i den visuelle editoren. Entiteter kobles via integrasjonens metadata, ikke navnegjetting. Gamle YAML-oppsett virker fortsatt. Ressursen må fremdeles registreres én gang. Administrator kan pause/aktivere søket og endre budsjett/prisfall direkte fra kortet. Øvrige filtre redigeres i integrasjonen.
+
+Administrator kan åpne Lagringsinnstillinger direkte i kortet. Kortere oppbevaring må bekreftes, og kan medføre permanent tap av eldre detaljer. Prishistorikk → Eksporter CSV lagrer de observerte dags-/ukeminimum for valgt periode i nettleseren.

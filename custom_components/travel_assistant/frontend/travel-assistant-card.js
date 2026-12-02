@@ -48,6 +48,47 @@ class TravelAssistantCard extends HTMLElement {
     catch(e){this.error=e?.message||"Handlingen kunne ikke utføres.";}
     finally{this.busy=false;this.render();}
   }
+  async openArchive(){
+    this.archiveView={loading:true};this.render();
+    try{
+      const r=await this._hass.callWS({type:"call_service",domain:"travel_assistant",service:"get_archive_settings",service_data:{},return_response:true});
+      if(this.archiveView)this.archiveView={original:r.response,draft:{...r.response},confirm:false};
+    }catch(e){if(this.archiveView)this.archiveView={error:e?.message||"Innstillinger kunne ikke hentes."};}
+    this.render();
+  }
+  archivePanel(){
+    const view=this.archiveView,panel=node("div",undefined,"stat"),header=node("div",undefined,"top"),close=node("button","Lukk");
+    close.onclick=()=>{this.archiveView=null;this.render();};header.append(node("strong","Felles prisarkiv"),close);panel.append(header);
+    if(view.loading||!view.draft){panel.append(node("div",view.error||"Henter lagringsinnstillinger…","muted"));return panel;}
+    const fields=[["detail_days","Detaljert historikk (dager)",1,30],["daily_days","Dagspriser (dager)",30,730],["favorite_daily_days","Dagspriser for favoritter",30,1825],["retention_days","Total historikk (dager)",90,1825],["max_mb","Maks hoveddatabase (MB)",64,4096]];
+    panel.append(node("div","Brukt plass: "+(Number(view.original.database_bytes||0)/1048576).toFixed(1)+" MB · Gjelder alle søk.","muted"));
+    for(const [key,label,min,max] of fields){
+      const row=node("label",undefined,"setting-row"),input=node("input");row.append(node("span",label));
+      input.type="number";input.min=String(min);input.max=String(max);input.step="1";input.value=String(view.draft[key]);input.oninput=()=>{view.draft[key]=input.value;};row.append(input);panel.append(row);
+    }
+    const confirm=node("label",undefined,"setting-row"),check=node("input");check.type="checkbox";check.checked=view.confirm;check.onchange=()=>{view.confirm=check.checked;};confirm.append(check,node("span","Jeg bekrefter eventuell permanent sletting eller komprimering ved kortere oppbevaring."));panel.append(confirm);
+    const save=node("button",view.saving?"Lagrer…":"Lagre arkivinnstillinger");save.disabled=!!view.saving;
+    save.onclick=async()=>{
+      const values={};for(const [key,,min,max] of fields){const n=Number(view.draft[key]);if(!Number.isSafeInteger(n)||n<min||n>max){view.error="Kontroller alle lagringsgrenser.";this.render();return;}values[key]=n;}
+      if(!(values.detail_days<=values.daily_days&&values.daily_days<=values.favorite_daily_days&&values.favorite_daily_days<=values.retention_days)){view.error="Detaljert ≤ daglig ≤ favoritt ≤ total oppbevaring.";this.render();return;}
+      if(fields.some(([key])=>key!=="max_mb"&&values[key]<view.original[key])&&!view.confirm){view.error="Bekreft kortere oppbevaring før du lagrer.";this.render();return;}
+      view.saving=true;view.error="";this.render();
+      try{const r=await this._hass.callWS({type:"call_service",domain:"travel_assistant",service:"set_archive_settings",service_data:{...values,confirm_shorter_retention:view.confirm},return_response:true});if(this.archiveView===view)this.archiveView={original:r.response,draft:{...r.response},confirm:false,saved:true};}
+      catch(e){view.error=e?.message||"Innstillingene kunne ikke lagres.";}
+      finally{view.saving=false;this.render();}
+    };panel.append(save);
+    if(view.saved)panel.append(node("div","Lagret. Oppbevaringsreglene brukes ved neste arkivering.","positive"));
+    if(view.error)panel.append(node("div",view.error,"error"));
+    return panel;
+  }
+  async exportHistory(view){
+    try{
+      const r=await this._hass.callWS({type:"call_service",domain:"travel_assistant",service:"get_price_history",service_data:{entity_id:this.config.entity,key:view.key,days:view.days,csv:true},return_response:true});
+      if(typeof r.response?.csv!=="string")throw Error("Ingen CSV-data mottatt.");
+      const url=URL.createObjectURL(new Blob([r.response.csv],{type:"text/csv;charset=utf-8"}));
+      const a=node("a");a.href=url;a.download="travel-assistant-"+view.days+"-dager.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch(e){this.error=e?.message||"CSV kunne ikke eksporteres.";this.render();}
+  }
   async openHistory(key,label,days=30){
     const request=(this.historyRequest||0)+1;this.historyRequest=request;
     this.historyView={key,label,days,loading:true};this.render();
@@ -81,6 +122,7 @@ class TravelAssistantCard extends HTMLElement {
       const dot=document.createElementNS(svg.namespaceURI,"circle");for(const [k,v] of Object.entries({cx:x,cy:y,r:2.4,fill:"var(--primary-color)"}))dot.setAttribute(k,v);const title=document.createElementNS(svg.namespaceURI,"title");title.textContent=day+" · "+money(price);dot.append(title);svg.append(dot);previous={x,y,stamp};
     }
     if(view.days===7&&Array.isArray(d.intraday)&&d.intraday.length){const detail=node("details");detail.append(node("summary","Prisendringer siste 7 dager ("+d.intraday.length+")"));for(const [at,price] of d.intraday.slice(-100).reverse())detail.append(node("div",new Date(at).toLocaleString("nb-NO")+" · "+money(price),"muted"));panel.append(detail);}
+    const csvButton=node("button","Eksporter CSV");csvButton.onclick=()=>this.exportHistory(view);panel.append(csvButton);
     panel.append(svg,node("div",d.days_observed+" observerte dager · "+(d.weeks_observed||0)+" uker med eldre ukesdata","muted"),node("div","Kun observerte priser. Eldre uker viser ukens laveste pris. Manglende dager fylles ikke inn.","muted"),node("div","Prisrekord: "+money(d.all_time_low)+" · Database: "+(Number.isFinite(d.database_bytes)?(d.database_bytes/1048576).toFixed(1)+" MB":"–"),"muted"));
     return panel;
   }
@@ -109,7 +151,7 @@ class TravelAssistantCard extends HTMLElement {
       img{width:100%;height:140px;object-fit:cover;display:block}.body{padding:12px;overflow-wrap:anywhere}
       .hotel{font-size:16px;font-weight:650;margin:0 0 4px}.price{font-size:21px;font-weight:650;margin:10px 0 4px}
       .positive{color:var(--success-color,#268348)} .actions{margin-top:12px;justify-content:space-between}.empty{padding:14px 0;color:var(--secondary-text-color)}
-      .error{color:var(--error-color);margin:8px 0} a.settings{color:var(--primary-color);font-size:13px}
+      .setting-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;flex-wrap:wrap} input[type=number]{max-width:100px;padding:6px;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:6px} .error{color:var(--error-color);margin:8px 0} a.settings{color:var(--primary-color);font-size:13px}
     `);
     const wrap=node("div",undefined,"wrap"), top=node("div",undefined,"top"), title=node("div");
     title.append(node("div","TRAVEL ASSISTANT · RESTPLASS.NO","eyebrow"),node("h2",c.title||"Mine reisesøk"));top.append(title);
@@ -126,6 +168,8 @@ class TravelAssistantCard extends HTMLElement {
     }
     wrap.append(stats);
     if(h.user?.is_admin){
+      const archiveButton=node("button","Lagringsinnstillinger");archiveButton.onclick=()=>this.openArchive();wrap.append(archiveButton);
+      if(this.archiveView)wrap.append(this.archivePanel());
       const controls=node("div",undefined,"actions"), enabled=diag.watch_enabled!==false;
       const toggle=node("button",enabled?"Pause søket":"Aktiver søket");toggle.disabled=!!this.busy;toggle.onclick=()=>this.action("travel_assistant","update_watch",{entity_id:c.status_entity,enabled:!enabled});controls.append(toggle);
       const edit=node("button",this.editWatch?"Lukk prisinnstillinger":"Endre prisgrense");edit.onclick=()=>{this.editWatch=!this.editWatch;this.watchDraft=null;this.render();};controls.append(edit);wrap.append(controls);
