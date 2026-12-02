@@ -30,6 +30,7 @@ DATE_FIELDS={
     "rolling":("lead_days","horizon_days","nights","nights_max"),
     "rolling_departure":("lead_days","horizon_days","nights","nights_max"),
     "exact":("start","end"),
+    "none":("nights","nights_max"),
 }
 
 def date_input(values,user_input):
@@ -91,7 +92,7 @@ def group_fields(kind,category):
     return groups[category]
 
 def categories(kind):
-    return ["general","locations","travellers","filters"]+([] if kind=="flight" else ["climate"])+["notifications"]
+    return ["general","locations","travellers","filters"]+(["climate"] if kind=="package" else [])+["notifications"]
 
 def estimate_requests(c,today):
     from .search import queries
@@ -114,3 +115,12 @@ def quota_limits(settings):
     if type(day) is not int or type(hour) is not int or not 30<=day<=300 or not 6<=hour<=60 or hour>day:
         raise ValueError("invalid_quota")
     return day,hour
+
+def restplass_climate(values):
+    """Explicit climate edit replaces old historical filters, not unrelated edits."""
+    result={**values,"climate_source":"provider"}
+    for key in ("climate_noncommercial_confirmed","night_temperature","sun_hours_min","precipitation_max"):
+        result.pop(key,None)
+    if result.get("travel_type")!="package":
+        result.update(temperature=0,temperature_max=0,water_temperature=0)
+    return result

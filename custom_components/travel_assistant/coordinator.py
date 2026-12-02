@@ -231,8 +231,8 @@ class TravelCoordinator(DataUpdateCoordinator):
             return {"status": "paused", "offers": [], "matches": []}
         if self.settings.get("travel_type")=="hotel" and not self.settings.get("hotel_storage_confirmed"):
             return {"status":"paused","offers":[],"matches":[]}
-        if climate_active(self.settings) and not self.settings.get("climate_noncommercial_confirmed"):
-            return {"status":"paused","offers":[],"matches":[]}
+        if self.settings.get("climate_source")=="historical":
+            return {"status":"climate_reconfigure","offers":[],"matches":[]}
         qs = queries(self.settings, today)
         if not qs:
             return {"status": "expired", "offers": [], "matches": []}

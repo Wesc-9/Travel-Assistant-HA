@@ -37,6 +37,9 @@ def scope_key(config):
                 keys.pop(k,None)
         if not keys.get("hotel_exact_name"):
             keys.pop("hotel_exact_name",None)
+    if keys.get("date_mode")=="none":
+        for k in ("start","end","departure_end","lead_days","horizon_days"):
+            keys.pop(k,None)
     if keys.get("date_mode") in ("rolling","rolling_departure"):
         for k in ("start","end","departure_end"):
             keys.pop(k,None)

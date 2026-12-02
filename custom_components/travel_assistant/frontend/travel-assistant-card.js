@@ -2,7 +2,7 @@
 const money = n => Number.isFinite(n) ? new Intl.NumberFormat("nb-NO",{style:"currency",currency:"NOK",maximumFractionDigits:0}).format(n) : "–";
 const safeUrl = value => { try { const u = new URL(value); return u.protocol === "https:" && !u.username && !u.password ? u.href : null; } catch { return null; } };
 const node = (tag, text, cls) => { const el=document.createElement(tag); if(text!==undefined)el.textContent=text; if(cls)el.className=cls; return el; };
-const states = {partial:"Delvis søk – noen ruter gjenstår",deferred:"Utsatt – API-grense eller ventetid",ok:"Oppdatert",paused:"Pauset",expired:"Utløpt",api_error:"API-feil",unavailable:"Utilgjengelig",unknown:"Ukjent"};
+const states = {climate_reconfigure:"Endre klimafilter – kun Restplass støttes",partial:"Delvis søk – noen ruter gjenstår",deferred:"Utsatt – API-grense eller ventetid",ok:"Oppdatert",paused:"Pauset",expired:"Utløpt",api_error:"API-feil",unavailable:"Utilgjengelig",unknown:"Ukjent"};
 const watchConfigs=hass=>{
   const groups=new Map(), roles={lowest_price:"entity",budget:"budget_entity",favorites:"favorites_entity",search_status:"status_entity",search_now:"refresh_entity"};
   for(const [id,state] of Object.entries(hass?.states||{})){

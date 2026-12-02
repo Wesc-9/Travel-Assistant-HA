@@ -10,7 +10,7 @@ from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services, queri
 from .locations import airport_options, country_options, selected_codes, canonical_codes
 from .climate import SETTINGS as CLIMATE_SETTINGS
 from .flight_filters import DEFAULTS as FLIGHT_SETTINGS
-from .form_input import flatten_form, mobile_options, mobile_services, DATE_FIELDS, date_input, date_error, WATCH_SETTINGS, categories, group_fields, estimate_requests, SHARED_WATCH_KEYS, quota_limits
+from .form_input import flatten_form, mobile_options, mobile_services, DATE_FIELDS, date_input, date_error, WATCH_SETTINGS, categories, group_fields, estimate_requests, SHARED_WATCH_KEYS, quota_limits, restplass_climate
 
 def defaults():
     today=dt_util.now().date()
@@ -21,9 +21,6 @@ def select(options,key,multiple=False):
 
 def number_box(low,high):
     return selector.NumberSelector(selector.NumberSelectorConfig(min=low,max=high,step=1,mode=selector.NumberSelectorMode.BOX))
-
-def date_mode_schema(values):
-    return vol.Schema({vol.Required("date_mode",default=values.get("date_mode","fixed")):select(list(DATE_FIELDS),"date_mode")})
 
 def date_schema(values):
     mode=values["date_mode"]
@@ -59,11 +56,7 @@ def schema(values,hass):
             fields={k:v for k,v in fields.items() if k.schema in ("watch_priority","adaptive_polling")}
         return fields
     def climate_fields():
-        def climate_slider(k,low,high,unit):
-            return (vol.Required(k,default=values.get(k,CLIMATE_SETTINGS[k])),selector.NumberSelector(selector.NumberSelectorConfig(min=low,max=high,step=1,unit_of_measurement=unit,mode=selector.NumberSelectorMode.SLIDER)))
-        return {vol.Required("climate_source",default=values.get("climate_source","provider")):select(["provider","historical"],"climate_source"),
-                vol.Required("climate_noncommercial_confirmed",default=values.get("climate_noncommercial_confirmed",False)):bool,
-                **dict([climate_slider("temperature",0,50,"°C"),climate_slider("temperature_max",0,50,"°C"),climate_slider("night_temperature",-99,40,"°C"),climate_slider("sun_hours_min",0,24,"h"),climate_slider("precipitation_max",-1,100,"mm")])}
+        return {vol.Required(k,default=values.get(k,0)):selector.NumberSelector(selector.NumberSelectorConfig(min=0,max=50,step=1,unit_of_measurement="°C",mode=selector.NumberSelectorMode.BOX)) for k in ("temperature","temperature_max")}
     if values.get("travel_type")=="hotel":
         from .hotel import HOTEL_FEATURES, search_mode
         location_field=vol.Optional("hotel_center",default=values["hotel_center"]) if values.get("hotel_center") else vol.Optional("hotel_center")
@@ -75,7 +68,7 @@ def schema(values,hass):
             optional("hotel_reference"):str,location_field:selector.LocationSelector(),
             vol.Required("hotel_radius_km",default=values.get("hotel_radius_km",2)):selector.NumberSelector(selector.NumberSelectorConfig(min=.5,max=50,step=.5,unit_of_measurement="km",mode=selector.NumberSelectorMode.SLIDER)),
             field("adults"):number(1,8),optional("hotel_children_ages"):str,field("stars"):number(0,5),field("guest_rating"):vol.All(vol.Coerce(float),vol.Range(min=0,max=10)),
-            field("features"):select(HOTEL_FEATURES,"features",True),**climate_fields(),vol.Required("hotel_free_cancellation",default=values.get("hotel_free_cancellation",False)):bool,
+            field("features"):select(HOTEL_FEATURES,"features",True),vol.Required("hotel_free_cancellation",default=values.get("hotel_free_cancellation",False)):bool,
             field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person","per_night"],"budget_mode"),
             field("price_drop_percent"):number(0,90),field("interval"):number(1440,10080),**mobile_field(),**notification_fields()})
     def location_field(key,options):
@@ -102,7 +95,7 @@ def schema(values,hass):
             field("board"):select(BOARDS,"board"),field("features"):select(FEATURES,"features",True),
             field("beach"):number(-1,100000),
             **climate_fields(),
-            field("water_temperature"):selector.NumberSelector(selector.NumberSelectorConfig(min=0,max=40,step=1,unit_of_measurement="°C",mode=selector.NumberSelectorMode.SLIDER)),
+            field("water_temperature"):selector.NumberSelector(selector.NumberSelectorConfig(min=0,max=40,step=1,unit_of_measurement="°C",mode=selector.NumberSelectorMode.BOX)),
             field("centre"):number(-1,100000),field("airport_distance"):number(-1,1000),
             field("package_pages"):number(1,3),
             field("category"):select(["any","SUNBATH","CITY","SKI","EXOTIC"],"category"),
@@ -122,12 +115,8 @@ def category_schema(values,hass,category):
         omit={"hotel_search_mode"}
         if mode!="nearby":omit.update(("hotel_reference","hotel_center","hotel_radius_km"))
         fields={k:v for k,v in fields.items() if k.schema not in omit}
-    if category=="climate":
-        omit={"climate_source"}
-        if values.get("climate_source","provider")!="historical":
-            omit.update(("climate_noncommercial_confirmed","night_temperature","sun_hours_min","precipitation_max"))
-            if values.get("travel_type")=="hotel":omit.update(("temperature","temperature_max"))
-        fields={k:v for k,v in fields.items() if k.schema not in omit}
+    if category=="climate" and values.get("climate_source")=="historical":
+        fields[vol.Required("replace_historical_climate",default=False)]=bool
     if category=="notifications" and values.get("watch_mode")=="market":
         fields={k:v for k,v in fields.items() if k.schema not in ("notify_service","price_drop_percent","interval")}
     return vol.Schema(fields)
@@ -160,13 +149,13 @@ class WatchSteps:
         result=categories(kind)
         if kind=="hotel":
             result.insert(result.index("locations"),"hotel_mode")
-        if "climate" in result:
-            result.insert(result.index("climate"),"climate_mode")
+        if kind!="package" and self.values.get("climate_source")=="historical":
+            result.insert(result.index("notifications"),"climate")
         return result
 
     def _next(self,current):
         sequence=self._sequence()
-        if self.editing and current not in ("hotel_mode","climate_mode"):
+        if self.editing and current!="hotel_mode":
             return "review"
         if current=="dates":
             return "review" if self.editing else sequence[0]
@@ -180,12 +169,10 @@ class WatchSteps:
         if self.values.get("travel_type")=="hotel":
             self.values["date_mode"]="exact"
             return await self.async_step_dates_exact()
-        if user_input is not None:
-            self.values["date_mode"]=user_input["date_mode"]
-            return await self._dates(self.values["date_mode"])
-        return self.async_show_form(step_id="date_mode",data_schema=date_mode_schema(self.values))
+        return self.async_show_menu(step_id="date_mode",menu_options=["dates_exact","dates_fixed","dates_none"])
 
     async def _dates(self,mode,user_input=None):
+        self.values["date_mode"]=mode
         errors={}
         if user_input is not None:
             self.values=date_input(self.values,user_input)
@@ -196,6 +183,9 @@ class WatchSteps:
 
     async def async_step_dates_fixed(self,user_input=None):
         return await self._dates("fixed",user_input)
+
+    async def async_step_dates_none(self,user_input=None):
+        return await self._dates("none",user_input)
 
     async def async_step_dates_rolling(self,user_input=None):
         return await self._dates("rolling",user_input)
@@ -212,18 +202,6 @@ class WatchSteps:
             self.values["hotel_search_mode"]=user_input["hotel_search_mode"]
             return await self.async_step_locations()
         return self.async_show_form(step_id="hotel_mode",data_schema=vol.Schema({vol.Required("hotel_search_mode",default=search_mode(self.values)):select(["name","city","nearby"],"hotel_search_mode")}))
-
-    async def async_step_climate_mode(self,user_input=None):
-        if user_input is not None:
-            self.values["climate_source"]=user_input["climate_source"]
-            if self.values["climate_source"]=="provider":
-                for key in ("night_temperature","sun_hours_min","precipitation_max"):
-                    self.values[key]=CLIMATE_SETTINGS[key]
-                if self.values.get("travel_type")=="hotel":
-                    self.values.update(temperature=0,temperature_max=0)
-                    return await self._advance("climate")
-            return await self.async_step_climate()
-        return self.async_show_form(step_id="climate_mode",data_schema=vol.Schema({vol.Required("climate_source",default=self.values.get("climate_source","provider")):select(["provider","historical"],"climate_source")}))
 
     async def _category(self,category,user_input=None):
         if user_input is not None:
@@ -250,13 +228,20 @@ class WatchSteps:
         return await self._category("filters",user_input)
 
     async def async_step_climate(self,user_input=None):
-        return await self._category("climate",user_input)
+        if user_input is not None:
+            if self.values.get("climate_source")=="historical" and not user_input.get("replace_historical_climate"):
+                return self.async_show_form(step_id="climate",data_schema=category_schema(self.values,self.hass,"climate"),errors={"base":"confirm_climate_replacement"})
+            changes=dict(user_input)
+            changes.pop("replace_historical_climate",None)
+            self.values=restplass_climate(self.values)
+            return await self._category("climate",changes)
+        return await self._category("climate")
 
     async def async_step_notifications(self,user_input=None):
         return await self._category("notifications",user_input)
 
     def _menu(self):
-        return ["date_mode"]+[x for x in self._sequence() if x not in ("hotel_mode","climate_mode","locations","climate") or x in ("hotel_mode","climate_mode") or (x=="locations" and self.values.get("travel_type")!="hotel")]
+        return ["date_mode"]+[x for x in self._sequence() if x!="locations" or self.values.get("travel_type")!="hotel"]
 
     async def async_step_review(self,user_input=None):
         errors={}

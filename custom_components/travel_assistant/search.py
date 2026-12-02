@@ -22,6 +22,8 @@ def codes(value, size):
     return items or [""]
 
 def date_window(c, today):
+    if c.get("date_mode")=="none":
+        return today,today+timedelta(days=365+night_range(c)[1])
     if c.get("date_mode") == "exact":
         return date.fromisoformat(c["start"]), date.fromisoformat(c["end"])
     if c.get("date_mode") in ("rolling", "rolling_departure"):
@@ -30,6 +32,8 @@ def date_window(c, today):
     return max(date.fromisoformat(c["start"]), today), date.fromisoformat(c["end"])
 
 def latest_departure(c, today):
+    if c.get("date_mode")=="none":
+        return today+timedelta(days=365)
     start, end = date_window(c, today)
     if c.get("date_mode") == "exact":
         return start

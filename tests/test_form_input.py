@@ -45,3 +45,21 @@ class FormInputTest(unittest.TestCase):
         self.assertTrue(quiet_now(c,datetime(2027,1,1,23,30)))
         self.assertTrue(quiet_now(c,datetime(2027,1,1,6,59)))
         self.assertFalse(quiet_now(c,datetime(2027,1,1,7,0)))
+
+    def test_no_dates_and_restplass_only(self):
+        from datetime import date,timedelta
+        from travel_assistant.form_input import date_input,date_error,restplass_climate,categories
+        from travel_assistant.search import DEFAULTS,date_window,latest_departure,queries
+        from travel_assistant.history import scope_key
+        today=date(2026,12,2)
+        c=date_input({**DEFAULTS,"date_mode":"none","start":"2000-01-01","end":"2000-01-02"},{"nights":7,"nights_max":14})
+        self.assertIsNone(date_error(c,today))
+        self.assertEqual(latest_departure(c,today),today+timedelta(days=365))
+        self.assertEqual(date_window(c,today),(today,today+timedelta(days=379)))
+        self.assertEqual(scope_key(c),scope_key({**c,"start":"1990-01-01","horizon_days":10}))
+        self.assertTrue(queries(c,today))
+        h=restplass_climate({**c,"climate_source":"historical","temperature":25,"sun_hours_min":8})
+        self.assertEqual(h["temperature"],25)
+        self.assertEqual(h["climate_source"],"provider")
+        self.assertNotIn("sun_hours_min",h)
+        self.assertNotIn("climate",categories("hotel"))

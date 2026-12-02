@@ -85,14 +85,16 @@
         }
       },
       "date_mode": {
-        "title": "Choose travel period",
-        "description": "Choose the date mode. The next step shows only relevant date fields.",
-        "data": {
-          "date_mode": "Date mode"
+        "title": "Travel dates",
+        "description": "Choose how to search. No date set searches departures over the next 365 days, subject to provider coverage.",
+        "menu_options": {
+          "dates_exact": "Fixed dates",
+          "dates_fixed": "Date range",
+          "dates_none": "No date set"
         }
       },
       "dates_fixed": {
-        "title": "Fixed travel window",
+        "title": "Date range",
         "description": "The entire trip must fit within the window. Latest departure is optional.",
         "data": {
           "start": "Earliest departure",
@@ -123,7 +125,7 @@
         }
       },
       "dates_exact": {
-        "title": "Exact travel dates",
+        "title": "Fixed dates",
         "description": "Nights are calculated automatically. For hotels, select check-in and check-out.",
         "data": {
           "start": "Departure / check-in",
@@ -347,8 +349,8 @@
         }
       },
       "climate": {
-        "title": "Climate",
-        "description": "Choose the relevant settings.",
+        "title": "Destination temperature",
+        "description": "Packages use Restplass expected destination temperature, not a forecast. Set 0 to disable a filter. If the watch previously used Open-Meteo, confirm replacement; other historical climate requirements will be removed.",
         "data": {
           "name": "Travel watch name",
           "enabled": "Enable monitoring",
@@ -392,11 +394,6 @@
           "hotel_radius_km": "Maximum straight-line distance (nearby only)",
           "origin_countries": "Departure countries – include every catalog airport",
           "temperature_max": "Maximum expected daytime temperature (0 = off)",
-          "climate_source": "Climate source",
-          "climate_noncommercial_confirmed": "I confirm non-commercial Open-Meteo use and destination coordinate lookup",
-          "night_temperature": "Minimum typical nighttime temperature (-99 = off, historical)",
-          "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
-          "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)",
           "watch_priority": "Search priority",
           "adaptive_polling": "Adaptive polling interval",
           "quiet_hours": "Mute alerts during quiet hours",
@@ -404,7 +401,8 @@
           "quiet_end": "Quiet hours end",
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "replace_historical_climate": "Switch to Restplass and remove previous historical climate requirements"
         },
         "sections": {
           "country_filters": {
@@ -563,83 +561,19 @@
           "notify_service": "Select one or more registered Home Assistant mobile devices. None selected = HA notification only. Missing phone? Connect the Companion app to this HA instance and allow notifications."
         }
       },
-      "climate_mode": {
-        "title": "Climate source",
-        "description": "Choose the relevant settings.",
-        "data": {
-          "name": "Travel watch name",
-          "enabled": "Enable monitoring",
-          "airports": "Departure airports (select or enter IATA codes)",
-          "countries": "Destination countries (select or enter ISO codes)",
-          "destination": "Destination (optional)",
-          "hotel": "Hotel name (optional)",
-          "adults": "Adults",
-          "children": "Children 2–11",
-          "infants": "Infants 0–1",
-          "stars": "Minimum stars (0 = any)",
-          "guest_rating": "Minimum guest rating (0 = any)",
-          "board": "Meals",
-          "features": "Hotel facilities",
-          "direct": "Direct flights only",
-          "beach": "Maximum beach distance in metres (-1 = any)",
-          "temperature": "Minimum expected daytime temperature (0 = off)",
-          "budget": "Maximum price in NOK",
-          "budget_mode": "Budget basis",
-          "interval": "Polling minutes (minimum 60)",
-          "notify_service": "Send mobile notifications to",
-          "water_temperature": "Minimum expected water temperature (0 = off)",
-          "centre": "Maximum distance to center in metres (-1 = any)",
-          "airport_distance": "Maximum distance to airport in km (-1 = any)",
-          "category": "Holiday type",
-          "destination_airports": "Destination airports (select or enter IATA)",
-          "suppliers": "Allowed suppliers (exact names, comma separated)",
-          "checked_bag": "Total checked bags",
-          "carryon_bag": "Total carry-on bags",
-          "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
-          "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
-          "hotel_api_key": "SerpApi key (blank when editing = keep)",
-          "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
-          "hotel_children_ages": "Children's ages 1–17, comma separated",
-          "hotel_free_cancellation": "Require free cancellation",
-          "hotel_search_mode": "Hotel search mode",
-          "hotel_exact_name": "Require exact hotel name (optional)",
-          "hotel_reference": "Reference place (e.g. arena or station, nearby only)",
-          "hotel_center": "Pin reference place on map (nearby only)",
-          "hotel_radius_km": "Maximum straight-line distance (nearby only)",
-          "origin_countries": "Departure countries – include every catalog airport",
-          "temperature_max": "Maximum expected daytime temperature (0 = off)",
-          "climate_source": "Climate source",
-          "climate_noncommercial_confirmed": "I confirm non-commercial Open-Meteo use and destination coordinate lookup",
-          "night_temperature": "Minimum typical nighttime temperature (-99 = off, historical)",
-          "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
-          "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)",
-          "watch_priority": "Search priority",
-          "adaptive_polling": "Adaptive polling interval",
-          "quiet_hours": "Mute alerts during quiet hours",
-          "quiet_start": "Quiet hours start",
-          "quiet_end": "Quiet hours end",
-          "record_alert": "Alert on new observed price record",
-          "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
-        },
-        "sections": {
-          "country_filters": {
-            "name": "Excluded countries",
-            "data": {
-              "excluded_countries": "Excluded countries"
-            }
-          }
-        },
-        "data_description": {
-          "notify_service": "Select one or more registered Home Assistant mobile devices. None selected = HA notification only. Missing phone? Connect the Companion app to this HA instance and allow notifications."
-        }
-      },
       "review": {
         "title": "Review before saving",
         "description": "{name} · {adults} adults · {duration} nights · budget {budget} NOK ({budget_mode}). Estimated up to {requests} ordinary requests per day ({source}), before rechecks and quota. Save or edit a category.",
         "data": {
           "review_action": "Next action"
+        }
+      },
+      "dates_none": {
+        "title": "No date set",
+        "description": "Choose stay length. Searches departures over the next 365 days, subject to Restplass coverage.",
+        "data": {
+          "nights": "Minimum nights",
+          "nights_max": "Maximum nights (0 = same as minimum)"
         }
       }
     },
@@ -669,7 +603,8 @@
       "climate_historical_required": "Select historical climate for these filters.",
       "climate_permission_required": "Confirm non-commercial use before enabling Open-Meteo.",
       "invalid_flight_filter": "Check flight filters and two-character airline IATA codes.",
-      "invalid_quota": "Hourly limit must not exceed the daily limit."
+      "invalid_quota": "Hourly limit must not exceed the daily limit.",
+      "confirm_climate_replacement": "Confirm removal of previous historical climate requirements."
     },
     "abort": {
       "already_configured": "This favorite already has a separate watch.",
@@ -685,11 +620,10 @@
           "locations": "Destinations and airports",
           "travellers": "Travelers and baggage",
           "filters": "Travel filters",
-          "climate": "Climate",
+          "climate": "Destination temperature",
           "notifications": "Budget and notifications",
           "date_mode": "Travel dates",
           "hotel_mode": "Hotel search mode",
-          "climate_mode": "Climate source",
           "shared": "Shared defaults"
         }
       },
@@ -770,7 +704,7 @@
         }
       },
       "dates_fixed": {
-        "title": "Fixed travel window",
+        "title": "Date range",
         "description": "The entire trip must fit within the window. Latest departure is optional.",
         "data": {
           "start": "Earliest departure",
@@ -801,7 +735,7 @@
         }
       },
       "dates_exact": {
-        "title": "Exact travel dates",
+        "title": "Fixed dates",
         "description": "Nights are calculated automatically. For hotels, select check-in and check-out.",
         "data": {
           "start": "Departure / check-in",
@@ -1025,8 +959,8 @@
         }
       },
       "climate": {
-        "title": "Climate",
-        "description": "Choose the relevant settings.",
+        "title": "Destination temperature",
+        "description": "Packages use Restplass expected destination temperature, not a forecast. Set 0 to disable a filter. If the watch previously used Open-Meteo, confirm replacement; other historical climate requirements will be removed.",
         "data": {
           "name": "Travel watch name",
           "enabled": "Enable monitoring",
@@ -1070,11 +1004,6 @@
           "hotel_radius_km": "Maximum straight-line distance (nearby only)",
           "origin_countries": "Departure countries – include every catalog airport",
           "temperature_max": "Maximum expected daytime temperature (0 = off)",
-          "climate_source": "Climate source",
-          "climate_noncommercial_confirmed": "I confirm non-commercial Open-Meteo use and destination coordinate lookup",
-          "night_temperature": "Minimum typical nighttime temperature (-99 = off, historical)",
-          "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
-          "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)",
           "watch_priority": "Search priority",
           "adaptive_polling": "Adaptive polling interval",
           "quiet_hours": "Mute alerts during quiet hours",
@@ -1082,7 +1011,8 @@
           "quiet_end": "Quiet hours end",
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "replace_historical_climate": "Switch to Restplass and remove previous historical climate requirements"
         },
         "sections": {
           "country_filters": {
@@ -1171,78 +1101,6 @@
       },
       "hotel_mode": {
         "title": "Hotel search mode",
-        "description": "Choose the relevant settings.",
-        "data": {
-          "name": "Travel watch name",
-          "enabled": "Enable monitoring",
-          "airports": "Departure airports (select or enter IATA codes)",
-          "countries": "Destination countries (select or enter ISO codes)",
-          "destination": "Destination (optional)",
-          "hotel": "Hotel name (optional)",
-          "adults": "Adults",
-          "children": "Children 2–11",
-          "infants": "Infants 0–1",
-          "stars": "Minimum stars (0 = any)",
-          "guest_rating": "Minimum guest rating (0 = any)",
-          "board": "Meals",
-          "features": "Hotel facilities",
-          "direct": "Direct flights only",
-          "beach": "Maximum beach distance in metres (-1 = any)",
-          "temperature": "Minimum expected daytime temperature (0 = off)",
-          "budget": "Maximum price in NOK",
-          "budget_mode": "Budget basis",
-          "interval": "Polling minutes (minimum 60)",
-          "notify_service": "Send mobile notifications to",
-          "water_temperature": "Minimum expected water temperature (0 = off)",
-          "centre": "Maximum distance to center in metres (-1 = any)",
-          "airport_distance": "Maximum distance to airport in km (-1 = any)",
-          "category": "Holiday type",
-          "destination_airports": "Destination airports (select or enter IATA)",
-          "suppliers": "Allowed suppliers (exact names, comma separated)",
-          "checked_bag": "Total checked bags",
-          "carryon_bag": "Total carry-on bags",
-          "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
-          "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
-          "hotel_api_key": "SerpApi key (blank when editing = keep)",
-          "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
-          "hotel_children_ages": "Children's ages 1–17, comma separated",
-          "hotel_free_cancellation": "Require free cancellation",
-          "hotel_search_mode": "Hotel search mode",
-          "hotel_exact_name": "Require exact hotel name (optional)",
-          "hotel_reference": "Reference place (e.g. arena or station, nearby only)",
-          "hotel_center": "Pin reference place on map (nearby only)",
-          "hotel_radius_km": "Maximum straight-line distance (nearby only)",
-          "origin_countries": "Departure countries – include every catalog airport",
-          "temperature_max": "Maximum expected daytime temperature (0 = off)",
-          "climate_source": "Climate source",
-          "climate_noncommercial_confirmed": "I confirm non-commercial Open-Meteo use and destination coordinate lookup",
-          "night_temperature": "Minimum typical nighttime temperature (-99 = off, historical)",
-          "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
-          "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)",
-          "watch_priority": "Search priority",
-          "adaptive_polling": "Adaptive polling interval",
-          "quiet_hours": "Mute alerts during quiet hours",
-          "quiet_start": "Quiet hours start",
-          "quiet_end": "Quiet hours end",
-          "record_alert": "Alert on new observed price record",
-          "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
-        },
-        "sections": {
-          "country_filters": {
-            "name": "Excluded countries",
-            "data": {
-              "excluded_countries": "Excluded countries"
-            }
-          }
-        },
-        "data_description": {
-          "notify_service": "Select one or more registered Home Assistant mobile devices. None selected = HA notification only. Missing phone? Connect the Companion app to this HA instance and allow notifications."
-        }
-      },
-      "climate_mode": {
-        "title": "Climate source",
         "description": "Choose the relevant settings.",
         "data": {
           "name": "Travel watch name",
@@ -1334,6 +1192,23 @@
           "restplass_day_limit": "Shared Restplass daily limit (max 300)",
           "restplass_hour_limit": "Shared Restplass hourly limit (max 60)"
         }
+      },
+      "date_mode": {
+        "title": "Travel dates",
+        "description": "Choose how to search. No date set searches departures over the next 365 days, subject to provider coverage.",
+        "menu_options": {
+          "dates_exact": "Fixed dates",
+          "dates_fixed": "Date range",
+          "dates_none": "No date set"
+        }
+      },
+      "dates_none": {
+        "title": "No date set",
+        "description": "Choose stay length. Searches departures over the next 365 days, subject to Restplass coverage.",
+        "data": {
+          "nights": "Minimum nights",
+          "nights_max": "Maximum nights (0 = same as minimum)"
+        }
       }
     },
     "error": {
@@ -1362,7 +1237,8 @@
       "climate_historical_required": "Select historical climate for these filters.",
       "climate_permission_required": "Confirm non-commercial use before enabling Open-Meteo.",
       "invalid_flight_filter": "Check flight filters and two-character airline IATA codes.",
-      "invalid_quota": "Hourly limit must not exceed the daily limit."
+      "invalid_quota": "Hourly limit must not exceed the daily limit.",
+      "confirm_climate_replacement": "Confirm removal of previous historical climate requirements."
     },
     "abort": {
       "shared_saved": "Shared defaults saved."
@@ -1403,10 +1279,11 @@
     },
     "date_mode": {
       "options": {
-        "fixed": "Fixed dates",
-        "rolling": "Whole trip within the next X days",
-        "exact": "Exact departure and return",
-        "rolling_departure": "Depart in the next X days"
+        "exact": "Fixed dates",
+        "fixed": "Date range",
+        "none": "No date set",
+        "rolling": "Legacy rolling window",
+        "rolling_departure": "Legacy rolling departure window"
       }
     },
     "category": {
@@ -1438,12 +1315,6 @@
         "nearby": "Near a place – map and radius"
       }
     },
-    "climate_source": {
-      "options": {
-        "provider": "Restplass expected temperature (no separate hotel climate)",
-        "historical": "Open-Meteo – historical climate for travel period"
-      }
-    },
     "watch_priority": {
       "options": {
         "normal": "Normal",
@@ -1457,11 +1328,10 @@
         "locations": "Destinations and airports",
         "travellers": "Travelers and baggage",
         "filters": "Travel filters",
-        "climate": "Climate",
+        "climate": "Destination temperature",
         "notifications": "Budget and notifications",
         "date_mode": "Travel dates",
         "hotel_mode": "Hotel search mode",
-        "climate_mode": "Climate source",
         "shared": "Shared defaults"
       }
     }

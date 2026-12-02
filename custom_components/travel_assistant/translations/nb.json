@@ -85,14 +85,16 @@
         }
       },
       "date_mode": {
-        "title": "Velg reiseperiode",
-        "description": "Velg hvordan datoene skal fungere. Neste trinn viser bare relevante datofelt.",
-        "data": {
-          "date_mode": "Datotype"
+        "title": "Reisedatoer",
+        "description": "Velg hvordan du vil søke. Ingen dato satt søker løpende etter avreiser de neste 365 dagene, avhengig av leverandørens dekning.",
+        "menu_options": {
+          "dates_exact": "Fast dato",
+          "dates_fixed": "Periode",
+          "dates_none": "Ingen dato satt"
         }
       },
       "dates_fixed": {
-        "title": "Fast reiseperiode",
+        "title": "Periode",
         "description": "Hele reisen må være innenfor perioden. Seneste avreise er valgfri.",
         "data": {
           "start": "Tidligste avreise",
@@ -123,7 +125,7 @@
         }
       },
       "dates_exact": {
-        "title": "Eksakte reisedatoer",
+        "title": "Fast dato",
         "description": "Antall netter beregnes automatisk. For hotell velger du innsjekk og utsjekk.",
         "data": {
           "start": "Utreise / innsjekk",
@@ -347,8 +349,8 @@
         }
       },
       "climate": {
-        "title": "Klima",
-        "description": "Fyll ut de relevante valgene.",
+        "title": "Temperatur på reisemålet",
+        "description": "For pakkereiser benyttes Restplass sin forventede temperatur for reisemålet. Ikke en værmelding. Velg 0 for å slå av et filter. Hvis varselet tidligere brukte Open-Meteo, må byttet bekreftes; andre historiske klimakrav fjernes da.",
         "data": {
           "name": "Navn på reisevarselet",
           "enabled": "Aktiv overvåking",
@@ -392,11 +394,6 @@
           "hotel_radius_km": "Maks avstand i luftlinje (kun nærhetssøk)",
           "origin_countries": "Avreiseland – inkluder alle flyplasser i katalogen",
           "temperature_max": "Maksimum forventet dagtemperatur (0 = av)",
-          "climate_source": "Klimagrunnlag",
-          "climate_noncommercial_confirmed": "Jeg bekrefter ikke-kommersiell bruk av Open-Meteo og godtar oppslag av reisemålets koordinater",
-          "night_temperature": "Minimum typisk nattemperatur (-99 = av, historisk)",
-          "sun_hours_min": "Minimum soltimer per dag (0 = av, historisk)",
-          "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)",
           "watch_priority": "Søkeprioritet",
           "adaptive_polling": "Tilpass søkeintervallet automatisk",
           "quiet_hours": "Ingen varsler i stilleperioden",
@@ -404,7 +401,8 @@
           "quiet_end": "Stilleperiode til",
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
+          "digest_hour": "Oppsummering etter klokkeslett (time)",
+          "replace_historical_climate": "Bytt til Restplass og fjern tidligere historiske klimakrav"
         },
         "sections": {
           "country_filters": {
@@ -563,83 +561,19 @@
           "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler."
         }
       },
-      "climate_mode": {
-        "title": "Klimakilde",
-        "description": "Fyll ut de relevante valgene.",
-        "data": {
-          "name": "Navn på reisevarselet",
-          "enabled": "Aktiv overvåking",
-          "airports": "Avreiseflyplasser (velg flere eller skriv IATA)",
-          "countries": "Reiseland (velg flere eller skriv ISO-koder)",
-          "destination": "Reisemål (valgfritt)",
-          "hotel": "Hotellnavn (valgfritt)",
-          "adults": "Voksne",
-          "children": "Barn 2–11 år",
-          "infants": "Barn 0–1 år",
-          "stars": "Minste stjerner (0 = alle)",
-          "guest_rating": "Minste gjestevurdering (0 = alle)",
-          "board": "Måltider",
-          "features": "Hotellfasiliteter",
-          "direct": "Kun direktefly",
-          "beach": "Maks strandavstand i meter (-1 = alle)",
-          "temperature": "Minimum forventet dagtemperatur (0 = av)",
-          "budget": "Makspris i NOK",
-          "budget_mode": "Prisgrense gjelder",
-          "interval": "Søkeintervall i minutter (min. 60)",
-          "notify_service": "Send mobilvarsel til",
-          "water_temperature": "Minimum forventet badetemperatur (0 = av)",
-          "centre": "Maks avstand til sentrum i meter (-1 = alle)",
-          "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
-          "category": "Ferietype",
-          "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
-          "suppliers": "Tillatte arrangører (eksakte navn, komma)",
-          "checked_bag": "Innsjekkede kolli totalt",
-          "carryon_bag": "Håndbagasjekolli totalt",
-          "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
-          "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
-          "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
-          "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
-          "hotel_children_ages": "Barns alder 1–17, kommaseparert",
-          "hotel_free_cancellation": "Krev gratis avbestilling",
-          "hotel_search_mode": "Hotellsøkemåte",
-          "hotel_exact_name": "Krev eksakt hotellnavn (valgfritt)",
-          "hotel_reference": "Referansested (f.eks. arena eller stasjon, kun nærhetssøk)",
-          "hotel_center": "Velg referansested på kartet (kun nærhetssøk)",
-          "hotel_radius_km": "Maks avstand i luftlinje (kun nærhetssøk)",
-          "origin_countries": "Avreiseland – inkluder alle flyplasser i katalogen",
-          "temperature_max": "Maksimum forventet dagtemperatur (0 = av)",
-          "climate_source": "Klimagrunnlag",
-          "climate_noncommercial_confirmed": "Jeg bekrefter ikke-kommersiell bruk av Open-Meteo og godtar oppslag av reisemålets koordinater",
-          "night_temperature": "Minimum typisk nattemperatur (-99 = av, historisk)",
-          "sun_hours_min": "Minimum soltimer per dag (0 = av, historisk)",
-          "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)",
-          "watch_priority": "Søkeprioritet",
-          "adaptive_polling": "Tilpass søkeintervallet automatisk",
-          "quiet_hours": "Ingen varsler i stilleperioden",
-          "quiet_start": "Stilleperiode fra",
-          "quiet_end": "Stilleperiode til",
-          "record_alert": "Varsle om ny observert prisrekord",
-          "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
-        },
-        "sections": {
-          "country_filters": {
-            "name": "Ekskluderte land",
-            "data": {
-              "excluded_countries": "Ekskluderte land"
-            }
-          }
-        },
-        "data_description": {
-          "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler."
-        }
-      },
       "review": {
         "title": "Oppsummering før lagring",
         "description": "{name} · {adults} voksne · {duration} netter · budsjett {budget} NOK ({budget_mode}). Estimert opptil {requests} ordinære forespørsler per døgn ({source}), før kontrollsøk og kvote. Velg Lagre eller rediger en kategori.",
         "data": {
           "review_action": "Neste handling"
+        }
+      },
+      "dates_none": {
+        "title": "Ingen dato satt",
+        "description": "Velg ønsket reiselengde. Søket ser løpende etter avreiser de neste 365 dagene; tilgjengelige datoer avhenger av Restplass.",
+        "data": {
+          "nights": "Minste antall netter",
+          "nights_max": "Maks antall netter (0 = samme som minste)"
         }
       }
     },
@@ -669,7 +603,8 @@
       "climate_historical_required": "Velg historisk klimagrunnlag for disse filtrene.",
       "climate_permission_required": "Bekreft ikke-kommersiell bruk før Open-Meteo aktiveres.",
       "invalid_flight_filter": "Kontroller flyfiltre og flyselskapenes IATA-koder (to tegn).",
-      "invalid_quota": "Timegrensen må være lavere enn eller lik døgnets grense."
+      "invalid_quota": "Timegrensen må være lavere enn eller lik døgnets grense.",
+      "confirm_climate_replacement": "Bekreft at tidligere historiske klimakrav skal fjernes."
     },
     "abort": {
       "already_configured": "Dette favoritthotellet har allerede et eget varsel.",
@@ -685,11 +620,10 @@
           "locations": "Reisemål og flyplasser",
           "travellers": "Reisende og bagasje",
           "filters": "Reisefiltre",
-          "climate": "Klima",
+          "climate": "Temperatur på reisemålet",
           "notifications": "Budsjett og varsling",
           "date_mode": "Reiseperiode",
           "hotel_mode": "Hotellsøkemåte",
-          "climate_mode": "Klimakilde",
           "shared": "Felles standardinnstillinger"
         }
       },
@@ -770,7 +704,7 @@
         }
       },
       "dates_fixed": {
-        "title": "Fast reiseperiode",
+        "title": "Periode",
         "description": "Hele reisen må være innenfor perioden. Seneste avreise er valgfri.",
         "data": {
           "start": "Tidligste avreise",
@@ -801,7 +735,7 @@
         }
       },
       "dates_exact": {
-        "title": "Eksakte reisedatoer",
+        "title": "Fast dato",
         "description": "Antall netter beregnes automatisk. For hotell velger du innsjekk og utsjekk.",
         "data": {
           "start": "Utreise / innsjekk",
@@ -1025,8 +959,8 @@
         }
       },
       "climate": {
-        "title": "Klima",
-        "description": "Fyll ut de relevante valgene.",
+        "title": "Temperatur på reisemålet",
+        "description": "For pakkereiser benyttes Restplass sin forventede temperatur for reisemålet. Ikke en værmelding. Velg 0 for å slå av et filter. Hvis varselet tidligere brukte Open-Meteo, må byttet bekreftes; andre historiske klimakrav fjernes da.",
         "data": {
           "name": "Navn på reisevarselet",
           "enabled": "Aktiv overvåking",
@@ -1070,11 +1004,6 @@
           "hotel_radius_km": "Maks avstand i luftlinje (kun nærhetssøk)",
           "origin_countries": "Avreiseland – inkluder alle flyplasser i katalogen",
           "temperature_max": "Maksimum forventet dagtemperatur (0 = av)",
-          "climate_source": "Klimagrunnlag",
-          "climate_noncommercial_confirmed": "Jeg bekrefter ikke-kommersiell bruk av Open-Meteo og godtar oppslag av reisemålets koordinater",
-          "night_temperature": "Minimum typisk nattemperatur (-99 = av, historisk)",
-          "sun_hours_min": "Minimum soltimer per dag (0 = av, historisk)",
-          "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)",
           "watch_priority": "Søkeprioritet",
           "adaptive_polling": "Tilpass søkeintervallet automatisk",
           "quiet_hours": "Ingen varsler i stilleperioden",
@@ -1082,7 +1011,8 @@
           "quiet_end": "Stilleperiode til",
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
+          "digest_hour": "Oppsummering etter klokkeslett (time)",
+          "replace_historical_climate": "Bytt til Restplass og fjern tidligere historiske klimakrav"
         },
         "sections": {
           "country_filters": {
@@ -1171,78 +1101,6 @@
       },
       "hotel_mode": {
         "title": "Hotellsøkemåte",
-        "description": "Fyll ut de relevante valgene.",
-        "data": {
-          "name": "Navn på reisevarselet",
-          "enabled": "Aktiv overvåking",
-          "airports": "Avreiseflyplasser (velg flere eller skriv IATA)",
-          "countries": "Reiseland (velg flere eller skriv ISO-koder)",
-          "destination": "Reisemål (valgfritt)",
-          "hotel": "Hotellnavn (valgfritt)",
-          "adults": "Voksne",
-          "children": "Barn 2–11 år",
-          "infants": "Barn 0–1 år",
-          "stars": "Minste stjerner (0 = alle)",
-          "guest_rating": "Minste gjestevurdering (0 = alle)",
-          "board": "Måltider",
-          "features": "Hotellfasiliteter",
-          "direct": "Kun direktefly",
-          "beach": "Maks strandavstand i meter (-1 = alle)",
-          "temperature": "Minimum forventet dagtemperatur (0 = av)",
-          "budget": "Makspris i NOK",
-          "budget_mode": "Prisgrense gjelder",
-          "interval": "Søkeintervall i minutter (min. 60)",
-          "notify_service": "Send mobilvarsel til",
-          "water_temperature": "Minimum forventet badetemperatur (0 = av)",
-          "centre": "Maks avstand til sentrum i meter (-1 = alle)",
-          "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
-          "category": "Ferietype",
-          "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
-          "suppliers": "Tillatte arrangører (eksakte navn, komma)",
-          "checked_bag": "Innsjekkede kolli totalt",
-          "carryon_bag": "Håndbagasjekolli totalt",
-          "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
-          "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
-          "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
-          "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
-          "hotel_children_ages": "Barns alder 1–17, kommaseparert",
-          "hotel_free_cancellation": "Krev gratis avbestilling",
-          "hotel_search_mode": "Hotellsøkemåte",
-          "hotel_exact_name": "Krev eksakt hotellnavn (valgfritt)",
-          "hotel_reference": "Referansested (f.eks. arena eller stasjon, kun nærhetssøk)",
-          "hotel_center": "Velg referansested på kartet (kun nærhetssøk)",
-          "hotel_radius_km": "Maks avstand i luftlinje (kun nærhetssøk)",
-          "origin_countries": "Avreiseland – inkluder alle flyplasser i katalogen",
-          "temperature_max": "Maksimum forventet dagtemperatur (0 = av)",
-          "climate_source": "Klimagrunnlag",
-          "climate_noncommercial_confirmed": "Jeg bekrefter ikke-kommersiell bruk av Open-Meteo og godtar oppslag av reisemålets koordinater",
-          "night_temperature": "Minimum typisk nattemperatur (-99 = av, historisk)",
-          "sun_hours_min": "Minimum soltimer per dag (0 = av, historisk)",
-          "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)",
-          "watch_priority": "Søkeprioritet",
-          "adaptive_polling": "Tilpass søkeintervallet automatisk",
-          "quiet_hours": "Ingen varsler i stilleperioden",
-          "quiet_start": "Stilleperiode fra",
-          "quiet_end": "Stilleperiode til",
-          "record_alert": "Varsle om ny observert prisrekord",
-          "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
-        },
-        "sections": {
-          "country_filters": {
-            "name": "Ekskluderte land",
-            "data": {
-              "excluded_countries": "Ekskluderte land"
-            }
-          }
-        },
-        "data_description": {
-          "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler."
-        }
-      },
-      "climate_mode": {
-        "title": "Klimakilde",
         "description": "Fyll ut de relevante valgene.",
         "data": {
           "name": "Navn på reisevarselet",
@@ -1334,6 +1192,23 @@
           "restplass_day_limit": "Felles Restplass-grense per døgn (maks 300)",
           "restplass_hour_limit": "Felles Restplass-grense per time (maks 60)"
         }
+      },
+      "date_mode": {
+        "title": "Reisedatoer",
+        "description": "Velg hvordan du vil søke. Ingen dato satt søker løpende etter avreiser de neste 365 dagene, avhengig av leverandørens dekning.",
+        "menu_options": {
+          "dates_exact": "Fast dato",
+          "dates_fixed": "Periode",
+          "dates_none": "Ingen dato satt"
+        }
+      },
+      "dates_none": {
+        "title": "Ingen dato satt",
+        "description": "Velg ønsket reiselengde. Søket ser løpende etter avreiser de neste 365 dagene; tilgjengelige datoer avhenger av Restplass.",
+        "data": {
+          "nights": "Minste antall netter",
+          "nights_max": "Maks antall netter (0 = samme som minste)"
+        }
       }
     },
     "error": {
@@ -1362,7 +1237,8 @@
       "climate_historical_required": "Velg historisk klimagrunnlag for disse filtrene.",
       "climate_permission_required": "Bekreft ikke-kommersiell bruk før Open-Meteo aktiveres.",
       "invalid_flight_filter": "Kontroller flyfiltre og flyselskapenes IATA-koder (to tegn).",
-      "invalid_quota": "Timegrensen må være lavere enn eller lik døgnets grense."
+      "invalid_quota": "Timegrensen må være lavere enn eller lik døgnets grense.",
+      "confirm_climate_replacement": "Bekreft at tidligere historiske klimakrav skal fjernes."
     },
     "abort": {
       "shared_saved": "Felles standardinnstillinger lagret."
@@ -1403,10 +1279,11 @@
     },
     "date_mode": {
       "options": {
-        "fixed": "Fast periode",
-        "rolling": "Hele reisen innen de neste X dagene",
-        "exact": "Eksakt utreise og retur",
-        "rolling_departure": "Avreise innen de neste X dagene"
+        "exact": "Fast dato",
+        "fixed": "Periode",
+        "none": "Ingen dato satt",
+        "rolling": "Tidligere rullerende periode",
+        "rolling_departure": "Tidligere rullerende avreiseperiode"
       }
     },
     "category": {
@@ -1438,12 +1315,6 @@
         "nearby": "Nær et sted – kart og radius"
       }
     },
-    "climate_source": {
-      "options": {
-        "provider": "Restplass – forventet temperatur (ingen separat klimakilde for hotell)",
-        "historical": "Open-Meteo – historisk klima for reiseperioden"
-      }
-    },
     "watch_priority": {
       "options": {
         "normal": "Normal",
@@ -1457,11 +1328,10 @@
         "locations": "Reisemål og flyplasser",
         "travellers": "Reisende og bagasje",
         "filters": "Reisefiltre",
-        "climate": "Klima",
+        "climate": "Temperatur på reisemålet",
         "notifications": "Budsjett og varsling",
         "date_mode": "Reiseperiode",
         "hotel_mode": "Hotellsøkemåte",
-        "climate_mode": "Klimakilde",
         "shared": "Felles standardinnstillinger"
       }
     }

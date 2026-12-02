@@ -1,11 +1,5 @@
 name: Publish Travel Assistant 1.0.18 test release
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/test-release-1.0.18.yml'
-      - 'custom_components/travel_assistant/**'
-      - 'tests/**'
   workflow_dispatch:
 permissions:
   contents: read
