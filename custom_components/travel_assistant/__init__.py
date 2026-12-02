@@ -22,6 +22,7 @@ from .const import DOMAIN, PLATFORMS
 from .coordinator import TravelCoordinator
 from .request_pool import RequestPool
 from .hotel_client import HotelClient
+from .nordic import NordicRates
 from .climate_client import ClimateClient
 from .form_input import SHARED_WATCH_KEYS,quota_limits
 from aiohttp import ClientTimeout
@@ -38,6 +39,7 @@ async def async_setup(hass, config):
         day_limit,hour_limit=300,60
     shared["_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=30),store=Store(hass,1,f"{DOMAIN}.restplass_quota"),day_limit=day_limit,hour_limit=hour_limit,reserve_hour=max(1,hour_limit//10),reserve_day=max(1,day_limit//10))
     await shared["_pool"].restore()
+    shared["_nordic_rates"]=NordicRates(async_get_clientsession(hass),ClientTimeout(total=15))
     climate_pool=RequestPool(async_get_clientsession(hass),ClientTimeout(total=40),ttl=0,hour_limit=4,day_limit=12,store=Store(hass,1,f"{DOMAIN}.climate_quota"))
     await climate_pool.restore()
     shared["_climate"]=ClimateClient(climate_pool,Store(hass,1,f"{DOMAIN}.climate_normals"))
