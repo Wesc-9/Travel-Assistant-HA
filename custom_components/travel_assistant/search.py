@@ -9,7 +9,8 @@ URL = "https://www.restplass.no/services/charter/api_search"
 FEATURES = ("ac", "adultsonly", "apartment", "bar", "childspool", "gym", "heatedpool", "kidsclub", "pool", "seaview", "restaurant", "spa")
 BOARDS = ("any", "breakfast", "half_board", "full_board", "all_inclusive")
 FIELDS = ("offer_id", "hotel_name", "destination_name", "country_code", "country_name", "origin_airport_code", "destination_airport_code", "departure_date", "return_date", "number_of_nights", "room_type", "board_type", "supplier_name", "total_price", "price_per_pers", "currency", "rating", "guest_rating", "hotel_image", "url", "features", "distance_beach", "distance_centre", "distance_airport", "temp_air_day", "temp_water")
-DEFAULTS = dict(price_drop_percent=0, travel_type="package", destination_airports="", excluded_countries="", suppliers="", departure_end="", checked_bag=0, carryon_bag=0, name="Reisesøk", airports="OSL", countries="", destination="", hotel="", adults=2, children=0, infants=0, nights=7, nights_max=0, stars=0, guest_rating=0, board="any", features=[], direct=False, beach=-1, temperature=0, budget=25000, budget_mode="total", interval=60, notify_service="", enabled=True, date_mode="fixed", lead_days=0, horizon_days=90, category="any", water_temperature=0, centre=-1, airport_distance=-1)
+MAX_ROUTES = 12
+DEFAULTS = dict(watch_mode="alert", price_drop_percent=0, travel_type="package", destination_airports="", excluded_countries="", suppliers="", departure_end="", checked_bag=0, carryon_bag=0, name="Reisesøk", airports="OSL", countries="", destination="", hotel="", adults=2, children=0, infants=0, nights=7, nights_max=0, stars=0, guest_rating=0, board="any", features=[], direct=False, beach=-1, temperature=0, budget=25000, budget_mode="total", interval=60, notify_service="", enabled=True, date_mode="fixed", lead_days=0, horizon_days=90, category="any", water_temperature=0, centre=-1, airport_distance=-1)
 
 def codes(value, size):
     items = list(dict.fromkeys(x.strip().upper() for x in value.split(",") if x.strip()))
@@ -50,7 +51,7 @@ def validate(config, today):
     codes(config.get("excluded_countries", ""), 2)
     if config.get("travel_type", "package") not in ("package", "flight"):
         raise ValueError("unsupported_type")
-    if len(a) * len(c) * len(d) > 4:
+    if len(a) * len(c) * len(d) > MAX_ROUTES:
         raise ValueError("too_many_routes")
     start, end = date_window(config, today)
     lo, hi = night_range(config)
@@ -62,6 +63,8 @@ def validate(config, today):
         raise ValueError("invalid_dates")
     if config.get("date_mode") == "exact" and (start < today or not lo <= (end-start).days <= hi):
         raise ValueError("invalid_dates")
+    if config.get("watch_mode") not in ("alert","market"):
+        raise ValueError("invalid_mode")
     if not config["name"].strip():
         raise ValueError("invalid_name")
     if len(notify_services(config)) > 8 or any(not re.fullmatch(r"mobile_app_[a-z0-9_]+", service) for service in notify_services(config)):

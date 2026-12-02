@@ -134,7 +134,7 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(h.compare(scope,"a",self.today,8000)["median"],11000)
 
     def test_route_cap(self):
-        self.c["countries"]="EG, ES, GR"
+        self.c["countries"]="EG, ES, GR, PT, IT, FR, DE"
         with self.assertRaisesRegex(ValueError,"too_many_routes"):
             s.validate(self.c,self.today)
 

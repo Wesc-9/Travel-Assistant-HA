@@ -134,14 +134,14 @@ class Archive:
             db.execute("DELETE FROM favorites WHERE entry=?",(entry,))
             db.executemany("INSERT INTO favorites VALUES(?,?)",[(entry,k) for k in hotels])
 
-    def record(self,scope,config,offers,today,at):
+    def record(self,scope,config,offers,today,at,complete=True):
         day=today.isoformat()
         with self.connect() as db:
             for offer in offers:
                 key=product_key(offer,config)
                 self._record(db,key,day,at,offer["total_price"],offer.get("hotel_key"),offer.get("hotel_name"),offer.get("destination_name"))
                 db.execute("INSERT INTO aliases VALUES(?,?,?) ON CONFLICT(scope,old_key) DO UPDATE SET key=excluded.key",(scope,offer["history_key"],key))
-            if offers:
+            if offers and complete:
                 self._record(db,search_key(scope),day,at,min(o["total_price"] for o in offers),name=config.get("name"))
             self._cleanup(db,today)
 

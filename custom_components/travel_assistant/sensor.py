@@ -35,13 +35,15 @@ class TravelSensor(TravelEntity, SensorEntity):
         if self.key == "search_status":
             return data.get("status") if self.coordinator.last_update_success else "api_error"
         if self.key == "matches":
-            return len(data.get("matches", [])) if data.get("status") == "ok" else None
+            return len(data.get("matches", [])) if data.get("status") in ("ok","partial") else None
         offers = data.get("offers", [])
         return offers[0]["total_price"] if offers else None
 
     @property
     def extra_state_attributes(self):
         data = self.coordinator.data or {}
+        if self.key == "search_status":
+            return {**self.coordinator.last_search_stats,**self.coordinator.pool.diagnostics(),"watch_mode":self.coordinator.settings["watch_mode"]}
         if self.key == "budget":
             return {"budget_mode":self.coordinator.settings["budget_mode"],"travel_type":self.coordinator.settings.get("travel_type","package")}
         if self.key == "favorites":

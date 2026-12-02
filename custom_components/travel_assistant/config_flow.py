@@ -24,6 +24,7 @@ def schema(values):
     flight=values.get("travel_type")=="flight"
     fields={
         field("name"):str,field("enabled"):bool,
+        field("watch_mode"):select(["alert","market"],"watch_mode"),
         optional("airports"):str,optional("destination_airports"):str,
         field("date_mode"):select(["fixed","rolling","rolling_departure","exact"],"date_mode"),
         field("start"):selector.DateSelector(),field("end"):selector.DateSelector(),
@@ -51,7 +52,7 @@ def errors_for(hass,data):
     try:
         validate(data,dt_util.now().date())
     except ValueError as exc:
-        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type") else "invalid_dates"}
+        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode") else "invalid_dates"}
     if any(not hass.services.has_service("notify",service) for service in notify_services(data)):
         return {"base":"invalid_notify"}
     return {}

@@ -13,8 +13,12 @@ import io
 from homeassistant.helpers import entity_registry as er, config_validation as cv
 from .const import DOMAIN, PLATFORMS
 from .coordinator import TravelCoordinator
+from .request_pool import RequestPool
+from aiohttp import ClientTimeout
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 async def async_setup(hass, config):
+    hass.data.setdefault(DOMAIN,{})["_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=30))
     await hass.http.async_register_static_paths([
         StaticPathConfig("/travel_assistant/travel-assistant-card.js", str(Path(__file__).parent / "frontend" / "travel-assistant-card.js"), False)
     ])

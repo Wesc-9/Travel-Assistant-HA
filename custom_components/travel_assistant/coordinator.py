@@ -10,6 +10,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .flight import FLIGHT_URL, parse_flights
+from .request_pool import DeferredSearch
 from .history import scope_key
 from .archive import Archive
 from .search import baggage_info
@@ -33,8 +34,10 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.favorite_store = Store(hass, 1, f"{DOMAIN}.favorites.{entry.entry_id}")
         self.favorite_lock = asyncio.Lock()
         self.last_success = None
-        self.session = async_get_clientsession(hass)
-        super().__init__(hass, _LOGGER, name=entry.title, update_interval=timedelta(minutes=self.settings["interval"]))
+        self.pool=hass.data[DOMAIN]["_pool"]
+        self.last_search_stats={}
+        interval=1440 if self.settings["watch_mode"]=="market" else self.settings["interval"]
+        super().__init__(hass, _LOGGER, name=entry.title, update_interval=timedelta(minutes=interval))
 
     async def async_load(self):
         data = await self.store.async_load()
@@ -82,17 +85,23 @@ class TravelCoordinator(DataUpdateCoordinator):
                 _LOGGER.exception("Could not synchronize archive favorite protection")
             self.async_update_listeners()
 
-    async def _fetch(self, q):
+    async def _fetch(self, q, fresh=False):
         flight=self.settings.get("travel_type")=="flight"
-        async with self.session.get(FLIGHT_URL if flight else URL, params=q, timeout=ClientTimeout(total=30), allow_redirects=False) as response:
-            if response.status != 200:
-                raise UpdateFailed(f"Restplass HTTP {response.status}")
-            return (parse_flights if flight else parse)(await response.json())
+        payload=await self.pool.fetch(FLIGHT_URL if flight else URL,q,fresh=fresh)
+        return (parse_flights if flight else parse)(payload)
 
-    async def _search(self, qs, today):
+    async def _search(self, qs, today, fresh=False):
         combined = {}
+        completed=0
         for q in qs:
-            for offer in await self._fetch(q):
+            try:
+                results=await self._fetch(q,fresh=fresh)
+            except DeferredSearch:
+                if fresh:
+                    raise
+                break
+            completed+=1
+            for offer in results:
                 if not satisfies_filters(offer, self.settings, today):
                     continue
                 offer["bag_info"] = baggage_info(offer,self.settings)
@@ -100,12 +109,18 @@ class TravelCoordinator(DataUpdateCoordinator):
                 offer["history_key"] = key
                 if key not in combined or offer["total_price"] < combined[key]["total_price"]:
                     combined[key] = offer
+        if not fresh:
+            self.last_search_stats={"routes_completed":completed,"routes_total":len(qs)}
+        if completed==0 and qs:
+            raise DeferredSearch("No routes could be searched")
         return sorted(combined.values(), key=lambda o: o["total_price"])
 
     def alert_key(self,offer):
         return self.history_scope+":"+identity(offer)
 
     def alert_eligible(self,offer,today):
+        if self.settings["watch_mode"]=="market":
+            return False
         key=identity(offer)
         drop = self.comparisons.get(key,{}).get("discount_percent")
         return (matching(offer,self.settings) or (self.settings["price_drop_percent"] and drop is not None and drop>=self.settings["price_drop_percent"])) and offer["total_price"] < self.sent.get(self.alert_key(offer),float("inf"))
@@ -129,6 +144,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             offers = await self._search(qs, today)
             self.comparisons = {}
             await self._compare(offers,today)
+            complete=self.last_search_stats["routes_completed"]==self.last_search_stats["routes_total"]
             candidates = [o for o in offers if self.alert_eligible(o,today)]
             if candidates:
                 # Re-query only the applicable origin/country combination, once.
@@ -137,8 +153,8 @@ class TravelCoordinator(DataUpdateCoordinator):
                 if specific:
                     # Do not bypass provider limits with rapid retry loops.
                     try:
-                        verified = await self._search(specific[:1], today)
-                    except (ClientError, asyncio.TimeoutError, ValueError, UpdateFailed) as exc:
+                        verified = await self._search(specific[:1], today, fresh=True)
+                    except (ClientError, asyncio.TimeoutError, ValueError, UpdateFailed, DeferredSearch) as exc:
                         _LOGGER.warning("Travel alert could not be rechecked: %s", type(exc).__name__)
                     else:
                         await self._compare(verified,today)
@@ -155,14 +171,17 @@ class TravelCoordinator(DataUpdateCoordinator):
                     legacy=await self.history_store.async_load()
                     await self.hass.async_add_executor_job(self.archive.migrate,self.entry.entry_id,legacy,today)
                     await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,list(self.favorites))
-                await self.hass.async_add_executor_job(self.archive.record,self.history_scope,self.settings,offers,today,dt_util.utcnow().isoformat())
+                await self.hass.async_add_executor_job(self.archive.record,self.history_scope,self.settings,offers,today,dt_util.utcnow().isoformat(),complete)
                 self.database_bytes = await self.hass.async_add_executor_job(self.archive.size)
                 self.history_error=False
             except (sqlite3.Error,OSError):
                 self.history_error=True
                 _LOGGER.exception("Unable to persist price history; check disk space")
             self.last_success = dt_util.utcnow()
-            return {"status": "ok", "offers": offers[:10], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
+            return {"status": "ok" if complete else "partial", "offers": offers[:10], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
+        except DeferredSearch:
+            self.last_search_stats={"routes_completed":0,"routes_total":len(qs)}
+            return {"status":"deferred","offers":[],"matches":[]}
         except (ClientError, asyncio.TimeoutError, ValueError) as exc:
             raise UpdateFailed(f"Restplass lookup failed: {type(exc).__name__}") from exc
 

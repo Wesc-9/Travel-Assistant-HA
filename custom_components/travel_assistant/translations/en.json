@@ -10,7 +10,7 @@
       },
       "filters": {
         "title": "Configure travel watch",
-        "description": "Up to four airport/country combinations. Per-person budget is multiplied by all travelers.",
+        "description": "Up to twelve airport/country combinations. Per-person budget is multiplied by all travelers.",
         "data": {
           "name": "Search name",
           "enabled": "Enable monitoring",
@@ -49,25 +49,27 @@
           "departure_end": "Latest departure (YYYY-MM-DD, blank = no separate limit)",
           "checked_bag": "Total checked bags",
           "carryon_bag": "Total carry-on bags",
-          "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)"
+          "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
+          "watch_mode": "Monitoring mode (market = daily, no alerts)"
         }
       }
     },
     "error": {
       "invalid_codes": "Use IATA airport and ISO country codes.",
-      "too_many_routes": "At most four airport-country combinations.",
+      "too_many_routes": "Maximum 12 airport/destination combinations per search.",
       "invalid_dates": "Date window must fit the trip duration.",
       "invalid_name": "Enter a name.",
       "invalid_notify": "Enter an existing mobile_app notification service.",
       "invalid_nights": "Maximum nights must be at least the minimum.",
-      "unsupported_type": "Travel type unavailable."
+      "unsupported_type": "Travel type unavailable.",
+      "invalid_mode": "Choose a valid monitoring mode."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Configure travel watch",
-        "description": "Up to four airport/country combinations. Per-person budget is multiplied by all travelers.",
+        "description": "Up to twelve airport/country combinations. Per-person budget is multiplied by all travelers.",
         "data": {
           "name": "Search name",
           "enabled": "Enable monitoring",
@@ -106,18 +108,20 @@
           "departure_end": "Latest departure (YYYY-MM-DD, blank = no separate limit)",
           "checked_bag": "Total checked bags",
           "carryon_bag": "Total carry-on bags",
-          "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)"
+          "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
+          "watch_mode": "Monitoring mode (market = daily, no alerts)"
         }
       }
     },
     "error": {
       "invalid_codes": "Use IATA airport and ISO country codes.",
-      "too_many_routes": "At most four airport-country combinations.",
+      "too_many_routes": "Maximum 12 airport/destination combinations per search.",
       "invalid_dates": "Date window must fit the trip duration.",
       "invalid_name": "Enter a name.",
       "invalid_notify": "Enter an existing mobile_app notification service.",
       "invalid_nights": "Maximum nights must be at least the minimum.",
-      "unsupported_type": "Travel type unavailable."
+      "unsupported_type": "Travel type unavailable.",
+      "invalid_mode": "Choose a valid monitoring mode."
     }
   },
   "selector": {
@@ -174,6 +178,12 @@
       "options": {
         "package": "Flight + hotel",
         "flight": "Flights only (round trip)"
+      }
+    },
+    "watch_mode": {
+      "options": {
+        "alert": "Active travel alert",
+        "market": "Daily market monitoring – history only"
       }
     }
   },

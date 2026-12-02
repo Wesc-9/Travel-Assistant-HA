@@ -10,7 +10,7 @@
       },
       "filters": {
         "title": "Konfigurer reisesøk",
-        "description": "Opptil fire kombinasjoner av land og flyplass. Pris per person omregnes til totalbudsjett for alle reisende.",
+        "description": "Opptil tolv kombinasjoner av land og flyplass. Pris per person omregnes til totalbudsjett for alle reisende.",
         "data": {
           "name": "Navn på reisesøk",
           "enabled": "Aktiv overvåking",
@@ -49,25 +49,27 @@
           "departure_end": "Seneste avreise (ÅÅÅÅ-MM-DD, tom = ingen egen grense)",
           "checked_bag": "Innsjekkede kolli totalt",
           "carryon_bag": "Håndbagasjekolli totalt",
-          "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)"
+          "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
+          "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)"
         }
       }
     },
     "error": {
       "invalid_codes": "Bruk IATA-flyplasskoder og ISO-landkoder.",
-      "too_many_routes": "Maks fire kombinasjoner av flyplass og land.",
+      "too_many_routes": "Maks 12 kombinasjoner av flyplass og reisemål per søk.",
       "invalid_dates": "Datoperioden må romme valgt antall netter.",
       "invalid_name": "Skriv inn et navn.",
       "invalid_notify": "Velg en eksisterende mobilvarslingstjeneste (mobile_app_...).",
       "invalid_nights": "Maks antall netter må være minst like stort som minimum.",
-      "unsupported_type": "Reisetypen er ikke tilgjengelig."
+      "unsupported_type": "Reisetypen er ikke tilgjengelig.",
+      "invalid_mode": "Velg gyldig overvåkingsmodus."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Konfigurer reisesøk",
-        "description": "Opptil fire kombinasjoner av land og flyplass. Pris per person omregnes til totalbudsjett for alle reisende.",
+        "description": "Opptil tolv kombinasjoner av land og flyplass. Pris per person omregnes til totalbudsjett for alle reisende.",
         "data": {
           "name": "Navn på reisesøk",
           "enabled": "Aktiv overvåking",
@@ -106,18 +108,20 @@
           "departure_end": "Seneste avreise (ÅÅÅÅ-MM-DD, tom = ingen egen grense)",
           "checked_bag": "Innsjekkede kolli totalt",
           "carryon_bag": "Håndbagasjekolli totalt",
-          "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)"
+          "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
+          "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)"
         }
       }
     },
     "error": {
       "invalid_codes": "Bruk IATA-flyplasskoder og ISO-landkoder.",
-      "too_many_routes": "Maks fire kombinasjoner av flyplass og land.",
+      "too_many_routes": "Maks 12 kombinasjoner av flyplass og reisemål per søk.",
       "invalid_dates": "Datoperioden må romme valgt antall netter.",
       "invalid_name": "Skriv inn et navn.",
       "invalid_notify": "Velg en eksisterende mobilvarslingstjeneste (mobile_app_...).",
       "invalid_nights": "Maks antall netter må være minst like stort som minimum.",
-      "unsupported_type": "Reisetypen er ikke tilgjengelig."
+      "unsupported_type": "Reisetypen er ikke tilgjengelig.",
+      "invalid_mode": "Velg gyldig overvåkingsmodus."
     }
   },
   "selector": {
@@ -174,6 +178,12 @@
       "options": {
         "package": "Fly + hotell",
         "flight": "Kun fly (tur-retur)"
+      }
+    },
+    "watch_mode": {
+      "options": {
+        "alert": "Aktivt reisevarsel",
+        "market": "Daglig markedsovervåking – kun historikk"
       }
     }
   },
