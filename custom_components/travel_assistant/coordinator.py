@@ -10,7 +10,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .flight import FLIGHT_URL, parse_flights
-from .hotel import parse_hotels, market_observations
+from .hotel import parse_hotels, market_observations, hotel_access, hotel_batch_size
 from .nordic import query_market, endpoint, convert_offers
 from .climate import active as climate_active, matches as climate_matches
 from .hybrid import enabled as hybrid_enabled, schedule, advance
@@ -30,6 +30,7 @@ class TravelCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry):
         self.entry = entry
         self.settings = {**DEFAULTS, **WATCH_SETTINGS, **entry.data, **entry.options}
+        if self.settings.get("travel_type")=="hotel":self.settings=hotel_access(self.settings,hass.data[DOMAIN].get("_defaults",{}))
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.sent = {}
         self.digest_day=None
@@ -71,6 +72,8 @@ class TravelCoordinator(DataUpdateCoordinator):
         cursor_data=await self.hybrid_store.async_load()
         if isinstance(cursor_data,dict) and cursor_data.get("scope")==self.history_scope and isinstance(cursor_data.get("cursors"),dict):
             self.hybrid_cursors={k:v for k,v in cursor_data["cursors"].items() if k in ("broad","priority","detail") and type(v) is int and v>=0}
+        if isinstance(cursor_data,dict) and cursor_data.get("scope")==self.history_scope and type(cursor_data.get("route_cursor")) is int:
+            self.route_cursor=max(0,cursor_data["route_cursor"])
         data = await self.store.async_load()
         if isinstance(data, dict):
             self.sent = data.get("sent", {}) if isinstance(data.get("sent"), dict) else {}
@@ -121,7 +124,8 @@ class TravelCoordinator(DataUpdateCoordinator):
 
     async def _fetch(self, q, fresh=False):
         if self.settings.get("travel_type")=="hotel":
-            payload=await self.hotel_client.fetch(q,self.settings["hotel_api_key"])
+            access=hotel_access(self.settings,self.hass.data[DOMAIN].get("_defaults",{}))
+            payload=await self.hotel_client.fetch(q,access["hotel_api_key"])
             return parse_hotels(payload,dict(q),self.settings)
         flight=self.settings.get("travel_type")=="flight"
         market=query_market(q,flight)
@@ -136,6 +140,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         combined = {}
         completed=0
         completed_markets=[]
+        checked_stays=[]
         failed_markets=[]
         failed_routes=0
         attempted_routes=0
@@ -157,7 +162,8 @@ class TravelCoordinator(DataUpdateCoordinator):
             if not fresh and qs:
                 offset=self.route_cursor%len(qs)
                 qs=qs[offset:]+qs[:offset]
-            plan=[("normal",q) for q in (qs if fresh else qs[:24])]
+            limit=hotel_batch_size(self.settings) if hotel_search else 24
+            plan=[("normal",q) for q in (qs if fresh else qs[:limit])]
         for kind,q in plan:
             try:
                 results=await self._fetch(q,fresh=fresh)
@@ -182,6 +188,9 @@ class TravelCoordinator(DataUpdateCoordinator):
             completed+=1
             attempted_routes+=1
             completed_markets.append(market_of(q))
+            if hotel_search:
+                p=dict(q)
+                checked_stays.append({"market":p["gl"],"check_in":p["check_in_date"],"check_out":p["check_out_date"]})
             if hybrid:
                 attempted_groups[kind]+=1
                 completed_groups[kind]+=1
@@ -223,6 +232,12 @@ class TravelCoordinator(DataUpdateCoordinator):
             self.last_search_stats={"routes_completed":completed,"routes_total":len(qs),"failed_routes":failed_routes}
             if qs:
                 self.route_cursor=(self.route_cursor+attempted_routes)%len(qs)
+                if hotel_search:
+                    try:
+                        await self.hybrid_store.async_save({"scope":self.history_scope,"route_cursor":self.route_cursor})
+                    except Exception:
+                        _LOGGER.warning("Could not persist hotel sampling progress")
+            if hotel_search:self.last_search_stats["hotel_checked_stays"]=checked_stays
         if not fresh:
             self.last_search_stats.update(markets_completed=list(dict.fromkeys(completed_markets)),markets_failed=list(dict.fromkeys(failed_markets)),markets_requested=list(dict.fromkeys(market_of(q) for q in qs)))
             self.last_search_stats["climate_unverified"]=climate_unknown
@@ -261,7 +276,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             return {"status":"waiting" if self.settings["enabled"] else "paused","offers":[],"matches":[]}
         if not self.settings["enabled"]:
             return {"status": "paused", "offers": [], "matches": []}
-        if self.settings.get("travel_type")=="hotel" and not self.settings.get("hotel_storage_confirmed"):
+        if self.settings.get("travel_type")=="hotel" and not hotel_access(self.settings,self.hass.data[DOMAIN].get("_defaults",{})).get("hotel_storage_confirmed"):
             return {"status":"paused","offers":[],"matches":[]}
         if self.settings.get("climate_source")=="historical":
             return {"status":"climate_reconfigure","offers":[],"matches":[]}
@@ -315,7 +330,7 @@ class TravelCoordinator(DataUpdateCoordinator):
                     legacy=await self.history_store.async_load()
                     await self.hass.async_add_executor_job(self.archive.migrate,self.entry.entry_id,legacy,today)
                     await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,self.protected_hotels())
-                await self.hass.async_add_executor_job(self.archive.record,self.history_scope,self.settings,offers,today,dt_util.utcnow().isoformat(),broad_complete if hybrid else ("no" in self.last_search_stats.get("markets_completed",[]) if hotel_search else complete),summary_offers)
+                await self.hass.async_add_executor_job(self.archive.record,self.history_scope,self.settings,offers,today,dt_util.utcnow().isoformat(),broad_complete if hybrid else (self.settings.get("date_mode")=="exact" and "no" in self.last_search_stats.get("markets_completed",[]) if hotel_search else complete),summary_offers)
                 self.database_bytes = await self.hass.async_add_executor_job(self.archive.size)
                 self.history_error=False
             except (sqlite3.Error,OSError):

@@ -188,6 +188,7 @@ class TravelAssistantCard extends HTMLElement {
     if(diag.climate_unverified>0)wrap.append(node("div",diag.climate_unverified+" treff mangler kontrollert klimagrunnlag i denne kjøringen og er utelatt.","muted"));
     if(diag.failed_routes>0)wrap.append(node("div",diag.failed_routes+" forespørsler feilet i denne kjøringen; øvrige treff beholdes.","muted"));
     if(Number.isFinite(diag.requests_last_day))wrap.append(node("div","Felles API-bruk: "+diag.requests_last_day+" / "+diag.day_limit+" siste 24 timer · "+diag.cache_hits+" gjenbrukte søk","muted"));
+    if(diag.hotel_checked_stays?.length)wrap.append(node("div","Kontrollerte opphold i siste søk: "+diag.hotel_checked_stays.map(s=>s.check_in+" – "+s.check_out+" ("+(marketNames[s.market]||s.market)+")").join(" · "),"muted"));
     if(Number.isFinite(diag.hotel_requests_31d))wrap.append(node("div","Hotell-API: "+diag.hotel_requests_31d+" / "+diag.hotel_local_limit+" siste 31 dager · leverandørkvote "+(diag.hotel_provider_remaining??"ukjent"),"muted"));
     if(diag.backoff_seconds>0)wrap.append(node("div","Leverandørpause: ca. "+Math.ceil(diag.backoff_seconds/60)+" min ved siste oppdatering","muted"));
     const stats=node("div",undefined,"stats");
@@ -401,7 +402,8 @@ class TravelAssistantOverview extends HTMLElement {
     const css=node("style");css.textContent="ha-card{padding:16px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.watch{border-top:1px solid var(--divider-color);padding:12px 0}.muted{font-size:13px;color:var(--secondary-text-color)}button{font:inherit;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:9px;padding:8px;cursor:pointer}a{color:var(--primary-color)}h2{margin:0 0 10px}.error{color:var(--error-color)}";
     css.textContent+=".result-list{display:grid;gap:8px;margin:12px 0}.result-list .offer{display:flex;align-items:center}.result-list .offer img{width:100px;height:100px;flex-shrink:0}.result-list .body{flex:1;min-width:0}.result-list .price{font-size:20px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin:12px 0}.offer{border:1px solid var(--divider-color);border-radius:12px;overflow:hidden}.offer img{display:block;width:100%;height:150px;object-fit:cover}.body{padding:12px}.price{font-size:23px;font-weight:650;margin:8px 0}.fields{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.fields label{display:grid;gap:5px}.fields input,.fields select{padding:8px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color);font:inherit}.fields input{max-width:240px}.muted{line-height:1.5}.watch h3{margin:0 0 6px}.row a{padding:8px 0}";
     const mode=this.config.view||"overview",card=node("ha-card"),title=node("h2",this.config.title||"Travel Assistant"),stats=node("div",undefined,"row");
-    const rows=configs.map(c=>({c,status:h.states[c.status_entity],price:h.states[c.entity],budget:h.states[c.budget_entity]}));
+    const allRows=configs.map(c=>({c,status:h.states[c.status_entity],price:h.states[c.entity],budget:h.states[c.budget_entity]}));
+    const rows=mode==="hotel"?allRows.filter(r=>r.budget?.attributes.travel_type==="hotel"):allRows;
     const active=rows.filter(r=>r.status?.attributes.watch_enabled===true).length;
     const rest=rows.filter(r=>Number.isFinite(r.status?.attributes.requests_last_day)).map(r=>r.status.attributes);
     const used=rest.length?Math.max(...rest.map(r=>r.requests_last_day)):null;
@@ -409,7 +411,12 @@ class TravelAssistantOverview extends HTMLElement {
     stats.append(node("strong",active+" aktive / "+rows.length+" varsler"),node("span",counts.length?counts.reduce((a,b)=>a+b,0)+" budsjettreff i varsler":"Budsjettreff ukjent","muted"),node("span",used===null?"API-kvote ukjent":used+" / "+rest[0].day_limit+" API-kall siste døgn","muted"));
     card.append(title,stats);
     if(this.error)card.append(node("div",this.error,"error"));
-    if(mode!=="overview"){this.renderSection(card,rows,mode);this.shadowRoot.replaceChildren(css,card);return;}
+    if(mode==="hotel"){
+      const nav=node("div",undefined,"row");
+      for(const [key,label] of [["overview","Mine hotellsøk"],["results","Hotelltreff"],["favorites","Favoritter"],["history","Prishistorikk"],["schedule","Søkeplan"]]){const b=node("button",label);b.disabled=(this.hotelView||"overview")===key;b.onclick=()=>{this.hotelView=key;this.filterWatch="all";this.render();};nav.append(b);}card.append(nav);
+      if(h.user?.is_admin){const a=node("a","Datakilder og API-er / opprett hotellsøk");a.href="https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant";a.target="_blank";a.rel="noopener noreferrer";card.append(a,node("p","Velg Datakilder og API-er først. API-nøkkelen deles mellom alle hotellsøk.","muted"));}
+      if(this.hotelView&&this.hotelView!=="overview"){this.renderSection(card,rows,this.hotelView);this.shadowRoot.replaceChildren(css,card);return;}
+    }else if(mode!=="overview"){this.renderSection(card,rows,mode);this.shadowRoot.replaceChildren(css,card);return;}
     for(const r of rows){
       const a=r.status?.attributes||{},offer=r.price?.attributes.best_offer,valid=["ok","partial"].includes(r.status?.state)&&r.price?.state!=="unavailable"&&r.price?.state!=="unknown";
       const wrap=node("div",undefined,"watch"),line=node("div",undefined,"row"),left=node("div");

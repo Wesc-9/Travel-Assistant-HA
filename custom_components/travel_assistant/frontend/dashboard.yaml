@@ -40,3 +40,12 @@ views:
       - type: custom:travel-assistant-overview
         title: Når skal reisene søkes?
         view: schedule
+
+  - title: Hotell
+    path: hotell
+    icon: mdi:hotel
+    type: panel
+    cards:
+      - type: custom:travel-assistant-overview
+        title: Hotell · mine søk
+        view: hotel

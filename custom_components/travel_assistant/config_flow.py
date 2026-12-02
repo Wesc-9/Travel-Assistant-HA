@@ -4,6 +4,9 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from .hotel_client import HotelClient
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services, queries, night_range, baggage_mode, total_budget, party_count, budget_person_count
@@ -32,8 +35,8 @@ def date_schema(values):
         elif key in ("start","end"):
             fields[vol.Required(key,default=values[key])]=selector.DateSelector()
         else:
-            low,high={"lead_days":(0,365),"horizon_days":(1,365),"nights":(1,60),"nights_max":(0,60)}[key]
-            fields[vol.Required(key,default=values[key])]=number_box(low,high)
+            low,high={"lead_days":(0,365),"horizon_days":(1,365),"nights":(1,30 if values.get("travel_type")=="hotel" else 60),"nights_max":(0,30 if values.get("travel_type")=="hotel" else 60),"hotel_flex_days":(0,30)}[key]
+            fields[vol.Required(key,default=values.get(key,7 if key=="hotel_flex_days" else low))]=number_box(low,high)
     return vol.Schema(fields)
 
 def schema(values,hass):
@@ -63,8 +66,6 @@ def schema(values,hass):
         from .hotel import HOTEL_FEATURES, search_mode, MARKETS
         location_field=vol.Optional("hotel_center",default=values["hotel_center"]) if values.get("hotel_center") else vol.Optional("hotel_center")
         return vol.Schema({field("name"):str,field("enabled"):bool,field("watch_mode"):select(["alert","market"],"watch_mode"),
-            vol.Optional("hotel_api_key"):selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
-            vol.Required("hotel_storage_confirmed",default=values.get("hotel_storage_confirmed",False)):bool,
             vol.Optional("hotel_markets",default=values.get("hotel_markets",[])):selector.SelectSelector(selector.SelectSelectorConfig(options=[{"value":k,"label":v} for k,v in MARKETS.items() if k!="no"],multiple=True,mode=selector.SelectSelectorMode.DROPDOWN)),
             vol.Required("hotel_search_mode",default=search_mode(values)):select(["name","city","nearby"],"hotel_search_mode"),
             field("destination"):str,optional("hotel"):str,vol.Required("hotel_exact_name",default=values.get("hotel_exact_name",False)):bool,
@@ -103,7 +104,10 @@ def schema(values,hass):
             field("water_temperature"):selector.NumberSelector(selector.NumberSelectorConfig(min=0,max=40,step=1,unit_of_measurement="°C",mode=selector.NumberSelectorMode.BOX)),
             field("centre"):number(-1,100000),field("airport_distance"):number(-1,1000),
             field("package_pages"):number(1,10),
-            field("category"):select(["any","SUNBATH","CITY","SKI","EXOTIC"],"category"),
+            field("category"):selector.SelectSelector(selector.SelectSelectorConfig(options=[
+                {"value":key,"label":label} for key,label in zip(
+                    ("any","SUNBATH","CITY","SKI","EXOTIC"),
+                    ("Alle","Sol og strand","Storby","Ski","Eksotisk") if str(getattr(hass.config,"language","en")).lower().replace("_","-").split("-")[0] in ("nb","no","nn") else ("Any","Sun and beach","City","Ski","Exotic"))])) ,
             vol.Required("country_filters"):section(vol.Schema(dict([location_field("excluded_countries",country_options())])),{"collapsed":True}),
         })
     if values.get("favorite_hotel_key"):
@@ -140,7 +144,7 @@ def errors_for(hass,data):
     try:
         validate(data,dt_util.now().date())
     except ValueError as exc:
-        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required","invalid_flight_filter","invalid_baggage","invalid_schedule",""one_daily_search","invalid_budget_persons","invalid_markets","unsupported_origin_market") else "invalid_dates"}
+        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required","invalid_flight_filter","invalid_baggage","invalid_schedule","one_daily_search","invalid_budget_persons","invalid_markets","unsupported_origin_market") else "invalid_dates"}
     if any(not hass.services.has_service("notify",service) for service in notify_services(data)):
         return {"base":"invalid_notify"}
     return {}
@@ -161,7 +165,9 @@ MENU_LABELS = {
         "save_watch": "Lagre reisevarsel",
         "dates_exact": "Fast dato",
         "dates_fixed": "Periode",
-        "dates_none": "Ingen dato satt"
+        "dates_none": "Ingen dato satt",
+        "dates_flex": "Fleksibel innsjekk ± dager",
+        "hotel_api": "Datakilder og API-er · hotell"
     },
     "en": {
         "general": "General",
@@ -176,7 +182,9 @@ MENU_LABELS = {
         "save_watch": "Save travel watch",
         "dates_exact": "Fixed dates",
         "dates_fixed": "Date range",
-        "dates_none": "No date set"
+        "dates_none": "No date set",
+        "dates_flex": "Flexible check-in ± days",
+        "hotel_api": "Data sources and APIs · hotels"
     },
 }
 
@@ -217,8 +225,6 @@ class WatchSteps:
         if current=="date_mode":
             return await (self.async_step_init() if self.editing and hasattr(self,"config_entry") else self.async_step_review() if self.editing else self.async_step_user())
         if current.startswith("dates_"):
-            if self.values.get("travel_type")=="hotel":
-                return await (self.async_step_init() if self.editing and hasattr(self,"config_entry") else self.async_step_review() if self.editing else self.async_step_user())
             return await self.async_step_date_mode()
         if current=="review":
             if not hasattr(self,"config_entry"):self.editing=False
@@ -271,10 +277,8 @@ class WatchSteps:
         return await getattr(self,"async_step_"+self._next(current))()
 
     async def async_step_date_mode(self,user_input=None):
-        if self.values.get("travel_type")=="hotel":
-            self.values["date_mode"]="exact"
-            return await self.async_step_dates_exact()
         allowed=["dates_exact","dates_fixed","dates_none"]
+        if self.values.get("travel_type")=="hotel":allowed.insert(1,"dates_flex")
         if user_input is not None:return await self._navigate_menu("date_mode",user_input,allowed)
         return self._show_named_menu("date_mode",allowed)
 
@@ -289,6 +293,9 @@ class WatchSteps:
             if not error:return await self._advance("dates")
             errors={"base":error}
         return self.async_show_form(step_id="dates_"+mode,data_schema=self._with_navigation(date_schema(self.values)),errors=errors)
+
+    async def async_step_dates_flex(self,user_input=None):
+        return await self._dates("flex",user_input)
 
     async def async_step_dates_fixed(self,user_input=None):
         return await self._dates("fixed",user_input)
@@ -380,9 +387,53 @@ class WatchSteps:
             summary.update(party="–",budget_persons="–",total_budget="–")
         return self._show_named_menu("review", ["save_watch", *self._menu()], description_placeholders=summary)
 
+    async def async_step_hotel_api(self,user_input=None):
+        """Setup can be saved before any watch exists; no key in the form default."""
+        shared=self.hass.data.get(DOMAIN,{})
+        store=shared.get("_defaults_store") or Store(self.hass,1,f"{DOMAIN}.defaults")
+        saved=shared.get("_defaults")
+        if saved is None:saved=await store.async_load() or {}
+        errors={}
+        if user_input is not None:
+            navigation,changes=self._take_navigation(user_input)
+            if navigation=="back":
+                if hasattr(self,"config_entry"):return await self.async_step_init()
+                return await self.async_step_user()
+            key=changes.get("hotel_api_key","").strip() or saved.get("hotel_api_key","")
+            if not key or not changes.get("hotel_storage_confirmed"):
+                errors={"base":"hotel_access_required"}
+            else:
+                client=shared.get("_hotel_client") or HotelClient(async_get_clientsession(self.hass),Store(self.hass,1,f"{DOMAIN}.hotel_quota"))
+                try:
+                    await client.check_account(key)
+                    values={**saved,"hotel_api_key":key,"hotel_storage_confirmed":True}
+                    pool=shared.get("_pool")
+                    if pool:
+                        async with pool.lock:
+                            await store.async_save(values)
+                            shared["_defaults"]=values
+                    else:
+                        await store.async_save(values)
+                except Exception:
+                    errors={"base":"hotel_connection_failed"}
+                else:
+                    if hasattr(self,"config_entry") or getattr(self,"_api_only",False):
+                        return self.async_abort(reason="hotel_api_saved")
+                    self.values.update(hotel_api_key=key,hotel_storage_confirmed=True)
+                    return await self.async_step_date_mode()
+        fields={vol.Optional("hotel_api_key"):selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
+                vol.Required("hotel_storage_confirmed",default=bool(saved.get("hotel_storage_confirmed"))):bool}
+        return self.async_show_form(step_id="hotel_api",data_schema=self._with_navigation(vol.Schema(fields)),errors=errors)
+
     async def async_step_save_watch(self,user_input=None):
         if user_input is not None and user_input.get("fix_category") in self._menu():
             return await getattr(self,"async_step_"+user_input["fix_category"])()
+        from .hotel import hotel_access
+        if self.values.get("travel_type")=="hotel":
+            shared=self.hass.data.get(DOMAIN,{}).get("_defaults")
+            if shared is None:shared=await Store(self.hass,1,f"{DOMAIN}.defaults").async_load() or {}
+            self.values=hotel_access(self.values,shared)
+            self._shared_hotel_access=bool(shared.get("hotel_api_key") and shared.get("hotel_storage_confirmed"))
         errors=errors_for(self.hass,self.values)
         if not errors:
             return self._finish()
@@ -393,20 +444,31 @@ class TravelConfigFlow(WatchSteps,config_entries.ConfigFlow,domain=DOMAIN):
 
     async def async_step_user(self,user_input=None):
         if user_input is not None:
-            shared=self.hass.data.get(DOMAIN,{}).get("_defaults",{})
-            if getattr(self,"values",{}).get("travel_type")==user_input["travel_type"]:
-                return await self.async_step_date_mode()
-            self.values={**defaults(),**{k:v for k,v in shared.items() if k in SHARED_WATCH_KEYS},"travel_type":user_input["travel_type"]}
-            if self.values["travel_type"]!="hotel":
-                self.values.pop("hotel_api_key",None)
-            if self.values["travel_type"]=="hotel":
-                self.values.update(date_mode="exact",interval=1440,children=0,infants=0,end=str(dt_util.now().date()+timedelta(days=7)))
-                return await self.async_step_dates_exact()
+            shared=self.hass.data.get(DOMAIN,{}).get("_defaults")
+            if shared is None:shared=await Store(self.hass,1,f"{DOMAIN}.defaults").async_load() or {}
+            kind=user_input["travel_type"]
+            self._api_only=kind=="hotel_api"
+            if self._api_only:return await self.async_step_hotel_api()
+            if getattr(self,"values",{}).get("travel_type")!=kind:
+                self.values={**defaults(),**{k:v for k,v in shared.items() if k in SHARED_WATCH_KEYS},"travel_type":kind}
+                if kind=="hotel":
+                    self.values.update(date_mode="none",interval=1440,children=0,infants=0,end=str(dt_util.now().date()+timedelta(days=7)))
+                else:
+                    self.values.pop("hotel_api_key",None)
+                    self.values.pop("hotel_storage_confirmed",None)
+            if kind=="hotel" and not (self.values.get("hotel_api_key") and self.values.get("hotel_storage_confirmed")):
+                return await self.async_step_hotel_api()
             return await self.async_step_date_mode()
-        return self.async_show_form(step_id="user",data_schema=vol.Schema({vol.Required("travel_type",default=getattr(self,"values",{}).get("travel_type","package")):select(["package","flight","hotel"],"travel_type")}))
+        return self.async_show_form(step_id="user",data_schema=vol.Schema({vol.Required("travel_type",default=getattr(self,"values",{}).get("travel_type","package")):select(["package","flight","hotel","hotel_api"],"travel_type")}))
+
+    def _stored_watch(self,config):
+        shared=self.hass.data.get(DOMAIN,{}).get("_defaults",{})
+        if config.get("travel_type")=="hotel" and (getattr(self,"_shared_hotel_access",False) or (shared.get("hotel_api_key") and shared.get("hotel_storage_confirmed"))):
+            return {k:v for k,v in config.items() if k not in ("hotel_api_key","hotel_storage_confirmed")}
+        return config
 
     def _finish(self):
-        return self.async_create_entry(title=self.values["name"],data=self.values)
+        return self.async_create_entry(title=self.values["name"],data=self._stored_watch(self.values))
 
     async def async_step_favorite(self,user_input=None):
         if not user_input or not user_input.get("config"):
@@ -416,14 +478,14 @@ class TravelConfigFlow(WatchSteps,config_entries.ConfigFlow,domain=DOMAIN):
         self._abort_if_unique_id_configured()
         if errors_for(self.hass,config):
             return self.async_abort(reason="invalid_favorite")
-        return self.async_create_entry(title=config["name"],data=config)
+        return self.async_create_entry(title=config["name"],data=self._stored_watch(config))
 
     async def async_step_duplicate(self,user_input=None):
         if not user_input or not user_input.get("config"):
             return self.async_abort(reason="invalid_favorite")
         config=user_input["config"]
         # New independent disabled watch; only an administrator can invoke the service.
-        return self.async_create_entry(title=config["name"],data=config)
+        return self.async_create_entry(title=config["name"],data=self._stored_watch(config))
 
     @staticmethod
     def async_get_options_flow(config_entry):
@@ -435,7 +497,7 @@ class TravelOptionsFlow(WatchSteps,config_entries.OptionsFlow):
     async def async_step_init(self,user_input=None):
         if not hasattr(self,"values"):
             self.values={**defaults(),**self.config_entry.data,**self.config_entry.options}
-        allowed=self._menu()+["shared"]
+        allowed=self._menu()+["hotel_api","shared"]
         if user_input is not None:return await self._navigate_menu("init",user_input,allowed)
         return self._show_named_menu("init",allowed)
 
@@ -443,7 +505,10 @@ class TravelOptionsFlow(WatchSteps,config_entries.OptionsFlow):
         if self.values.get("favorite_hotel_key"):
             self.values["hotel"]=self.config_entry.data["hotel"]
         self.hass.config_entries.async_update_entry(self.config_entry,title=self.values["name"])
-        return self.async_create_entry(title="",data=self.values)
+        values=self.values
+        if values.get("travel_type")=="hotel" and getattr(self,"_shared_hotel_access",False):
+            values={k:v for k,v in values.items() if k not in ("hotel_api_key","hotel_storage_confirmed")}
+        return self.async_create_entry(title="",data=values)
 
     async def async_step_shared(self,user_input=None):
         shared=self.hass.data[DOMAIN]
@@ -480,6 +545,5 @@ class TravelOptionsFlow(WatchSteps,config_entries.OptionsFlow):
             vol.Required("restplass_hour_limit",default=saved.get("restplass_hour_limit",60)):number_box(6,60),
             vol.Optional("airports",default=selected_codes(saved.get("airports","OSL"))):selector.SelectSelector(selector.SelectSelectorConfig(options=airport_options(),multiple=True,custom_value=True,mode=selector.SelectSelectorMode.DROPDOWN)),
             vol.Optional("origin_countries",default=selected_codes(saved.get("origin_countries",""))):selector.SelectSelector(selector.SelectSelectorConfig(options=country_options(True),multiple=True,mode=selector.SelectSelectorMode.DROPDOWN)),
-            vol.Optional("notify_service",default=mobile_services(saved.get("notify_service",""))):selector.SelectSelector(selector.SelectSelectorConfig(options=phones,multiple=True,mode=selector.SelectSelectorMode.DROPDOWN)),
-            vol.Optional("hotel_api_key"):selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD))}
+            vol.Optional("notify_service",default=mobile_services(saved.get("notify_service",""))):selector.SelectSelector(selector.SelectSelectorConfig(options=phones,multiple=True,mode=selector.SelectSelectorMode.DROPDOWN))}
         return self.async_show_form(step_id="shared",data_schema=self._with_navigation(vol.Schema(fields)),errors=errors)

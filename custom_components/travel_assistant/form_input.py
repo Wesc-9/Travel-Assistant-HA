@@ -1,7 +1,7 @@
 """Keep persisted watch settings flat and backwards compatible with previous forms."""
 import re
 
-INTEGER_FIELDS=("lead_days","horizon_days","nights","nights_max","adults","children","infants","budget","budget_persons","price_drop_percent","interval","checked_bag","carryon_bag","package_bag_reserve","stars","beach","centre","airport_distance","package_pages","max_stops","max_flight_minutes","digest_hour")
+INTEGER_FIELDS=("hotel_flex_days","lead_days","horizon_days","nights","nights_max","adults","children","infants","budget","budget_persons","price_drop_percent","interval","checked_bag","carryon_bag","package_bag_reserve","stars","beach","centre","airport_distance","package_pages","max_stops","max_flight_minutes","digest_hour")
 
 def mobile_services(value):
     items=value if isinstance(value,list) else str(value or "").split(",")
@@ -30,14 +30,13 @@ DATE_FIELDS={
     "rolling":("lead_days","horizon_days","nights","nights_max"),
     "rolling_departure":("lead_days","horizon_days","nights","nights_max"),
     "exact":("start","end"),
+    "flex":("start","hotel_flex_days","nights","nights_max"),
     "none":("nights","nights_max"),
 }
 
 def date_input(values,user_input):
     """Only accept date fields for the chosen mode; preserve other settings."""
     mode=values.get("date_mode","fixed")
-    if values.get("travel_type")=="hotel":
-        mode="exact"
     incoming=flatten_form(user_input)
     changes={k:incoming[k] for k in DATE_FIELDS[mode] if k in incoming}
     if mode=="fixed" and "departure_end" not in changes:
@@ -51,6 +50,8 @@ def date_error(values,today):
         start,end=date_window(values,today)
         lo,hi=night_range(values)
         maximum=30 if values.get("travel_type")=="hotel" else 60
+        if values.get("date_mode")=="flex" and (values.get("travel_type")!="hotel" or type(values.get("hotel_flex_days")) is not int or not 0<=values["hotel_flex_days"]<=30):
+            return "invalid_dates"
         if not 1<=lo<=hi<=maximum:
             return "invalid_nights"
         if values.get("date_mode")=="exact" and start<today:
@@ -84,7 +85,7 @@ def quiet_now(config,now):
 
 def group_fields(kind,category):
     groups={
-      "general":{"name","enabled","watch_mode","hotel_api_key","hotel_storage_confirmed","hotel_markets"},
+      "general":{"name","enabled","watch_mode","hotel_markets"},
       "locations":{"origin_countries","airports","countries","destination_airports","destination","hotel","hotel_exact_name","hotel_search_mode","hotel_reference","hotel_center","hotel_radius_km","country_filters"},
       "travellers":{"adults","children","infants","hotel_children_ages","checked_bag","carryon_bag","baggage_mode"},
       "filters":{"direct","suppliers","stars","guest_rating","board","features","beach","centre","airport_distance","package_pages","category","hotel_free_cancellation","max_stops","max_flight_minutes","airline_include","airline_exclude"},
@@ -105,6 +106,9 @@ def estimate_requests(c,today):
     if enabled(c):
         _,plan=schedule(c,qs,{})
         count=len(plan)
+    elif c.get("travel_type")=="hotel":
+        from .hotel import hotel_batch_size
+        count=min(len(qs),hotel_batch_size(c))
     else:
         count=min(len(qs),24)
     from math import ceil
@@ -114,7 +118,7 @@ def estimate_requests(c,today):
     if mode=="fixed":return count*len(configured_times(c))
     return ceil(count*1440/interval)
 
-SHARED_WATCH_KEYS=("adults","children","infants","airports","origin_countries","notify_service","hotel_api_key")
+SHARED_WATCH_KEYS=("adults","children","infants","airports","origin_countries","notify_service","hotel_api_key","hotel_storage_confirmed")
 def quota_limits(settings):
     day=settings.get("restplass_day_limit",300)
     hour=settings.get("restplass_hour_limit",60)

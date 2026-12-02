@@ -595,7 +595,7 @@
       },
       "dates_none": {
         "title": "Ingen dato satt",
-        "description": "Velg ønsket reiselengde. Søket ser løpende etter avreiser de neste 365 dagene; tilgjengelige datoer avhenger av Restplass.",
+        "description": "Velg oppholdslengde. Søket undersøker de neste 365 dagene; hotell bruker ukentlige datoer og et begrenset utvalg per søk.",
         "data": {
           "nights": "Minste antall netter",
           "nights_max": "Maks antall netter (0 = samme som minste)",
@@ -606,6 +606,26 @@
         "title": "Kontroller innstillingene",
         "data": {
           "fix_category": "Velg hva du vil endre"
+        }
+      },
+      "hotel_api": {
+        "title": "Datakilder og API-er · hotell",
+        "description": "Legg inn nøkkelen én gang. Tilgangen kontrolleres mot SerpApi gratisplan. Nøkkelen lagres lokalt. Bekreft at vilkårene tillater lokal lagring, inkludert HA Recorder.",
+        "data": {
+          "hotel_api_key": "SerpApi-nøkkel (blank beholder lagret nøkkel)",
+          "hotel_storage_confirmed": "Jeg har avklart tillatelse til lokal lagring",
+          "navigation": "Neste eller tilbake"
+        }
+      },
+      "dates_flex": {
+        "title": "Fleksibel innsjekk",
+        "description": "Velg ønsket innsjekk, antall dager før/etter og oppholdslengde. Fleksible hotellsøk undersøker et begrenset utvalg om gangen.",
+        "data": {
+          "start": "Ønsket innsjekk",
+          "hotel_flex_days": "Dager før/etter (±)",
+          "nights": "Minimum netter",
+          "nights_max": "Maksimum netter (0 = samme som minimum)",
+          "navigation": "Neste eller tilbake"
         }
       }
     },
@@ -641,12 +661,14 @@
       "invalid_schedule": "Bruk HH:MM og minst én time mellom klokkeslettene.",
       "one_daily_search": "Velg ett daglig klokkeslett for hotell- eller markedsmodus.",
       "invalid_budget_persons": "Velg 0 eller et antall som ikke overstiger antall reisende.",
-      "invalid_markets": "Velg opptil fire ekstra salgsmarkeder.",
-      "unsupported_origin_market": "Avreise fra Norge, Sverige, Danmark og Finland støttes. Andre avreiseland er ikke tilkoblet."
+      "invalid_markets": "Velg gyldige salgsmarkeder.",
+      "unsupported_origin_market": "Avreise fra Norge, Sverige, Danmark og Finland støttes. Andre avreiseland er ikke tilkoblet.",
+      "hotel_connection_failed": "Kunne ikke kontrollere eller lagre API-tilgang. Kontroller nøkkel og aktiv gratisplan."
     },
     "abort": {
       "already_configured": "Dette favoritthotellet har allerede et eget varsel.",
-      "invalid_favorite": "Favorittvarselet har ugyldige eller utløpte søkekriterier."
+      "invalid_favorite": "Favorittvarselet har ugyldige eller utløpte søkekriterier.",
+      "hotel_api_saved": "Hotell-API er kontrollert og lagret. Opprett nå ett eller flere hotellsøk."
     }
   },
   "options": {
@@ -1260,7 +1282,7 @@
       },
       "dates_none": {
         "title": "Ingen dato satt",
-        "description": "Velg ønsket reiselengde. Søket ser løpende etter avreiser de neste 365 dagene; tilgjengelige datoer avhenger av Restplass.",
+        "description": "Velg oppholdslengde. Søket undersøker de neste 365 dagene; hotell bruker ukentlige datoer og et begrenset utvalg per søk.",
         "data": {
           "nights": "Minste antall netter",
           "nights_max": "Maks antall netter (0 = samme som minste)",
@@ -1271,6 +1293,26 @@
         "title": "Kontroller innstillingene",
         "data": {
           "fix_category": "Velg hva du vil endre"
+        }
+      },
+      "hotel_api": {
+        "title": "Datakilder og API-er · hotell",
+        "description": "Legg inn nøkkelen én gang. Tilgangen kontrolleres mot SerpApi gratisplan. Nøkkelen lagres lokalt. Bekreft at vilkårene tillater lokal lagring, inkludert HA Recorder.",
+        "data": {
+          "hotel_api_key": "SerpApi-nøkkel (blank beholder lagret nøkkel)",
+          "hotel_storage_confirmed": "Jeg har avklart tillatelse til lokal lagring",
+          "navigation": "Neste eller tilbake"
+        }
+      },
+      "dates_flex": {
+        "title": "Fleksibel innsjekk",
+        "description": "Velg ønsket innsjekk, antall dager før/etter og oppholdslengde. Fleksible hotellsøk undersøker et begrenset utvalg om gangen.",
+        "data": {
+          "start": "Ønsket innsjekk",
+          "hotel_flex_days": "Dager før/etter (±)",
+          "nights": "Minimum netter",
+          "nights_max": "Maksimum netter (0 = samme som minimum)",
+          "navigation": "Neste eller tilbake"
         }
       }
     },
@@ -1306,11 +1348,13 @@
       "invalid_schedule": "Bruk HH:MM og minst én time mellom klokkeslettene.",
       "one_daily_search": "Velg ett daglig klokkeslett for hotell- eller markedsmodus.",
       "invalid_budget_persons": "Velg 0 eller et antall som ikke overstiger antall reisende.",
-      "invalid_markets": "Velg opptil fire ekstra salgsmarkeder.",
-      "unsupported_origin_market": "Avreise fra Norge, Sverige, Danmark og Finland støttes. Andre avreiseland er ikke tilkoblet."
+      "invalid_markets": "Velg gyldige salgsmarkeder.",
+      "unsupported_origin_market": "Avreise fra Norge, Sverige, Danmark og Finland støttes. Andre avreiseland er ikke tilkoblet.",
+      "hotel_connection_failed": "Kunne ikke kontrollere eller lagre API-tilgang. Kontroller nøkkel og aktiv gratisplan."
     },
     "abort": {
-      "shared_saved": "Felles standardinnstillinger lagret."
+      "shared_saved": "Felles standardinnstillinger lagret.",
+      "hotel_api_saved": "Hotell-API er kontrollert og lagret. Opprett nå ett eller flere hotellsøk."
     }
   },
   "selector": {
@@ -1355,20 +1399,12 @@
         "rolling_departure": "Tidligere rullerende avreiseperiode"
       }
     },
-    "category": {
-      "options": {
-        "any": "Alle",
-        "SUNBATH": "Sol og bad",
-        "CITY": "Storby",
-        "SKI": "Ski",
-        "EXOTIC": "Eksotisk"
-      }
-    },
     "travel_type": {
       "options": {
         "package": "Fly + hotell",
         "flight": "Kun fly (tur-retur)",
-        "hotel": "Kun hotell – Google Hotels (SerpApi, API-nøkkel)"
+        "hotel": "Kun hotell – Google Hotels (SerpApi, API-nøkkel)",
+        "hotel_api": "Datakilder og API-er – hotell"
       }
     },
     "watch_mode": {

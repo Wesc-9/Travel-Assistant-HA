@@ -22,6 +22,10 @@ def codes(value, size):
     return items or [""]
 
 def date_window(c, today):
+    if c.get("travel_type")=="hotel" and c.get("date_mode")=="flex":
+        preferred=date.fromisoformat(c["start"])
+        days=c.get("hotel_flex_days",7)
+        return max(today,preferred-timedelta(days=days)),preferred+timedelta(days=days+night_range(c)[1])
     if c.get("date_mode")=="none":
         return today,today+timedelta(days=365+night_range(c)[1])
     if c.get("date_mode") == "exact":
@@ -32,6 +36,8 @@ def date_window(c, today):
     return max(date.fromisoformat(c["start"]), today), date.fromisoformat(c["end"])
 
 def latest_departure(c, today):
+    if c.get("travel_type")=="hotel" and c.get("date_mode")=="flex":
+        return date.fromisoformat(c["start"])+timedelta(days=c.get("hotel_flex_days",7))
     if c.get("date_mode")=="none":
         return today+timedelta(days=365)
     start, end = date_window(c, today)
