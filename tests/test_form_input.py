@@ -61,5 +61,6 @@ class FormInputTest(unittest.TestCase):
         h=restplass_climate({**c,"climate_source":"historical","temperature":25,"sun_hours_min":8})
         self.assertEqual(h["temperature"],25)
         self.assertEqual(h["climate_source"],"provider")
-        self.assertNotIn("sun_hours_min",h)
+        self.assertEqual(h["sun_hours_min"],0)
+        self.assertFalse(h["climate_noncommercial_confirmed"])
         self.assertNotIn("climate",categories("hotel"))

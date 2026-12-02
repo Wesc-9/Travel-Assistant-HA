@@ -119,8 +119,8 @@ def quota_limits(settings):
 def restplass_climate(values):
     """Explicit climate edit replaces old historical filters, not unrelated edits."""
     result={**values,"climate_source":"provider"}
-    for key in ("climate_noncommercial_confirmed","night_temperature","sun_hours_min","precipitation_max"):
-        result.pop(key,None)
+    # Explicit defaults also override values in the original config entry data.
+    result.update(climate_noncommercial_confirmed=False,night_temperature=-99,sun_hours_min=0,precipitation_max=-1)
     if result.get("travel_type")!="package":
         result.update(temperature=0,temperature_max=0,water_temperature=0)
     return result
