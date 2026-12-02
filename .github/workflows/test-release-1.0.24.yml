@@ -1,0 +1,60 @@
+name: Publish Travel Assistant 1.0.24 test release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/test-release-1.0.24.yml'
+      - 'custom_components/travel_assistant/**'
+      - 'tests/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: travel-assistant-test-release-1-0-24
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: ${{ github.ref == 'refs/heads/main' && github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m compileall -q custom_components
+      - run: python -m unittest discover -s tests -v
+      - run: node --check custom_components/travel_assistant/frontend/travel-assistant-card.js
+      - name: Check release structure and version
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("custom_components")
+          assert [p.name for p in root.iterdir() if p.is_dir()] == ["travel_assistant"]
+          manifest = json.loads((root / "travel_assistant/manifest.json").read_text())
+          assert manifest["domain"] == "travel_assistant"
+          assert manifest["version"] == "1.0.24"
+          assert json.loads(Path("hacs.json").read_text())["name"] == "Travel Assistant"
+          for path in Path(".").rglob("*.json"):
+              json.loads(path.read_text())
+          PY
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish exact checked commit as test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0.24 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v1.0.24 already exists; will not overwrite it."
+            exit 0
+          fi
+          gh release create v1.0.24 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Travel Assistant 1.0.24 – TEST RELEASE" --notes-file docs/release-notes-1.0.24.md --latest
