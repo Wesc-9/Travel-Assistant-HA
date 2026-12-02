@@ -3,6 +3,17 @@ const money = n => Number.isFinite(n) ? new Intl.NumberFormat("nb-NO",{style:"cu
 const safeUrl = value => { try { const u = new URL(value); return u.protocol === "https:" && !u.username && !u.password ? u.href : null; } catch { return null; } };
 const node = (tag, text, cls) => { const el=document.createElement(tag); if(text!==undefined)el.textContent=text; if(cls)el.className=cls; return el; };
 const bagLabel=o=>{const b=o.bag_info||{};return b.status==="included"?"Bagasje medregnet: "+b.checked_bags+" innsjekket · "+b.carryon_bags+" håndbagasje · "+money(b.fee_amount)+" av prisen. Legg til samme bagasje ved bestilling.":b.status==="without_checked_bag"?"Uten innsjekket bagasje – tillegg må sjekkes":b.status==="not_included"?"Bagasje ikke medregnet – sjekk tillegg":b.status==="not_applicable"?"Kun hotell":"Bagasje ikke bekreftet – sjekk arrangør";};
+const marketNames={no:"Norge",se:"Sverige",dk:"Danmark",fi:"Finland",de:"Tyskland",uk:"Storbritannia",nl:"Nederland",fr:"Frankrike",es:"Spania",it:"Italia",pl:"Polen",us:"USA",ae:"Emiratene"};
+const showMarkets=(body,o)=>{
+  if(!o.sales_market)return;
+  body.append(node("div","Salgsmarked: "+(marketNames[o.sales_market]||o.sales_market)+" · NOK","muted"));
+  if(o.original_currency)body.append(node("div","Originalpris: "+o.original_price.toLocaleString("nb-NO")+" "+o.original_currency+" · NOK omregnet med ECB-kurs "+o.fx_date+". Reise til avreiseflyplassen og valutapåslag kommer eventuelt i tillegg.","muted"));
+  if(o.market_prices?.length>1){
+    const box=node("div",undefined,"muted");box.append(node("strong","Observerte priser for samme hotell og datoer"));
+    for(const item of o.market_prices)box.append(node("div",(marketNames[item.market]||item.market)+" · "+money(item.price)));
+    box.append(node("div","Rom, leverandør og vilkår kan variere. Ikke bekreftet identisk tilbud."));body.append(box);
+  }
+};
 const states = {waiting:"Venter på neste søk",climate_reconfigure:"Endre klimafilter – kun Restplass støttes",partial:"Delvis søk – noen ruter gjenstår",deferred:"Utsatt – API-grense eller ventetid",ok:"Oppdatert",paused:"Pauset",expired:"Utløpt",api_error:"API-feil",unavailable:"Utilgjengelig",unknown:"Ukjent"};
 const watchConfigs=hass=>{
   const groups=new Map(), roles={lowest_price:"entity",budget:"budget_entity",favorites:"favorites_entity",search_status:"status_entity",search_now:"refresh_entity"};
@@ -168,6 +179,8 @@ class TravelAssistantCard extends HTMLElement {
     }
     wrap.append(node("div",states[status?.state]||"Ukjent status","muted"));
     const diag=status?.attributes||{};
+    if(budget?.attributes.budget_mode==="per_person")wrap.append(node("div","Budsjett: "+money(budget.attributes.configured_budget)+" × "+budget.attributes.budget_persons+" personer = "+money(max)+" (reisende: "+budget.attributes.party_count+")","muted"));
+    if(diag.markets_requested?.length)wrap.append(node("div","Salgsmarkeder kontrollert: "+(diag.markets_completed||[]).map(m=>marketNames[m]||m).join(", ")+" · "+(diag.markets_completed||[]).length+" av "+diag.markets_requested.length,"muted"));
     wrap.append(node("div",diag.schedule_mode==="manual"?"Kun manuelle søk":diag.schedule_mode==="fixed"?"Søkes kl. "+(diag.search_times||[]).join(", ")+" (lokal tid)":"Søkeintervall: "+(diag.effective_interval??"–")+" min","muted"));
     if(diag.watch_mode==="market")wrap.append(node("div","Daglig markedsovervåking · ingen prisvarsler","muted"));
     if(diag.hybrid){wrap.append(node("div","Hele Norge: "+diag.broad_completed+" / "+diag.broad_total+" brede søk · prioriterte: "+diag.priority_completed+" / "+diag.priority_total+" · detalj: "+diag.detail_completed+" / "+diag.detail_total+" i denne kjøringen","muted"));wrap.append(node("div","Søkehistorikken viser bredt Norge-søk; enkeltpriser inkluderer roterende detaljsøk.","muted"));}
@@ -226,6 +239,7 @@ class TravelAssistantCard extends HTMLElement {
       if(offer){
         body.append(node("div",money(offer.total_price),"price"),node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.number_of_nights+" netter",offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"));
         if(offer.budget_match===true)body.append(node("div","Innenfor budsjett","positive"));
+        showMarkets(body,offer);
         if(offer.room_type)body.append(node("div",offer.room_type,"muted"));
         const fm=offer.flight_metrics||{};
         if(Number.isFinite(fm.duration_minutes))body.append(node("div","Lengste vei: "+Math.floor(fm.duration_minutes/60)+" t "+fm.duration_minutes%60+" min","muted"));
@@ -362,7 +376,7 @@ class TravelAssistantOverview extends HTMLElement {
         const body=node("div",undefined,"body");
         body.append(node("strong",hotel.hotel_name||"Reise"),node("div",[hotel.destination_name,hotel.country_name,hotel.rating?hotel.rating+" ★":null,hotel.guest_rating?"Gjester "+hotel.guest_rating:null].filter(Boolean).join(" · "),"muted"));
         body.append(node("div",offer?money(offer.total_price):"Ingen aktuell pris","price"));
-        if(offer){body.append(node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"),node("div",bagLabel(offer),"muted"));if(offer.baggage_warning)body.append(node("div","Total med ønsket bagasje ukjent"+(offer.potential_match?" · mulig budsjettreff":""),"muted"));if(offer.budget_match===true)body.append(node("div","Innenfor budsjett","muted"));if(offer.hotel_offer_count)body.append(node("div",offer.hotel_offer_count+" tilbud for hotellet","muted"));}
+        if(offer){body.append(node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"),node("div",bagLabel(offer),"muted"));if(offer.baggage_warning)body.append(node("div","Total med ønsket bagasje ukjent"+(offer.potential_match?" · mulig budsjettreff":""),"muted"));if(offer.budget_match===true)body.append(node("div","Innenfor budsjett","muted"));if(offer.hotel_offer_count)body.append(node("div",offer.hotel_offer_count+" tilbud for hotellet","muted"));showMarkets(body,offer);}
         const actions=node("div",undefined,"row"),link=safeUrl(offer?.url);
         if(link){const a=node("a","Se tilbud");a.href=link;a.target="_blank";a.rel="noopener noreferrer";actions.append(a);}
         const isSaved=saved.some(x=>x.hotel_key===item.hotel_key);
