@@ -226,6 +226,44 @@ async def async_setup(hass, config):
         vol.Optional("price_drop_percent"):vol.All(vol.Coerce(int),vol.Range(min=0,max=90)),
     }))
 
+    async def results(call):
+        entity=er.async_get(hass).async_get(call.data["entity_id"])
+        if not entity or entity.platform!=DOMAIN or entity.domain!="sensor":
+            raise HomeAssistantError("Select a Travel Assistant sensor")
+        if call.context.user_id:
+            user=await hass.auth.async_get_user(call.context.user_id)
+            if not user or not user.permissions.check_entity(entity.entity_id,"read"):
+                raise HomeAssistantError("No access to this entity")
+        coordinator=shared.get(entity.config_entry_id)
+        if not isinstance(coordinator,TravelCoordinator):
+            raise HomeAssistantError("Travel search is not loaded")
+        data=coordinator.data or {}
+        status=data.get("status")
+        snapshot=data.get("snapshot")
+        if not coordinator.last_update_success or status not in ("ok","partial"):
+            return {"offers":[],"total":0,"hotels":0,"status":"unavailable","snapshot":None}
+        if call.data.get("snapshot") and snapshot!=call.data["snapshot"]:
+            raise HomeAssistantError("Results updated; reload the list")
+        offers=data.get("offers",[])
+        if call.data["within_budget"]:offers=[o for o in offers if o.get("budget_match") is True]
+        hotels={}
+        for offer in offers:
+            key=offer.get("hotel_key")
+            if not key:continue
+            if key not in hotels:hotels[key]={**offer,"hotel_offer_count":0}
+            hotels[key]["hotel_offer_count"]+=1
+        rows=list(hotels.values()) if call.data["group_hotels"] else offers
+        offset=call.data["offset"]
+        return {"offers":rows[offset:offset+50],"total":len(rows),"hotels":len(hotels),"status":status,"snapshot":snapshot}
+
+    hass.services.async_register(DOMAIN,"get_results",results,schema=vol.Schema({
+        vol.Required("entity_id"):cv.entity_id,
+        vol.Optional("offset",default=0):vol.All(vol.Coerce(int),vol.Range(min=0,max=100000)),
+        vol.Optional("within_budget",default=False):cv.boolean,
+        vol.Optional("group_hotels",default=False):cv.boolean,
+        vol.Optional("snapshot"):cv.string,
+    }),supports_response=SupportsResponse.ONLY)
+
     async def history(call):
         entity = er.async_get(hass).async_get(call.data["entity_id"])
         if not entity or entity.platform != DOMAIN or entity.domain != "sensor":

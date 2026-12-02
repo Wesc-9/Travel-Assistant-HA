@@ -180,3 +180,27 @@ duplicate_watch:
         entity:
           integration: travel_assistant
           domain: sensor
+
+get_results:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: travel_assistant
+          domain: sensor
+    offset:
+      selector:
+        number:
+          min: 0
+          max: 100000
+          mode: box
+    within_budget:
+      selector:
+        boolean:
+    group_hotels:
+      selector:
+        boolean:
+    snapshot:
+      selector:
+        text:
