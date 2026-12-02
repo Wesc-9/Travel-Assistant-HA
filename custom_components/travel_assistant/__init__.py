@@ -26,6 +26,9 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 async def async_setup(hass, config):
     shared=hass.data.setdefault(DOMAIN,{})
+    shared["_defaults_store"]=Store(hass,1,f"{DOMAIN}.defaults")
+    saved_defaults=await shared["_defaults_store"].async_load()
+    shared["_defaults"]={k:v for k,v in saved_defaults.items() if k in ("adults","airports","origin_countries","notify_service","hotel_api_key")} if isinstance(saved_defaults,dict) else {}
     shared["_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=30),store=Store(hass,1,f"{DOMAIN}.restplass_quota"),reserve_hour=6,reserve_day=30)
     await shared["_pool"].restore()
     climate_pool=RequestPool(async_get_clientsession(hass),ClientTimeout(total=40),ttl=0,hour_limit=4,day_limit=12,store=Store(hass,1,f"{DOMAIN}.climate_quota"))
@@ -145,6 +148,44 @@ async def async_setup(hass, config):
         **{vol.Optional(k):vol.All(vol.Coerce(int),vol.Range(min=lo,max=hi)) for k,(lo,hi) in BOUNDS.items()},
         vol.Optional("confirm_shorter_retention",default=False):cv.boolean,
     }),supports_response=SupportsResponse.OPTIONAL)
+
+    def watch_for(call):
+        entity=er.async_get(hass).async_get(call.data["entity_id"])
+        if not entity or entity.platform!=DOMAIN or entity.domain!="sensor":
+            raise HomeAssistantError("Select a Travel Assistant sensor")
+        coordinator=shared.get(entity.config_entry_id)
+        if not isinstance(coordinator,TravelCoordinator):
+            raise HomeAssistantError("Travel search is not loaded")
+        return coordinator
+
+    async def test_mobile(call):
+        await require_admin(call)
+        coordinator=watch_for(call)
+        from .search import notify_services
+        targets=notify_services(coordinator.settings)
+        if not targets:
+            raise HomeAssistantError("No mobile devices selected for this watch")
+        failed=[]
+        for service in targets:
+            try:
+                await hass.services.async_call("notify",service,{"title":"Travel Assistant","message":"Testvarsel: "+coordinator.entry.title},blocking=True)
+            except Exception:
+                failed.append(service)
+        if failed:
+            raise HomeAssistantError("Test failed for one or more selected devices")
+
+    async def duplicate_watch(call):
+        await require_admin(call)
+        coordinator=watch_for(call)
+        settings={**coordinator.settings,"name":coordinator.entry.title+" – kopi","enabled":False}
+        settings.pop("favorite_hotel_key",None)
+        result=await hass.config_entries.flow.async_init(DOMAIN,context={"source":"duplicate"},data={"config":settings})
+        if result.get("type")!=FlowResultType.CREATE_ENTRY:
+            raise HomeAssistantError("Could not create independent watch")
+
+    action_schema=vol.Schema({vol.Required("entity_id"):cv.entity_id})
+    hass.services.async_register(DOMAIN,"test_mobile",test_mobile,schema=action_schema)
+    hass.services.async_register(DOMAIN,"duplicate_watch",duplicate_watch,schema=action_schema)
 
     async def update_watch(call):
         await require_admin(call)

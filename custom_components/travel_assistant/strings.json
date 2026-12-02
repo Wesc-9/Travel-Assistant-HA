@@ -1588,6 +1588,24 @@
           "name": "Destination (e.g. tenerife)"
         }
       }
+    },
+    "test_mobile": {
+      "name": "Test mobile notifications",
+      "description": "Send a test notification to the selected mobile devices.",
+      "fields": {
+        "entity_id": {
+          "name": "Watch sensor"
+        }
+      }
+    },
+    "duplicate_watch": {
+      "name": "Duplicate watch",
+      "description": "Creates a separate paused copy.",
+      "fields": {
+        "entity_id": {
+          "name": "Watch sensor"
+        }
+      }
     }
   }
 }

@@ -4,7 +4,7 @@
 
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant)
 
-**Version 1.0.16 – development** · Home Assistant custom integration · Norsk / English
+**Version 1.0.17 – development** · Home Assistant custom integration · Norsk / English
 
 Overvåk reisepriser fra Norge, kombiner reisefiltre, sett egne prisgrenser og bygg opp lokal prishistorikk. Ingen separat Home Assistant-app eller obligatorisk betalt API.
 
@@ -75,3 +75,6 @@ Antall reisende/netter og andre heltallsfelt bruker synlige tallfelt i stedet fo
 
 ### 1.0.16 – Betinget reiseperiode
 Oppretting og redigering: velg datotype først, deretter vises kun relevante datofelt i neste trinn, før øvrige reisefiltre. Fast periode har start/slutt, valgfri seneste avreise og netter. Rullerende perioder har kun antall dager og netter. Eksakte datoer har bare utreise og retur; netter beregnes automatisk. Hotell hopper direkte til innsjekk/utsjekk. Datoer valideres før øvrige filtre. Lagrede innstillinger holdes flate og eksisterende entry-ID-er beholdes; skjulte, irrelevante tidligere verdier endrer ikke beregningen. Native HA config flow viser ikke betingede felt live i samme skjema; derfor separate trinn. Runtime-test gjenstår.
+
+### 1.0.17 – Administrasjon, kvoter og varsling
+Oppretting med kategoritrinn, redigeringsmeny og oppsummering før lagring. Nye standarder fra Felles standardinnstillinger (voksne, avreiseflyplasser/-land, mobilvalg og valgfri SerpApi-nøkkel) kopieres ved oppretting, eksisterende varsler endres ikke. Egen oversikt `custom:travel-assistant-overview` (samme JS-ressurs), detaljvisning, pause, duplisering som pauset kopi og test mobilvarsling. Restplass, klima og HotelMonitor-kvoter lagres på disk før kall, også leverandørens backoff; normal prioritet reserverer 6/time og 30/døgn av Restplass-grensen til kontrollsøk/høy prioritet. Høy prioritet kan også bruke reserven, ikke overskride totalgrensen. Valgfri adaptiv polling (dobler intervallet ved komplett søk uten nye varselkandidater eller utsatt søk), stilleperiode, daglig oppsummering etter valgt time ved neste vellykkede søk, varsler om ny observert prisrekord før arkivering. Ikke garantert eksakt utsendingstid; stilleperiode kan føre til at et tilbud ikke blir varslet. Oppsummering viser kun denne kjøringen. Ingen automatiske kjøp. Alle nye funksjoner er utviklingskode, HA-runtime og release-status må verifiseres.

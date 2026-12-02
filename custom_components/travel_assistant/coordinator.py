@@ -307,7 +307,7 @@ class TravelCoordinator(DataUpdateCoordinator):
 
     async def _alert(self, offer):
         price = offer["total_price"]
-        title = f"Reisetilbud: {offer['hotel_name']}" if matching(offer,self.settings) else f"Prisfall: {offer['hotel_name']}"
+        title = f"Ny prisrekord: {offer['hotel_name']}" if self.settings.get("record_alert") and self.comparisons.get(identity(offer),{}).get("new_record") else f"Reisetilbud: {offer['hotel_name']}" if matching(offer,self.settings) else f"Prisfall: {offer['hotel_name']}"
         bag=offer.get("bag_info",{})
         bag_text=(f"Bagasje medregnet: {bag['checked_bags']} innsjekket, {bag['carryon_bags']} håndbagasje; {bag['fee_amount']} kr av totalprisen." if bag.get("status")=="included" else "Ekstra bagasje ikke etterspurt i søket." if bag.get("status")=="not_requested" else "Bagasje: ukjent, sjekk arrangør.")
         if offer.get("travel_type")=="hotel":

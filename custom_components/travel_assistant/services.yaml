@@ -142,3 +142,21 @@ hotel_destination_reference:
       required: true
       selector:
         text:
+
+test_mobile:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: travel_assistant
+          domain: sensor
+
+duplicate_watch:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: travel_assistant
+          domain: sensor

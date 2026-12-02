@@ -18,3 +18,12 @@ Prishistorikk: legg til et standard History graph-kort med laveste pris og budsj
 Fra 1.0.7: velg Travel Assistant i kortvelgeren og velg reisesøket i den visuelle editoren. Entiteter kobles via integrasjonens metadata, ikke navnegjetting. Gamle YAML-oppsett virker fortsatt. Ressursen må fremdeles registreres én gang. Administrator kan pause/aktivere søket og endre budsjett/prisfall direkte fra kortet. Øvrige filtre redigeres i integrasjonen.
 
 Administrator kan åpne Lagringsinnstillinger direkte i kortet. Kortere oppbevaring må bekreftes, og kan medføre permanent tap av eldre detaljer. Prishistorikk → Eksporter CSV lagrer de observerte dags-/ukeminimum for valgt periode i nettleseren.
+
+## Felles oversikt (1.0.17)
+Bruk samme JS-ressurs som det individuelle kortet. Legg til manuelt kort:
+
+```yaml
+type: custom:travel-assistant-overview
+```
+
+Kortet finner komplette Travel Assistant-sensorgrupper som er synlige for brukeren. Åpne enkeltvarselet, eller bruk pause/duplisering/test mobil som administrator. Duplikater opprettes pauset. Sletting og full konfigurasjon gjøres via HA-integrasjonsoppføringene. Felles API-tall er siste rapporterte maksimum på synlige Restplass-statuser, ikke en sum. Ingen automatisk installasjon av Lovelace-ressursen.

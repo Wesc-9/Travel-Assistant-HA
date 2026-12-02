@@ -189,7 +189,9 @@ class TravelAssistantCard extends HTMLElement {
       const configure=node("a","Alle innstillinger for varselet","settings");
       configure.href="/config/integrations/integration/travel_assistant";
       configure.title="Velg "+(status?.attributes.travel_name||"reisevarselet")+" og åpne konfigurasjonen";
-      controls.append(configure);wrap.append(controls);
+      controls.append(configure);
+      const duplicate=node("button","Dupliser varsel");duplicate.disabled=!!this.busy;duplicate.onclick=()=>this.action("travel_assistant","duplicate_watch",{entity_id:c.status_entity});controls.append(duplicate);
+      const test=node("button","Test mobilvarsel");test.disabled=!!this.busy||!diag.notification_count;test.onclick=()=>this.action("travel_assistant","test_mobile",{entity_id:c.status_entity});controls.append(test);wrap.append(controls);
       if(this.editWatch){const form=node("div",undefined,"stat");this.watchDraft??={budget:budget?.attributes.configured_budget||25000,price_drop_percent:diag.price_drop_percent||0};
         for(const [key,label,min,max] of [["budget","Makspris (kr)",1,10000000],["price_drop_percent","Prisfall (%)",0,90]]){const line=node("label",label+" ");const input=node("input");input.type="number";input.min=String(min);input.max=String(max);input.value=String(this.watchDraft[key]);input.oninput=()=>{this.watchDraft[key]=input.value;};line.append(input);form.append(line);}
         const save=node("button","Lagre");save.disabled=!!this.busy;save.onclick=()=>{const b=Number(this.watchDraft.budget),p=Number(this.watchDraft.price_drop_percent);if(!Number.isInteger(b)||b<1||b>10000000||!Number.isInteger(p)||p<0||p>90){this.error="Ugyldig makspris eller prisfall.";this.render();return;}this.action("travel_assistant","update_watch",{entity_id:c.status_entity,budget:b,price_drop_percent:p});};form.append(save);wrap.append(form);}
@@ -221,6 +223,8 @@ class TravelAssistantCard extends HTMLElement {
         if(offer.travel_type==="hotel")body.append(node("div","Kun hotell · oppgitte skatter og gebyrer medregnet · "+(offer.free_cancellation?"Gratis avbestilling rapportert":"Avbestillingsvilkår må kontrolleres"),"muted"));
         else body.append(node("div",bag.status==="included"?"Bagasje medregnet: "+bag.checked_bags+" innsjekket · "+bag.carryon_bags+" håndbagasje · "+money(bag.fee_amount)+" av totalpris":bag.status==="not_requested"?"Ekstra bagasje ikke etterspurt – sjekk billetten":"Bagasje: ukjent – sjekk arrangør","muted"));
         const compare=offer.comparison||{};
+        if(compare.new_record)body.append(node("div","Ny laveste observerte pris","positive"));
+        if(Number.isFinite(compare.previous_all_time_low))body.append(node("div","Tidligere prisrekord: "+money(compare.previous_all_time_low),"muted"));
         if(Number.isFinite(compare.discount_percent))body.append(node("div",Math.abs(compare.discount_percent)+" % "+(compare.discount_percent>=0?"under":"over")+" tidligere 30-dagers median ("+compare.days_observed+" dager observert)",compare.discount_percent>0?"positive":"muted"));
         if(offer.history_key){const hist=node("button","Prishistorikk");hist.onclick=()=>this.openHistory(offer.history_key,hotel.hotel_name||"Tilbud");body.append(hist);}
         const cap=budget?.attributes.budget_mode==="per_night"?max*offer.number_of_nights:max;
@@ -248,3 +252,58 @@ if(!customElements.get("travel-assistant-editor"))customElements.define("travel-
 if(!customElements.get("travel-assistant-card"))customElements.define("travel-assistant-card",TravelAssistantCard);
 window.customCards=window.customCards||[];
 if(!window.customCards.some(c=>c.type==="travel-assistant-card"))window.customCards.push({type:"travel-assistant-card",name:"Travel Assistant",description:"Pakkereiser, priser og favoritthoteller"});
+
+/* Overview discovers only entities already visible to the logged-in HA user. */
+class TravelAssistantOverview extends HTMLElement {
+  constructor(){super();this.attachShadow({mode:"open"});}
+  static getStubConfig(){return {type:"custom:travel-assistant-overview"};}
+  setConfig(config){this.config={...config};this.render();}
+  set hass(hass){this._hass=hass;if(this.detail)this.detail.hass=hass;this.render();}
+  getCardSize(){return 6;}
+  async act(service,c,changes={}){
+    if(this.busy)return;this.busy=true;this.error="";this.render();
+    try{await this._hass.callService("travel_assistant",service,{entity_id:c.status_entity,...changes});}
+    catch(err){this.error=err?.message||"Handlingen feilet.";}
+    finally{this.busy=false;this.render();}
+  }
+  render(){
+    if(!this.config||!this._hass)return;
+    const h=this._hass,configs=watchConfigs(h);
+    if(this.selected){
+      const c=configs.find(x=>x.entity===this.selected);
+      if(c&&this.detail&&this.detail.isConnected)return;
+      if(c){const back=node("button","← Alle reisevarsler");back.onclick=()=>{this.selected=null;this.detail=null;this.render();};this.detail=document.createElement("travel-assistant-card");this.detail.setConfig(c);this.detail.hass=h;this.shadowRoot.replaceChildren(back,this.detail);return;}
+      this.selected=null;this.detail=null;
+    }
+    const css=node("style");css.textContent="ha-card{padding:16px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.watch{border-top:1px solid var(--divider-color);padding:12px 0}.muted{font-size:13px;color:var(--secondary-text-color)}button{font:inherit;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:9px;padding:8px;cursor:pointer}a{color:var(--primary-color)}h2{margin:0 0 10px}.error{color:var(--error-color)}";
+    const card=node("ha-card"),title=node("h2",this.config.title||"Travel Assistant"),stats=node("div",undefined,"row");
+    const rows=configs.map(c=>({c,status:h.states[c.status_entity],price:h.states[c.entity],budget:h.states[c.budget_entity]}));
+    const active=rows.filter(r=>r.status?.attributes.watch_enabled!==false&&["ok","partial","deferred"].includes(r.status?.state)).length;
+    const rest=rows.filter(r=>Number.isFinite(r.status?.attributes.requests_last_day)).map(r=>r.status.attributes);
+    const used=rest.length?Math.max(...rest.map(r=>r.requests_last_day)):null;
+    stats.append(node("strong",active+" aktive / "+rows.length+" varsler"),node("span",used===null?"API-kvote ukjent":used+" / "+rest[0].day_limit+" API-kall siste døgn","muted"));
+    card.append(title,stats);
+    if(this.error)card.append(node("div",this.error,"error"));
+    for(const r of rows){
+      const a=r.status?.attributes||{},offer=r.price?.attributes.best_offer,valid=["ok","partial"].includes(r.status?.state)&&r.price?.state!=="unavailable"&&r.price?.state!=="unknown";
+      const wrap=node("div",undefined,"watch"),line=node("div",undefined,"row"),left=node("div");
+      left.append(node("strong",r.c.title),node("div",(states[r.status?.state]||"Ukjent")+" · "+(r.budget?.attributes.travel_type||"reise"),"muted"));
+      line.append(left,node("strong",valid?money(Number(r.price.state)):"–"));wrap.append(line);
+      if(valid&&offer){wrap.append(node("div",[offer.destination_name,offer.origin_airport_code,offer.number_of_nights+" netter"].filter(Boolean).join(" · "),"muted"));
+        if(Number.isFinite(offer.comparison?.discount_percent))wrap.append(node("div",offer.comparison.discount_percent+" % mot tidligere median","muted"));}
+      const actions=node("div",undefined,"row"),open=node("button","Åpne varsel");open.onclick=()=>{this.selected=r.c.entity;this.render();};actions.append(open);
+      if(h.user?.is_admin){
+        const pause=node("button",a.watch_enabled===false?"Aktiver":"Pause");pause.disabled=!!this.busy;pause.onclick=()=>this.act("update_watch",r.c,{enabled:a.watch_enabled===false});actions.append(pause);
+        const copy=node("button","Dupliser");copy.disabled=!!this.busy;copy.onclick=()=>this.act("duplicate_watch",r.c);actions.append(copy);
+        const test=node("button","Test mobil");test.disabled=!!this.busy||!a.notification_count;test.onclick=()=>this.act("test_mobile",r.c);actions.append(test);
+      }
+      wrap.append(actions);card.append(wrap);
+    }
+    if(!rows.length)card.append(node("p","Ingen komplette reisevarsler er tilgjengelige."));
+    if(h.user?.is_admin){const footer=node("div",undefined,"row"),add=node("a","+ Nytt reisevarsel"),manage=node("a","Innstillinger");
+      add.href="https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant";add.target="_blank";add.rel="noopener noreferrer";manage.href="/config/integrations/integration/travel_assistant";footer.append(add,manage);card.append(footer);}
+    card.append(node("p","Prisene gjelder forskjellige søk og er ikke direkte sammenlignbare. API-tallet er felles, ikke summert per varsel.","muted"));this.shadowRoot.replaceChildren(css,card);
+  }
+}
+if(!customElements.get("travel-assistant-overview"))customElements.define("travel-assistant-overview",TravelAssistantOverview);
+if(!window.customCards.some(c=>c.type==="travel-assistant-overview"))window.customCards.push({type:"travel-assistant-overview",name:"Travel Assistant – alle varsler",description:"Felles oversikt og administrasjon av reisevarsler"});

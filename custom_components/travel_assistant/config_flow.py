@@ -227,6 +227,8 @@ class WatchSteps:
             if not changes.get("hotel_api_key"):
                 changes.pop("hotel_api_key",None)
             self.values.update(changes)
+            if self.values.get("favorite_hotel_key") and self.editing and hasattr(self,"config_entry"):
+                self.values["hotel"]=self.config_entry.data["hotel"]
             normalize_locations(self.values)
             return await self._advance(category)
         return self.async_show_form(step_id=category,data_schema=category_schema(self.values,self.hass,category))

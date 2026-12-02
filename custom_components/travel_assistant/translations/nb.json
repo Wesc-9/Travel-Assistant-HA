@@ -1588,6 +1588,24 @@
           "name": "Reisemål (f.eks. tenerife)"
         }
       }
+    },
+    "test_mobile": {
+      "name": "Test mobilvarsling",
+      "description": "Sender et testvarsel til valgte mobiler for reisevarselet.",
+      "fields": {
+        "entity_id": {
+          "name": "Reisevarselsensor"
+        }
+      }
+    },
+    "duplicate_watch": {
+      "name": "Dupliser reisevarsel",
+      "description": "Oppretter en separat, pauset kopi.",
+      "fields": {
+        "entity_id": {
+          "name": "Reisevarselsensor"
+        }
+      }
     }
   }
 }
