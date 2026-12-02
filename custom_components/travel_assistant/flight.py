@@ -29,7 +29,7 @@ def flight_queries(c,today):
                 result.append(list({**q,"checked_bag":0,"carryon_bag":0}.items()))
     return result
 
-def parse_flights(payload):
+def parse_flights(payload,currency="NOK"):
     if not isinstance(payload,dict) or not isinstance(payload.get("offers"),list):
         raise ValueError("Unexpected flight API response")
     offers=[]
@@ -44,15 +44,15 @@ def parse_flights(payload):
             back,home=inbound["departure"],inbound["arrival"]
             if dep["airport_code"]!=home["airport_code"] or arr["airport_code"]!=back["airport_code"]:
                 continue
-            if price["currency_code"]!="NOK" or type(price["amount"]) is not int or price["amount"]<=0 or not https_url(raw["url"]):
+            if price["currency_code"]!=currency or type(price["amount"]) is not int or price["amount"]<=0 or not https_url(raw["url"]):
                 continue
             if not all(isinstance(x,str) and x for x in (dep["airport_code"],arr["airport_code"],raw["supplier"])):
                 continue
             date.fromisoformat(dep["datetime"][:10])
             date.fromisoformat(back["datetime"][:10])
-            offers.append({"travel_type":"flight","offer_id":raw.get("offer_id"),"hotel_name":dep["airport_code"]+" – "+arr["airport_code"],"destination_name":arr["airport_code"],"origin_airport_code":dep["airport_code"],"destination_airport_code":arr["airport_code"],"departure_date":dep["datetime"],"return_date":back["datetime"],"supplier_name":raw["supplier"],"total_price":price["amount"],"currency":"NOK","number_of_nights":raw["trip_duration_nights"],"url":raw["url"],"legs":legs,"baggage":raw.get("baggage"),"flight_metrics":metrics(legs)})
+            offers.append({"travel_type":"flight","offer_id":raw.get("offer_id"),"hotel_name":dep["airport_code"]+" – "+arr["airport_code"],"destination_name":arr["airport_code"],"origin_airport_code":dep["airport_code"],"destination_airport_code":arr["airport_code"],"departure_date":dep["datetime"],"return_date":back["datetime"],"supplier_name":raw["supplier"],"total_price":price["amount"],"currency":currency,"number_of_nights":raw["trip_duration_nights"],"url":raw["url"],"legs":legs,"baggage":raw.get("baggage"),"flight_metrics":metrics(legs)})
         except (KeyError,TypeError,ValueError,AttributeError):
             continue
     if payload["offers"] and not offers:
-        raise ValueError("No valid NOK round-trip flight offers")
+        raise ValueError("No valid round-trip flight offers in expected currency")
     return sorted(offers,key=lambda x:x["total_price"])
