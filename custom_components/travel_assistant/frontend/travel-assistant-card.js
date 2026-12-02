@@ -238,7 +238,7 @@ class TravelAssistantCard extends HTMLElement {
       const body=node("div",undefined,"body");body.append(node("p",hotel.hotel_name||"Hotell","hotel"),node("div",[hotel.destination_name,hotel.country_name,hotel.rating?hotel.rating+" ★":null,hotel.guest_rating?"Gjester "+hotel.guest_rating:null].filter(Boolean).join(" · "),"muted"));
       if(offer){
         body.append(node("div",money(offer.total_price),"price"),node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.number_of_nights+" netter",offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"));
-        if(offer.budget_match===true)body.append(node("div","Innenfor budsjett","positive"));
+        if(offer.budget_match===true)body.append(node("div",offer.original_currency?"Innenfor budsjett ved referansekurs":"Innenfor budsjett","positive"));
         showMarkets(body,offer);
         if(offer.room_type)body.append(node("div",offer.room_type,"muted"));
         const fm=offer.flight_metrics||{};
@@ -376,7 +376,7 @@ class TravelAssistantOverview extends HTMLElement {
         const body=node("div",undefined,"body");
         body.append(node("strong",hotel.hotel_name||"Reise"),node("div",[hotel.destination_name,hotel.country_name,hotel.rating?hotel.rating+" ★":null,hotel.guest_rating?"Gjester "+hotel.guest_rating:null].filter(Boolean).join(" · "),"muted"));
         body.append(node("div",offer?money(offer.total_price):"Ingen aktuell pris","price"));
-        if(offer){body.append(node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"),node("div",bagLabel(offer),"muted"));if(offer.baggage_warning)body.append(node("div","Total med ønsket bagasje ukjent"+(offer.potential_match?" · mulig budsjettreff":""),"muted"));if(offer.budget_match===true)body.append(node("div","Innenfor budsjett","muted"));if(offer.hotel_offer_count)body.append(node("div",offer.hotel_offer_count+" tilbud for hotellet","muted"));showMarkets(body,offer);}
+        if(offer){body.append(node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"),node("div",bagLabel(offer),"muted"));if(offer.baggage_warning)body.append(node("div","Total med ønsket bagasje ukjent"+(offer.potential_match?" · mulig budsjettreff":""),"muted"));if(offer.budget_match===true)body.append(node("div",offer.original_currency?"Innenfor budsjett ved referansekurs":"Innenfor budsjett","muted"));if(offer.hotel_offer_count)body.append(node("div",offer.hotel_offer_count+" tilbud for hotellet","muted"));showMarkets(body,offer);}
         const actions=node("div",undefined,"row"),link=safeUrl(offer?.url);
         if(link){const a=node("a","Se tilbud");a.href=link;a.target="_blank";a.rel="noopener noreferrer";actions.append(a);}
         const isSaved=saved.some(x=>x.hotel_key===item.hotel_key);
