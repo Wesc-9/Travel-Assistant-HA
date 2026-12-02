@@ -78,7 +78,7 @@ class NordicRates:
             try:
                 async with self.session.get(FX_URL,timeout=self.timeout,allow_redirects=False) as response:
                     if response.status!=200:raise ValueError("ECB HTTP error")
-                    data=await response.content.read(65537)
+                    data=await response.read()
                     if len(data)>65536:raise ValueError("ECB response too large")
                     stamp,rates=parse_rates(data,today)
                 self.cached=(now,stamp,rates)
