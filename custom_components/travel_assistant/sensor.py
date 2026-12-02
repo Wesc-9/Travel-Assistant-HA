@@ -35,7 +35,7 @@ class TravelSensor(TravelEntity, SensorEntity):
         if self.key == "search_status":
             return data.get("status") if self.coordinator.last_update_success else "api_error"
         if self.key == "matches":
-            return len(data.get("matches", [])) if data.get("status") in ("ok","partial") else None
+            return len(data.get("matches", [])) if data.get("status") == "ok" or (data.get("status") == "partial" and data.get("matches")) else None
         offers = data.get("offers", [])
         return offers[0]["total_price"] if offers else None
 

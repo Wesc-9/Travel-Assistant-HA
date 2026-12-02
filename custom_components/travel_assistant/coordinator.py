@@ -36,6 +36,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.last_success = None
         self.pool=hass.data[DOMAIN]["_pool"]
         self.last_search_stats={}
+        self.route_cursor=0
         interval=1440 if self.settings["watch_mode"]=="market" else self.settings["interval"]
         super().__init__(hass, _LOGGER, name=entry.title, update_interval=timedelta(minutes=interval))
 
@@ -93,6 +94,9 @@ class TravelCoordinator(DataUpdateCoordinator):
     async def _search(self, qs, today, fresh=False):
         combined = {}
         completed=0
+        if not fresh and qs:
+            offset=self.route_cursor%len(qs)
+            qs=qs[offset:]+qs[:offset]
         for q in qs:
             try:
                 results=await self._fetch(q,fresh=fresh)
@@ -111,6 +115,8 @@ class TravelCoordinator(DataUpdateCoordinator):
                     combined[key] = offer
         if not fresh:
             self.last_search_stats={"routes_completed":completed,"routes_total":len(qs)}
+            if qs:
+                self.route_cursor=(self.route_cursor+completed)%len(qs)
         if completed==0 and qs:
             raise DeferredSearch("No routes could be searched")
         return sorted(combined.values(), key=lambda o: o["total_price"])
@@ -135,6 +141,7 @@ class TravelCoordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self):
         today = dt_util.now().date()
+        self.last_search_stats={}
         if not self.settings["enabled"]:
             return {"status": "paused", "offers": [], "matches": []}
         qs = queries(self.settings, today)
@@ -177,7 +184,8 @@ class TravelCoordinator(DataUpdateCoordinator):
             except (sqlite3.Error,OSError):
                 self.history_error=True
                 _LOGGER.exception("Unable to persist price history; check disk space")
-            self.last_success = dt_util.utcnow()
+            if complete:
+                self.last_success = dt_util.utcnow()
             return {"status": "ok" if complete else "partial", "offers": offers[:10], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
         except DeferredSearch:
             self.last_search_stats={"routes_completed":0,"routes_total":len(qs)}

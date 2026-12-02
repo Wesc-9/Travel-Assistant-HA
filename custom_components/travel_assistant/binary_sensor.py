@@ -9,4 +9,6 @@ class TravelMatch(TravelEntity, BinarySensorEntity):
     @property
     def is_on(self):
         data = self.coordinator.data or {}
-        return bool(data.get("matches")) if data.get("status") == "ok" else None
+        if data.get("status") in ("ok","partial") and data.get("matches"):
+            return True
+        return False if data.get("status")=="ok" else None

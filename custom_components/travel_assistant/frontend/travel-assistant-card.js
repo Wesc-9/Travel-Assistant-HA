@@ -2,7 +2,7 @@
 const money = n => Number.isFinite(n) ? new Intl.NumberFormat("nb-NO",{style:"currency",currency:"NOK",maximumFractionDigits:0}).format(n) : "–";
 const safeUrl = value => { try { const u = new URL(value); return u.protocol === "https:" && !u.username && !u.password ? u.href : null; } catch { return null; } };
 const node = (tag, text, cls) => { const el=document.createElement(tag); if(text!==undefined)el.textContent=text; if(cls)el.className=cls; return el; };
-const states = {ok:"Oppdatert",paused:"Pauset",expired:"Utløpt",api_error:"API-feil",unavailable:"Utilgjengelig",unknown:"Ukjent"};
+const states = {partial:"Delvis søk – noen ruter gjenstår",deferred:"Utsatt – API-grense eller ventetid",ok:"Oppdatert",paused:"Pauset",expired:"Utløpt",api_error:"API-feil",unavailable:"Utilgjengelig",unknown:"Ukjent"};
 class TravelAssistantCard extends HTMLElement {
   setConfig(config) {
     if(!config.entity || !config.budget_entity || !config.favorites_entity || !config.status_entity || !config.refresh_entity) throw new Error("Velg entity, budget_entity, favorites_entity, status_entity og refresh_entity.");
@@ -64,7 +64,7 @@ class TravelAssistantCard extends HTMLElement {
     if(!this.shadowRoot)this.attachShadow({mode:"open"});
     const root=this.shadowRoot, c=this.config, h=this._hass;
     const price=h.states[c.entity], budget=h.states[c.budget_entity], fav=h.states[c.favorites_entity], status=h.states[c.status_entity];
-    const good=status?.state==="ok" && price && !["unavailable","unknown"].includes(price.state);
+    const good=["ok","partial"].includes(status?.state) && price && !["unavailable","unknown"].includes(price.state);
     const offers=good && Array.isArray(price.attributes.offers)?price.attributes.offers:[];
     const hotels=Array.isArray(fav?.attributes.hotels)?fav.attributes.hotels:[];
     const max=budget && !["unknown","unavailable"].includes(budget.state)?Number(budget.state):NaN;
@@ -89,8 +89,13 @@ class TravelAssistantCard extends HTMLElement {
     title.append(node("div","TRAVEL ASSISTANT · RESTPLASS.NO","eyebrow"),node("h2",c.title||"Mine reisesøk"));top.append(title);
     const refresh=node("button",this.busy?"Arbeider…":"Søk nå");refresh.disabled=!!this.busy||!h.states[c.refresh_entity];refresh.onclick=()=>this.action("button","press",{entity_id:c.refresh_entity});top.append(refresh);wrap.append(top);
     wrap.append(node("div",states[status?.state]||"Ukjent status","muted"));
+    const diag=status?.attributes||{};
+    if(diag.watch_mode==="market")wrap.append(node("div","Daglig markedsovervåking · ingen prisvarsler","muted"));
+    if(Number.isFinite(diag.routes_total))wrap.append(node("div",(diag.routes_completed||0)+" av "+diag.routes_total+" ruter kontrollert","muted"));
+    if(Number.isFinite(diag.requests_last_day))wrap.append(node("div","Felles API-bruk: "+diag.requests_last_day+" / "+diag.day_limit+" siste 24 timer · "+diag.cache_hits+" gjenbrukte søk","muted"));
+    if(diag.backoff_seconds>0)wrap.append(node("div","Leverandørpause: ca. "+Math.ceil(diag.backoff_seconds/60)+" min ved siste oppdatering","muted"));
     const stats=node("div",undefined,"stats");
-    for(const [label,value] of [["Laveste observerte pris",good?money(Number(price.state)):"–"],[budget?.attributes.budget_mode==="per_night"?"Makspris per natt":"Makspris",money(max)]]){
+    for(const [label,value] of [[status?.state==="partial"?"Laveste pris i kontrollerte ruter":"Laveste observerte pris",good?money(Number(price.state)):"–"],[budget?.attributes.budget_mode==="per_night"?"Makspris per natt":"Makspris",money(max)]]){
       const stat=node("div",undefined,"stat");stat.append(node("div",label,"muted"),node("div",value,"number"));stats.append(stat);
     }
     wrap.append(stats);
