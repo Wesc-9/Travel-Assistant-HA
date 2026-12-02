@@ -119,7 +119,7 @@ def queries(c, today):
         base["category"] = c["category"]
     for key, val in (("destination_name", c["destination"].strip()), ("hotel_name", c["hotel"].strip()), ("rating", c["stars"]), ("guest_rating", c["guest_rating"]), ("temp_air_day_min", 0 if historical(c) else c["temperature"]), ("temp_air_day_max", 0 if historical(c) else c.get("temperature_max",0)), ("temp_water", c.get("water_temperature", 0))):
         if val:
-            base[key] = val
+            base[key] = int(val) if key in ("temp_air_day_min","temp_air_day_max","temp_water") and float(val).is_integer() else val
     if c["board"] != "any":
         base["board_type"] = c["board"]
     if c["direct"]:

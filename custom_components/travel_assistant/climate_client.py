@@ -1,5 +1,6 @@
 """Shared persistent derived climate cache; bounded new area requests."""
 import asyncio
+from time import monotonic
 from aiohttp import ClientError
 from .climate import URL,baseline,cell_for,query,summarize,period_summary
 from .request_pool import DeferredSearch
@@ -9,7 +10,7 @@ class ClimateClient:
         self.pool,self.store=pool,store
         self.cache=None
         self.lock=asyncio.Lock()
-        self.failed=set()
+        self.failed={}
 
     async def evaluate(self,offer,today,budget):
         cell=cell_for(offer)
@@ -26,7 +27,9 @@ class ClimateClient:
                 result=period_summary(months,offer,years)
                 if result is not None:
                     return result
-            if budget[0]<=0 or (len(budget)>1 and key in budget[1]):
+            now=monotonic()
+            self.failed={k:v for k,v in self.failed.items() if v>now}
+            if budget[0]<=0 or key in self.failed or (len(budget)>1 and key in budget[1]):
                 return None
             budget[0]-=1
             if len(budget)>1:
@@ -34,7 +37,12 @@ class ClimateClient:
             try:
                 payload=await self.pool.fetch(URL,query(cell,years))
                 months=summarize(payload,years)
-            except (DeferredSearch,ClientError,ValueError,OSError,asyncio.TimeoutError):
+            except DeferredSearch:
+                budget[0]=0
+                return None
+            except (ClientError,ValueError,OSError,asyncio.TimeoutError):
+                self.failed[key]=monotonic()+3600
+                self.failed=dict(list(self.failed.items())[-512:])
                 return None
             self.cache.pop(key,None)
             self.cache[key]=months

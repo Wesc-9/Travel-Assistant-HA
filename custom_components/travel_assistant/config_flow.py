@@ -82,6 +82,10 @@ def normalize_locations(values):
     for key in ("origin_countries","airports","destination_airports","countries","excluded_countries"):
         if key in values:
             values[key]=canonical_codes(values[key])
+    for key in (*CLIMATE_SETTINGS,"water_temperature"):
+        value=values.get(key)
+        if type(value) is float and value.is_integer():
+            values[key]=int(value)
     return values
 
 def errors_for(hass,data):
