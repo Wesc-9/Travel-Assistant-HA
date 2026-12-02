@@ -42,7 +42,7 @@
           "carryon_bag": "Total cabin bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -72,7 +72,7 @@
           "airline_include": "Allowed marketing airlines (IATA, comma separated)",
           "airline_exclude": "Excluded marketing airlines (IATA, comma separated)",
           "weekly_digest": "Weekly summary",
-          "package_bag_reserve": "Baggage allowance for entire trip (NOK, your estimate)"
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -168,7 +168,7 @@
           "carryon_bag": "Total carry-on bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -192,7 +192,8 @@
           "quiet_end": "Quiet hours end",
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -240,7 +241,7 @@
           "carryon_bag": "Total carry-on bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -264,7 +265,8 @@
           "quiet_end": "Quiet hours end",
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -280,7 +282,7 @@
       },
       "travellers": {
         "title": "Travelers and baggage",
-        "description": "Choose travelers and desired baggage. Package baggage prices must be checked with the operator. Your allowance is an estimate used for budget checks, not the observed price. Requested bags without an allowance give unknown budget status.",
+        "description": "Choose travelers and desired baggage. Only confirmed baggage prices count as included. Show unknown prices with a warning or require confirmed baggage. Package baggage pricing is not documented.",
         "data": {
           "name": "Travel watch name",
           "enabled": "Enable monitoring",
@@ -312,7 +314,7 @@
           "carryon_bag": "Total cabin bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -338,7 +340,7 @@
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
           "weekly_digest": "Weekly summary",
-          "package_bag_reserve": "Baggage allowance for entire trip (NOK, your estimate)"
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -386,7 +388,7 @@
           "carryon_bag": "Total carry-on bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -406,7 +408,8 @@
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
-          "replace_historical_climate": "Switch to Restplass and remove previous historical climate requirements"
+          "replace_historical_climate": "Switch to Restplass and remove previous historical climate requirements",
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -454,7 +457,7 @@
           "carryon_bag": "Total cabin bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -480,9 +483,9 @@
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
           "weekly_digest": "Weekly summary",
-          "package_bag_reserve": "Baggage allowance for entire trip (NOK, your estimate)",
           "schedule_mode": "When should searches run?",
-          "search_times": "Fixed search times (HH:MM, comma separated)"
+          "search_times": "Fixed search times (HH:MM, comma separated)",
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -531,7 +534,7 @@
           "carryon_bag": "Total carry-on bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -555,7 +558,8 @@
           "quiet_end": "Quiet hours end",
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -609,7 +613,7 @@
       "invalid_nights": "Maximum nights must be at least the minimum.",
       "unsupported_type": "Travel type unavailable.",
       "invalid_mode": "Choose a valid monitoring mode.",
-      "too_many_pages": "Choose 1–3 pages and at most 24 requests per search.",
+      "too_many_pages": "Choose fewer result pages (1–10) or routes.",
       "hotel_access_required": "API key and storage confirmation required.",
       "invalid_hotel_ages": "Use ages 1–17, up to six children.",
       "invalid_hotel_interval": "Hotel searches require 1–8 adults and at least one day between searches.",
@@ -628,7 +632,7 @@
       "invalid_flight_filter": "Check flight filters and two-character airline IATA codes.",
       "invalid_quota": "Hourly limit must not exceed the daily limit.",
       "confirm_climate_replacement": "Confirm removal of previous historical climate requirements.",
-      "invalid_baggage": "Check baggage counts and allowance.",
+      "invalid_baggage": "Check baggage counts. Select at least one bag when requiring baggage or warning about missing baggage.",
       "invalid_schedule": "Use HH:MM and at least one hour between times.",
       "one_daily_search": "Choose one daily time for hotel or market mode."
     },
@@ -687,7 +691,7 @@
           "carryon_bag": "Total cabin bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -717,7 +721,7 @@
           "airline_include": "Allowed marketing airlines (IATA, comma separated)",
           "airline_exclude": "Excluded marketing airlines (IATA, comma separated)",
           "weekly_digest": "Weekly summary",
-          "package_bag_reserve": "Baggage allowance for entire trip (NOK, your estimate)"
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -804,7 +808,7 @@
           "carryon_bag": "Total carry-on bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -828,7 +832,8 @@
           "quiet_end": "Quiet hours end",
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -876,7 +881,7 @@
           "carryon_bag": "Total carry-on bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -900,7 +905,8 @@
           "quiet_end": "Quiet hours end",
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -916,7 +922,7 @@
       },
       "travellers": {
         "title": "Travelers and baggage",
-        "description": "Choose travelers and desired baggage. Package baggage prices must be checked with the operator. Your allowance is an estimate used for budget checks, not the observed price. Requested bags without an allowance give unknown budget status.",
+        "description": "Choose travelers and desired baggage. Only confirmed baggage prices count as included. Show unknown prices with a warning or require confirmed baggage. Package baggage pricing is not documented.",
         "data": {
           "name": "Travel watch name",
           "enabled": "Enable monitoring",
@@ -948,7 +954,7 @@
           "carryon_bag": "Total cabin bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -974,7 +980,7 @@
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
           "weekly_digest": "Weekly summary",
-          "package_bag_reserve": "Baggage allowance for entire trip (NOK, your estimate)"
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -1022,7 +1028,7 @@
           "carryon_bag": "Total carry-on bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -1042,7 +1048,8 @@
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
-          "replace_historical_climate": "Switch to Restplass and remove previous historical climate requirements"
+          "replace_historical_climate": "Switch to Restplass and remove previous historical climate requirements",
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -1090,7 +1097,7 @@
           "carryon_bag": "Total cabin bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -1116,9 +1123,9 @@
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
           "weekly_digest": "Weekly summary",
-          "package_bag_reserve": "Baggage allowance for entire trip (NOK, your estimate)",
           "schedule_mode": "When should searches run?",
-          "search_times": "Fixed search times (HH:MM, comma separated)"
+          "search_times": "Fixed search times (HH:MM, comma separated)",
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -1167,7 +1174,7 @@
           "carryon_bag": "Total carry-on bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
-          "package_pages": "Result pages per package route (10 offers per page)",
+          "package_pages": "Result pages (1–10, uses API quota)",
           "hotel_api_key": "SerpApi key (blank when editing = keep)",
           "hotel_storage_confirmed": "I have verified storage terms and allow local storage",
           "hotel_children_ages": "Children's ages 1–17, comma separated",
@@ -1191,7 +1198,8 @@
           "quiet_end": "Quiet hours end",
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "baggage_mode": "Baggage requirements"
         },
         "sections": {
           "country_filters": {
@@ -1269,7 +1277,7 @@
       "invalid_nights": "Maximum nights must be at least the minimum.",
       "unsupported_type": "Travel type unavailable.",
       "invalid_mode": "Choose a valid monitoring mode.",
-      "too_many_pages": "Choose 1–3 pages and at most 24 requests per search.",
+      "too_many_pages": "Choose fewer result pages (1–10) or routes.",
       "hotel_access_required": "API key and storage confirmation required.",
       "invalid_hotel_ages": "Use ages 1–17, up to six children.",
       "invalid_hotel_interval": "Hotel searches require 1–8 adults and at least one day between searches.",
@@ -1288,7 +1296,7 @@
       "invalid_flight_filter": "Check flight filters and two-character airline IATA codes.",
       "invalid_quota": "Hourly limit must not exceed the daily limit.",
       "confirm_climate_replacement": "Confirm removal of previous historical climate requirements.",
-      "invalid_baggage": "Check baggage counts and allowance.",
+      "invalid_baggage": "Check baggage counts. Select at least one bag when requiring baggage or warning about missing baggage.",
       "invalid_schedule": "Use HH:MM and at least one hour between times.",
       "one_daily_search": "Choose one daily time for hotel or market mode."
     },
@@ -1392,6 +1400,13 @@
         "interval": "At intervals",
         "fixed": "Fixed times",
         "manual": "Manual only"
+      }
+    },
+    "baggage_mode": {
+      "options": {
+        "any": "No baggage requirement",
+        "required": "Require baggage included",
+        "warn": "Include unknown baggage prices with warning"
       }
     }
   },
@@ -1566,6 +1581,27 @@
       "fields": {
         "entity_id": {
           "name": "Watch sensor"
+        }
+      }
+    },
+    "get_results": {
+      "name": "Get travel results",
+      "description": "Read observed results in pages of 50, without provider calls.",
+      "fields": {
+        "entity_id": {
+          "name": "Travel watch"
+        },
+        "offset": {
+          "name": "Offset"
+        },
+        "within_budget": {
+          "name": "Confirmed budget matches only"
+        },
+        "group_hotels": {
+          "name": "Group by hotel"
+        },
+        "snapshot": {
+          "name": "Search snapshot"
         }
       }
     }

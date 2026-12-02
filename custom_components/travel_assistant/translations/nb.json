@@ -42,7 +42,7 @@
           "carryon_bag": "Antall håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -72,7 +72,7 @@
           "airline_include": "Tillatte markedsførende flyselskap (IATA, komma)",
           "airline_exclude": "Ekskluderte markedsførende flyselskap (IATA, komma)",
           "weekly_digest": "Ukentlig oppsummering",
-          "package_bag_reserve": "Bagasjereserve for hele reisen (kr, eget estimat)"
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -168,7 +168,7 @@
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -192,7 +192,8 @@
           "quiet_end": "Stilleperiode til",
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
+          "digest_hour": "Oppsummering etter klokkeslett (time)",
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -240,7 +241,7 @@
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -264,7 +265,8 @@
           "quiet_end": "Stilleperiode til",
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
+          "digest_hour": "Oppsummering etter klokkeslett (time)",
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -280,7 +282,7 @@
       },
       "travellers": {
         "title": "Reisende og bagasje",
-        "description": "Velg reisende og ønsket bagasje. Ved pakkereiser må bagasjepris bekreftes hos arrangøren. Egen bagasjereserve er et estimat som legges til budsjettkontrollen, ikke den observerte prisen. Ønsket bagasje uten reserve gir ukjent budsjettstatus.",
+        "description": "Velg reisende og ønsket bagasje. Kun bekreftet bagasjepris teller som inkludert. Vis ukjent pris med advarsel eller krev bekreftet bagasje. Pakkereiser mangler dokumentert bagasjepris.",
         "data": {
           "name": "Navn på reisevarselet",
           "enabled": "Aktiv overvåking",
@@ -312,7 +314,7 @@
           "carryon_bag": "Antall håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -338,7 +340,7 @@
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "weekly_digest": "Ukentlig oppsummering",
-          "package_bag_reserve": "Bagasjereserve for hele reisen (kr, eget estimat)"
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -386,7 +388,7 @@
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -406,7 +408,8 @@
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
-          "replace_historical_climate": "Bytt til Restplass og fjern tidligere historiske klimakrav"
+          "replace_historical_climate": "Bytt til Restplass og fjern tidligere historiske klimakrav",
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -454,7 +457,7 @@
           "carryon_bag": "Antall håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -480,9 +483,9 @@
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "weekly_digest": "Ukentlig oppsummering",
-          "package_bag_reserve": "Bagasjereserve for hele reisen (kr, eget estimat)",
           "schedule_mode": "Når skal søket kjøres?",
-          "search_times": "Faste søketidspunkter (HH:MM, komma)"
+          "search_times": "Faste søketidspunkter (HH:MM, komma)",
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -531,7 +534,7 @@
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -555,7 +558,8 @@
           "quiet_end": "Stilleperiode til",
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
+          "digest_hour": "Oppsummering etter klokkeslett (time)",
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -609,7 +613,7 @@
       "invalid_nights": "Maks antall netter må være minst like stort som minimum.",
       "unsupported_type": "Reisetypen er ikke tilgjengelig.",
       "invalid_mode": "Velg gyldig overvåkingsmodus.",
-      "too_many_pages": "Velg 1–3 sider og maks 24 forespørsler per søk.",
+      "too_many_pages": "Velg færre resultatsider (1–10) eller færre ruter.",
       "hotel_access_required": "API-nøkkel og bekreftelse på prislagring kreves.",
       "invalid_hotel_ages": "Bruk 1–17 år, maks seks barn.",
       "invalid_hotel_interval": "Hotellsøk krever 1–8 voksne og minst ett døgn mellom søk.",
@@ -628,7 +632,7 @@
       "invalid_flight_filter": "Kontroller flyfiltre og flyselskapenes IATA-koder (to tegn).",
       "invalid_quota": "Timegrensen må være lavere enn eller lik døgnets grense.",
       "confirm_climate_replacement": "Bekreft at tidligere historiske klimakrav skal fjernes.",
-      "invalid_baggage": "Kontroller antall bagasjekolli og bagasjereserve.",
+      "invalid_baggage": "Kontroller antall kolli. Ved krav om bagasje eller advarsel må minst ett kolli velges.",
       "invalid_schedule": "Bruk HH:MM og minst én time mellom klokkeslettene.",
       "one_daily_search": "Velg ett daglig klokkeslett for hotell- eller markedsmodus."
     },
@@ -687,7 +691,7 @@
           "carryon_bag": "Antall håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -717,7 +721,7 @@
           "airline_include": "Tillatte markedsførende flyselskap (IATA, komma)",
           "airline_exclude": "Ekskluderte markedsførende flyselskap (IATA, komma)",
           "weekly_digest": "Ukentlig oppsummering",
-          "package_bag_reserve": "Bagasjereserve for hele reisen (kr, eget estimat)"
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -804,7 +808,7 @@
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -828,7 +832,8 @@
           "quiet_end": "Stilleperiode til",
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
+          "digest_hour": "Oppsummering etter klokkeslett (time)",
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -876,7 +881,7 @@
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -900,7 +905,8 @@
           "quiet_end": "Stilleperiode til",
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
+          "digest_hour": "Oppsummering etter klokkeslett (time)",
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -916,7 +922,7 @@
       },
       "travellers": {
         "title": "Reisende og bagasje",
-        "description": "Velg reisende og ønsket bagasje. Ved pakkereiser må bagasjepris bekreftes hos arrangøren. Egen bagasjereserve er et estimat som legges til budsjettkontrollen, ikke den observerte prisen. Ønsket bagasje uten reserve gir ukjent budsjettstatus.",
+        "description": "Velg reisende og ønsket bagasje. Kun bekreftet bagasjepris teller som inkludert. Vis ukjent pris med advarsel eller krev bekreftet bagasje. Pakkereiser mangler dokumentert bagasjepris.",
         "data": {
           "name": "Navn på reisevarselet",
           "enabled": "Aktiv overvåking",
@@ -948,7 +954,7 @@
           "carryon_bag": "Antall håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -974,7 +980,7 @@
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "weekly_digest": "Ukentlig oppsummering",
-          "package_bag_reserve": "Bagasjereserve for hele reisen (kr, eget estimat)"
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -1022,7 +1028,7 @@
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -1042,7 +1048,8 @@
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
-          "replace_historical_climate": "Bytt til Restplass og fjern tidligere historiske klimakrav"
+          "replace_historical_climate": "Bytt til Restplass og fjern tidligere historiske klimakrav",
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -1090,7 +1097,7 @@
           "carryon_bag": "Antall håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -1116,9 +1123,9 @@
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "weekly_digest": "Ukentlig oppsummering",
-          "package_bag_reserve": "Bagasjereserve for hele reisen (kr, eget estimat)",
           "schedule_mode": "Når skal søket kjøres?",
-          "search_times": "Faste søketidspunkter (HH:MM, komma)"
+          "search_times": "Faste søketidspunkter (HH:MM, komma)",
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -1167,7 +1174,7 @@
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "package_pages": "Antall resultatsider (1–10, bruker API-kvote)",
           "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
           "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
           "hotel_children_ages": "Barns alder 1–17, kommaseparert",
@@ -1191,7 +1198,8 @@
           "quiet_end": "Stilleperiode til",
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
+          "digest_hour": "Oppsummering etter klokkeslett (time)",
+          "baggage_mode": "Krav til bagasje"
         },
         "sections": {
           "country_filters": {
@@ -1269,7 +1277,7 @@
       "invalid_nights": "Maks antall netter må være minst like stort som minimum.",
       "unsupported_type": "Reisetypen er ikke tilgjengelig.",
       "invalid_mode": "Velg gyldig overvåkingsmodus.",
-      "too_many_pages": "Velg 1–3 sider og maks 24 forespørsler per søk.",
+      "too_many_pages": "Velg færre resultatsider (1–10) eller færre ruter.",
       "hotel_access_required": "API-nøkkel og bekreftelse på prislagring kreves.",
       "invalid_hotel_ages": "Bruk 1–17 år, maks seks barn.",
       "invalid_hotel_interval": "Hotellsøk krever 1–8 voksne og minst ett døgn mellom søk.",
@@ -1288,7 +1296,7 @@
       "invalid_flight_filter": "Kontroller flyfiltre og flyselskapenes IATA-koder (to tegn).",
       "invalid_quota": "Timegrensen må være lavere enn eller lik døgnets grense.",
       "confirm_climate_replacement": "Bekreft at tidligere historiske klimakrav skal fjernes.",
-      "invalid_baggage": "Kontroller antall bagasjekolli og bagasjereserve.",
+      "invalid_baggage": "Kontroller antall kolli. Ved krav om bagasje eller advarsel må minst ett kolli velges.",
       "invalid_schedule": "Bruk HH:MM og minst én time mellom klokkeslettene.",
       "one_daily_search": "Velg ett daglig klokkeslett for hotell- eller markedsmodus."
     },
@@ -1392,6 +1400,13 @@
         "interval": "Med intervall",
         "fixed": "Faste klokkeslett",
         "manual": "Kun manuelt"
+      }
+    },
+    "baggage_mode": {
+      "options": {
+        "any": "Ingen krav til bagasje",
+        "required": "Krev bagasje inkludert",
+        "warn": "Inkluder ukjent bagasjepris med advarsel"
       }
     }
   },
@@ -1566,6 +1581,27 @@
       "fields": {
         "entity_id": {
           "name": "Reisevarselsensor"
+        }
+      }
+    },
+    "get_results": {
+      "name": "Hent alle reisetreff",
+      "description": "Henter observerte treff i sider på 50, uten nye API-kall.",
+      "fields": {
+        "entity_id": {
+          "name": "Reisevarsel"
+        },
+        "offset": {
+          "name": "Startposisjon"
+        },
+        "within_budget": {
+          "name": "Kun bekreftede budsjettreff"
+        },
+        "group_hotels": {
+          "name": "Grupper etter hotell"
+        },
+        "snapshot": {
+          "name": "Søkeversjon"
         }
       }
     }
