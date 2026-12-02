@@ -45,7 +45,18 @@ def ages(c):
         raise ValueError("invalid_hotel_ages")
     return result
 
+MARKETS={"no":"Norge","se":"Sverige","dk":"Danmark","fi":"Finland","de":"Tyskland","uk":"Storbritannia","nl":"Nederland","fr":"Frankrike","es":"Spania","it":"Italia","pl":"Polen","us":"USA","ae":"Emiratene"}
+
+def markets(c):
+    values=c.get("hotel_markets",[])
+    if not isinstance(values,list) or any(not isinstance(v,str) or v not in MARKETS for v in values):
+        raise ValueError("invalid_markets")
+    selected=list(dict.fromkeys(["no",*values]))
+    if len(selected)>5:raise ValueError("invalid_markets")
+    return selected
+
 def validate_hotel(c,today):
+    markets(c)
     if not c.get("hotel_api_key","").strip() or not c.get("hotel_storage_confirmed"):
         raise ValueError("hotel_access_required")
     if not c.get("destination","").strip() or not c.get("name","").strip():
@@ -82,13 +93,13 @@ def hotel_queries(c,today):
     if a:params["children_ages"]=",".join(map(str,a))
     if c["stars"]:params["hotel_class"]=",".join(map(str,range(max(2,c["stars"]),6)))
     if c.get("hotel_free_cancellation"):params["free_cancellation"]="true"
-    return [list(params.items())]
+    return [list({**params,"gl":market,**({"geo_search":"true"} if market!="no" else {})}.items()) for market in markets(c)]
 
 def parse_hotels(payload,params,c):
     if not isinstance(payload,dict) or payload.get("error") or (payload.get("search_metadata") or {}).get("status")!="Success":
         raise ValueError("Hotel provider returned an unsuccessful search")
     echo=payload.get("search_parameters") or {}
-    if any(str(echo.get(k))!=str(params[k]) for k in ("currency","check_in_date","check_out_date","adults","children")):
+    if any(str(echo.get(k))!=str(params[k]) for k in ("currency","gl","check_in_date","check_out_date","adults","children")):
         raise ValueError("Hotel response does not confirm currency, dates and party")
     if ages(c) and str(echo.get("children_ages"))!=params["children_ages"]:
         raise ValueError("Hotel response does not confirm child ages")
@@ -125,8 +136,8 @@ def parse_hotels(payload,params,c):
             distance=distance_km(center,gps)
             if distance>c.get("hotel_radius_km",2):continue
         key=sha256(("serpapi:"+token).encode()).hexdigest()
-        link="https://www.google.com/travel/search?"+urlencode({"q":name+" "+c["destination"],"checkin":params["check_in_date"],"checkout":params["check_out_date"]})
-        offer={"travel_type":"hotel","provider":"serpapi","hotel_key":key,"hotel_name":name,"destination_name":c["destination"],"departure_date":params["check_in_date"],"return_date":params["check_out_date"],"number_of_nights":(date.fromisoformat(params["check_out_date"])-date.fromisoformat(params["check_in_date"])).days,"origin_airport_code":"","supplier_name":"Google Hotels via SerpApi","total_price":ceil(price),"currency":"NOK","url":link,"features":features,"tax_status":"included_in_reported_total","price_type":"lowest_reported_stay_total","free_cancellation":raw.get("free_cancellation") is True}
+        link="https://www.google.com/travel/search?"+urlencode({"q":name+" "+c["destination"],"checkin":params["check_in_date"],"checkout":params["check_out_date"],"gl":params["gl"],"curr":"NOK","hl":"en"})
+        offer={"travel_type":"hotel","provider":"serpapi","sales_market":params["gl"],"hotel_key":key,"hotel_name":name,"destination_name":c["destination"],"departure_date":params["check_in_date"],"return_date":params["check_out_date"],"number_of_nights":(date.fromisoformat(params["check_out_date"])-date.fromisoformat(params["check_in_date"])).days,"origin_airport_code":"","supplier_name":"Google Hotels via SerpApi","total_price":ceil(price),"currency":"NOK","url":link,"features":features,"tax_status":"included_in_reported_total","price_type":"lowest_reported_stay_total","free_cancellation":raw.get("free_cancellation") is True}
         if gps is not None:offer.update(latitude=gps[0],longitude=gps[1])
         if distance is not None:offer.update(distance_km=round(distance,3),distance_reference=c["hotel_reference"].strip(),radius_km=c.get("hotel_radius_km",2))
         if type(stars) in (int,float) and 0<=stars<=5:offer["rating"]=stars
@@ -135,3 +146,19 @@ def parse_hotels(payload,params,c):
         if isinstance(images,list) and images and isinstance(images[0],dict) and https_url(images[0].get("thumbnail")):offer["hotel_image"]=images[0]["thumbnail"]
         offers.append(offer)
     return sorted(offers,key=lambda o:o["total_price"])
+
+def market_observations(offers):
+    """Same property token and stay; room, supplier and terms not guaranteed identical."""
+    grouped={}
+    for o in offers:
+        if o.get("travel_type")!="hotel" or not o.get("hotel_key"):continue
+        key=tuple(o.get(k) for k in ("hotel_key","departure_date","return_date","free_cancellation","price_type"))
+        prices=grouped.setdefault(key,{})
+        market=o.get("sales_market","no")
+        prices[market]=min(o["total_price"],prices.get(market,o["total_price"]))
+    for o in offers:
+        if o.get("travel_type")!="hotel":continue
+        key=tuple(o.get(k) for k in ("hotel_key","departure_date","return_date","free_cancellation","price_type"))
+        prices=grouped.get(key,{})
+        if len(prices)>1:
+            o["market_prices"]=[{"market":m,"price":v} for m,v in sorted(prices.items(),key=lambda x:x[1])]
