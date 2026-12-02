@@ -211,7 +211,7 @@ class Archive:
             keys=self._keys(db,scope,key)
             marks=",".join("?" for _ in keys)
             points=self._daily(db,keys,start,end)
-            weekly=[[week,low] for week,low in db.execute(f"SELECT week,min(low) FROM weekly WHERE key IN ({marks}) AND last_day>=? AND week<=? GROUP BY week ORDER BY week",(*keys,start,end))] if days>self.policy["daily_days"] else []
+            weekly=[[week,low] for week,low in db.execute(f"SELECT week,min(low) FROM weekly WHERE key IN ({marks}) AND last_day>=? AND week<=? GROUP BY week ORDER BY week",(*keys,start,end))] 
             highs=[x[0] for x in db.execute(f"SELECT max(high) FROM daily WHERE key IN ({marks}) AND day>=? AND day<=?",(*keys,start,end)) if x[0] is not None]
             if weekly:
                 highs += [x[0] for x in db.execute(f"SELECT max(high) FROM weekly WHERE key IN ({marks}) AND last_day>=? AND week<=?",(*keys,start,end)) if x[0] is not None]
