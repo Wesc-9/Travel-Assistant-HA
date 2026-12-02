@@ -48,13 +48,14 @@ class TravelAssistantCard extends HTMLElement {
     panel.append(node("div", "Laveste "+money(d.lowest)+" · Median "+money(d.median)+" · Høyeste "+money(d.highest),"muted"));
     const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
     svg.setAttribute("viewBox","0 0 320 130");svg.setAttribute("width","100%");svg.setAttribute("role","img");svg.setAttribute("aria-label","Observerte laveste dagspriser");
-    const end=Date.now(), start=end-(view.days-1)*86400000, range=Math.max(1,d.highest-d.lowest);
+    const end=Date.now(), start=end-(view.days-1)*86400000, chartHigh=Math.max(...pts.map(p=>p[1]),Number.isFinite(d.highest)?d.highest:0), range=Math.max(1,chartHigh-d.lowest);
     let previous=null;
     for(const [day,price] of pts){
       const stamp=Date.parse(day+"T12:00:00Z"),x=Math.max(8,Math.min(312,8+304*(stamp-start)/Math.max(86400000,end-start))),y=112-94*(price-d.lowest)/range;
       if(previous&&Math.round((stamp-previous.stamp)/86400000)===1){const line=document.createElementNS(svg.namespaceURI,"line");for(const [k,v] of Object.entries({x1:previous.x,y1:previous.y,x2:x,y2:y,stroke:"var(--primary-color)","stroke-width":2}))line.setAttribute(k,v);svg.append(line);}
       const dot=document.createElementNS(svg.namespaceURI,"circle");for(const [k,v] of Object.entries({cx:x,cy:y,r:2.4,fill:"var(--primary-color)"}))dot.setAttribute(k,v);const title=document.createElementNS(svg.namespaceURI,"title");title.textContent=day+" · "+money(price);dot.append(title);svg.append(dot);previous={x,y,stamp};
     }
+    if(view.days===7&&Array.isArray(d.intraday)&&d.intraday.length){const detail=node("details");detail.append(node("summary","Prisendringer siste 7 dager ("+d.intraday.length+")"));for(const [at,price] of d.intraday.slice(-100).reverse())detail.append(node("div",new Date(at).toLocaleString("nb-NO")+" · "+money(price),"muted"));panel.append(detail);}
     panel.append(svg,node("div",d.days_observed+" observerte dager · "+(d.weeks_observed||0)+" uker med eldre ukesdata","muted"),node("div","Kun observerte priser. Eldre uker viser ukens laveste pris. Manglende dager fylles ikke inn.","muted"),node("div","Prisrekord: "+money(d.all_time_low)+" · Database: "+(Number.isFinite(d.database_bytes)?(d.database_bytes/1048576).toFixed(1)+" MB":"–"),"muted"));
     return panel;
   }

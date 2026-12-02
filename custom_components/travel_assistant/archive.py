@@ -58,8 +58,8 @@ class Archive:
               );
               CREATE TABLE IF NOT EXISTS daily (
                 key TEXT REFERENCES series(key) ON DELETE CASCADE, day TEXT,
-                low INTEGER NOT NULL, high INTEGER NOT NULL, last INTEGER NOT NULL,
-                last_at TEXT NOT NULL, PRIMARY KEY(key,day)
+                low INTEGER NOT NULL, high INTEGER, last INTEGER,
+                last_at TEXT, PRIMARY KEY(key,day)
               ) WITHOUT ROWID;
               CREATE INDEX IF NOT EXISTS daily_day ON daily(day);
               CREATE TABLE IF NOT EXISTS detail (
@@ -69,13 +69,13 @@ class Archive:
               CREATE INDEX IF NOT EXISTS detail_day ON detail(day);
               CREATE TABLE IF NOT EXISTS weekly (
                 key TEXT REFERENCES series(key) ON DELETE CASCADE, week TEXT,
-                low INTEGER NOT NULL, high INTEGER NOT NULL, last INTEGER NOT NULL,
+                low INTEGER NOT NULL, high INTEGER, last INTEGER,
                 last_day TEXT NOT NULL, PRIMARY KEY(key,week)
               ) WITHOUT ROWID;
               CREATE INDEX IF NOT EXISTS weekly_week ON weekly(week);
               CREATE TABLE IF NOT EXISTS records (
                 key TEXT PRIMARY KEY REFERENCES series(key) ON DELETE CASCADE,
-                low INTEGER NOT NULL, high INTEGER NOT NULL, low_day TEXT NOT NULL, high_day TEXT NOT NULL
+                low INTEGER NOT NULL, high INTEGER, low_day TEXT NOT NULL, high_day TEXT
               );
               CREATE TABLE IF NOT EXISTS aliases (
                 scope TEXT, old_key TEXT, key TEXT REFERENCES series(key) ON DELETE CASCADE,
@@ -87,20 +87,20 @@ class Archive:
             """)
 
     @staticmethod
-    def _record(db,key,day,at,price,hotel=None,name=None,destination=None,detail=True):
+    def _record(db,key,day,at,price,hotel=None,name=None,destination=None,detail=True,legacy=False):
         db.execute("""INSERT INTO series VALUES(?,?,?,?,?,?)
           ON CONFLICT(key) DO UPDATE SET first_day=min(first_day,excluded.first_day),
           last_day=max(last_day,excluded.last_day), hotel=coalesce(excluded.hotel,hotel),
           name=coalesce(excluded.name,name),destination=coalesce(excluded.destination,destination)""",
           (key,hotel,name,destination,day,day))
         db.execute("""INSERT INTO daily VALUES(?,?,?,?,?,?)
-          ON CONFLICT(key,day) DO UPDATE SET low=min(low,excluded.low),high=max(high,excluded.high),
-          last=CASE WHEN excluded.last_at>=last_at THEN excluded.last ELSE last END,
-          last_at=max(last_at,excluded.last_at)""",(key,day,price,price,price,at))
+          ON CONFLICT(key,day) DO UPDATE SET low=min(low,excluded.low),high=CASE WHEN excluded.high IS NULL THEN high WHEN high IS NULL THEN excluded.high ELSE max(high,excluded.high) END,
+          last=CASE WHEN excluded.last_at IS NOT NULL AND (last_at IS NULL OR excluded.last_at>=last_at) THEN excluded.last ELSE last END,
+          last_at=CASE WHEN excluded.last_at IS NULL THEN last_at WHEN last_at IS NULL THEN excluded.last_at ELSE max(last_at,excluded.last_at) END""",(key,day,price,None if legacy else price,None if legacy else price,None if legacy else at))
         db.execute("""INSERT INTO records VALUES(?,?,?,?,?)
           ON CONFLICT(key) DO UPDATE SET low_day=CASE WHEN excluded.low<low THEN excluded.low_day ELSE low_day END,
-          high_day=CASE WHEN excluded.high>high THEN excluded.high_day ELSE high_day END,
-          low=min(low,excluded.low),high=max(high,excluded.high)""",(key,price,price,day,day))
+          high_day=CASE WHEN excluded.high IS NOT NULL AND (high IS NULL OR excluded.high>high) THEN excluded.high_day ELSE high_day END,
+          low=min(low,excluded.low),high=CASE WHEN excluded.high IS NULL THEN high WHEN high IS NULL THEN excluded.high ELSE max(high,excluded.high) END""",(key,price,None if legacy else price,day,None if legacy else day))
         if detail:
             previous=db.execute("SELECT price FROM detail WHERE key=? ORDER BY at DESC LIMIT 1",(key,)).fetchone()
             if previous is None or previous[0]!=price:
@@ -126,7 +126,7 @@ class Archive:
                         continue
                     if not today-timedelta(days=364)<=observed<=today or type(price) is not int or price<=0:
                         continue
-                    self._record(db,legacy_key(scope,key),day,day+"T00:00:00Z",price,detail=False)
+                    self._record(db,legacy_key(scope,key),day,day+"T00:00:00Z",price,detail=False,legacy=True)
             db.execute("INSERT INTO migrations VALUES(?)",(entry,))
 
     def set_favorites(self,entry,hotels):
@@ -155,9 +155,6 @@ class Archive:
         oldest=(today-timedelta(days=RETENTION_DAYS-1)).isoformat()
         db.execute("DELETE FROM detail WHERE day<?",(detail_cut,))
         # Only roll non-favorites after a year. Keep favorites' daily points up to five years.
-        rows=db.execute("""SELECT d.key,d.day,d.low,d.high,d.last FROM daily d JOIN series s ON s.key=d.key
-          WHERE d.day<? AND (s.hotel IS NULL OR NOT EXISTS(SELECT 1 FROM favorites f WHERE f.hotel=s.hotel))
-          ORDER BY d.day""",(daily_cut,))
         # SQLite strftime week start Monday, including Sunday and year boundaries.
         db.execute("""INSERT INTO weekly(key,week,low,high,last,last_day)
           SELECT d.key,date(d.day,'-' || ((CAST(strftime('%w',d.day) AS INTEGER)+6)%7) || ' days'),
@@ -170,7 +167,7 @@ class Archive:
             ON maxday.key=d.key AND maxday.wk=date(d.day,'-' || ((CAST(strftime('%w',d.day) AS INTEGER)+6)%7) || ' days')
           WHERE d.day<? AND (s.hotel IS NULL OR NOT EXISTS(SELECT 1 FROM favorites f WHERE f.hotel=s.hotel))
           GROUP BY d.key,maxday.wk
-          ON CONFLICT(key,week) DO UPDATE SET low=min(low,excluded.low),high=max(high,excluded.high),
+          ON CONFLICT(key,week) DO UPDATE SET low=min(low,excluded.low),high=CASE WHEN excluded.high IS NULL THEN high WHEN high IS NULL THEN excluded.high ELSE max(high,excluded.high) END,
           last=CASE WHEN excluded.last_day>=last_day THEN excluded.last ELSE last END,last_day=max(last_day,excluded.last_day)""",(daily_cut,daily_cut))
         db.execute("""DELETE FROM daily WHERE day<? AND key IN (SELECT key FROM series s WHERE
           s.hotel IS NULL OR NOT EXISTS(SELECT 1 FROM favorites f WHERE f.hotel=s.hotel))""",(daily_cut,))
@@ -220,6 +217,8 @@ class Archive:
                 summary["lowest"]=min([p[1] for p in points+weekly])
                 summary["median"]=None # daily and weekly lows are not equivalent samples
             summary["highest"]=max(highs) if highs else None
+            if summary["lowest"] is not None and (summary["highest"] is None or summary["highest"]<summary["lowest"]):
+                summary["highest"]=None
             return {**summary,"points":points,"weekly_points":weekly,"intraday":intraday,"weeks_observed":len(weekly),"all_time_low":alltime[0],"all_time_high":alltime[1],"days":days,"currency":"NOK","database_bytes":self.size()}
 
     def size(self):

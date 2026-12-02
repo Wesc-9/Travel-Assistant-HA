@@ -53,7 +53,11 @@ class TravelCoordinator(DataUpdateCoordinator):
         if isinstance(favorites, dict):
             self.favorites = {k:v for k,v in favorites.items() if isinstance(k,str) and isinstance(v,dict)}
         if not self.history_error:
-            await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,list(self.favorites))
+            try:
+                await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,list(self.favorites))
+            except (sqlite3.Error,OSError):
+                self.history_error=True
+                _LOGGER.exception("Could not load favorite protection")
 
     async def async_toggle_favorite(self, key):
         async with self.favorite_lock:

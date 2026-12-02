@@ -50,6 +50,7 @@ class ArchiveTest(unittest.TestCase):
         raw={scope+":"+self.o["history_key"]:{"2026-11-30":15000}}
         self.db.migrate("entry",raw,self.today)
         self.db.migrate("entry",raw,self.today)
+        self.assertIsNone(self.db.read(scope,self.o["history_key"],self.today,30)["highest"])
         self.record(scope,self.today,10000)
         result=self.db.read(scope,self.o["history_key"],self.today,30)
         self.assertEqual(result["points"],[["2026-11-30",15000],["2026-12-02",10000]])
