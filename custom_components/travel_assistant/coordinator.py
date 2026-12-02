@@ -20,7 +20,7 @@ from .form_input import WATCH_SETTINGS, quiet_now
 from .schedule import configured_times
 from .offer_analysis import alternatives
 from .archive import Archive
-from .search import baggage_info, budget_price
+from .search import baggage_info, budget_price, potential_match, baggage_warning
 from .search import URL, queries, parse, identity, satisfies_filters, matching, total_budget, notify_services, DEFAULTS
 
 _LOGGER = logging.getLogger(__name__)
@@ -165,6 +165,8 @@ class TravelCoordinator(DataUpdateCoordinator):
                 attempted_groups[kind]+=1
                 completed_groups[kind]+=1
             for offer in results:
+                if offer.get("travel_type")=="flight":
+                    offer["base_fare_without_checked_bag"]=not dict(q).get("checked_bag",0)
                 if hybrid and kind=="broad" and AIRPORTS.get(offer.get("origin_airport_code"),(None,None))[0]!="NO":
                     continue
                 if not satisfies_filters(offer, self.settings, today):
@@ -218,7 +220,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         key=identity(offer)
         drop = self.comparisons.get(key,{}).get("discount_percent")
         record=self.comparisons.get(key,{}).get("new_record",False)
-        return ((self.settings.get("record_alert") and record) or matching(offer,self.settings) or (self.settings["price_drop_percent"] and drop is not None and drop>=self.settings["price_drop_percent"])) and offer["total_price"] < self.sent.get(self.alert_key(offer),float("inf"))
+        return ((self.settings.get("record_alert") and record) or matching(offer,self.settings) or potential_match(offer,self.settings) or (self.settings["price_drop_percent"] and drop is not None and drop>=self.settings["price_drop_percent"])) and offer["total_price"] < self.sent.get(self.alert_key(offer),float("inf"))
 
     async def _compare(self,offers,today):
         try:
@@ -278,6 +280,8 @@ class TravelCoordinator(DataUpdateCoordinator):
                 offer["comparison"] = self.comparisons.get(identity(offer),{})
                 offer["budget_match"]=matching(offer,self.settings)
                 offer["budget_price"]=budget_price(offer,self.settings)
+                offer["potential_match"]=potential_match(offer,self.settings)
+                offer["baggage_warning"]=baggage_warning(offer,self.settings)
                 if identity(offer) in options:offer["alternatives"]=options[identity(offer)]
             try:
                 if self.history_error:
@@ -296,7 +300,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             if self.schedule_mode=="interval" and self.settings.get("adaptive_polling") and self.settings["watch_mode"]!="market" and not candidates and complete:
                 self.update_interval=timedelta(minutes=min(1440,self.base_interval*2))
             await self._digest(offers,dt_util.now())
-            return {"status": "ok" if complete else "partial", "offers": offers[:25], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
+            return {"status": "ok" if complete else "partial", "offers": offers, "snapshot":dt_util.utcnow().isoformat(), "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
         except DeferredSearch:
             if self.schedule_mode=="interval" and self.settings.get("adaptive_polling"):
                 self.update_interval=timedelta(minutes=min(1440,self.base_interval*2))
@@ -341,13 +345,20 @@ class TravelCoordinator(DataUpdateCoordinator):
         price = offer["total_price"]
         title = f"Ny prisrekord: {offer['hotel_name']}" if self.settings.get("record_alert") and self.comparisons.get(identity(offer),{}).get("new_record") else f"Reisetilbud: {offer['hotel_name']}" if matching(offer,self.settings) else f"Prisfall: {offer['hotel_name']}"
         bag=offer.get("bag_info",{})
-        bag_text=(f"Bagasje medregnet: {bag['checked_bags']} innsjekket, {bag['carryon_bags']} håndbagasje; {bag['fee_amount']} kr av totalprisen." if bag.get("status")=="included" else "Ekstra bagasje ikke etterspurt i søket." if bag.get("status")=="not_requested" else "Bagasje: ukjent, sjekk arrangør.")
-        if offer.get("travel_type")=="hotel":
-            bag_text="Kun hotell. Rapportert pris inkluderer oppgitte skatter og gebyrer; sjekk bestillingssiden."
-        if bag.get("status")=="estimated":
-            bag_text=f"Bagasje ikke bekreftet. Din reserve: {bag['reserve_nok']:,} kr; estimert total {price+bag['reserve_nok']:,} kr. Sjekk arrangøren."
-        elif bag.get("status")=="requested_unknown":
-            bag_text="Ønsket bagasje er ikke bekreftet eller priset. Totalbudsjett med bagasje er ukjent."
+        status=bag.get("status")
+        if status=="included":
+            bag_text=f"Bagasje medregnet: {bag['checked_bags']} innsjekket, {bag['carryon_bags']} håndbagasje. Bagasjeandel av oppgitt pris: {bag['fee_amount']} kr. Legg til samme bagasje hos arrangøren før betaling."
+        elif status=="without_checked_bag":
+            bag_text="Oppgitt flypris er uten innsjekket bagasje. Eventuelt tillegg må sjekkes hos arrangøren."
+        elif status=="not_included":
+            bag_text="Bagasje er ikke medregnet. Sjekk pris hos arrangøren."
+        elif status=="not_applicable":
+            bag_text="Kun hotell; bagasje er ikke relevant."
+        else:
+            bag_text="Bagasje ikke bekreftet. Eventuelt tillegg må sjekkes hos arrangør."
+        if baggage_warning(offer,self.settings):
+            title="Mulig reisetilbud – bagasje må kontrolleres"
+            bag_text+=" Ønsket bagasje og totalpris med bagasje er ikke bekreftet; budsjett kan overskrides."
         climate=offer.get("climate")
         if climate:
             bag_text+=f" Historisk klima i reiseperioden ({climate['baseline_start']}–{climate['baseline_end']}): {climate['day_c']:.1f} °C dag, {climate['night_c']:.1f} °C natt, {climate['sun_hours']:.1f} t sol/dag."
@@ -358,7 +369,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         comparison=self.comparisons.get(identity(offer),{})
         drop_text=f" {comparison['discount_percent']} % mot median av tidligere observerte dagspriser." if comparison.get("discount_percent") is not None else ""
         budget_label = f"{self.settings['budget']:,} kr per natt" if self.settings["budget_mode"] == "per_night" else f"{total_budget(self.settings):,} kr totalt"
-        message = (f"{price:,} kr totalt · {offer['destination_name'] if 'destination_name' in offer else ''} · "
+        message = (f"{price:,} kr oppgitt pris · {offer['destination_name'] if 'destination_name' in offer else ''} · "
                    f"{offer['departure_date'][:10]} – {offer['return_date'][:10]} · "
                    f"{offer['origin_airport_code']} · {offer['supplier_name']}. "
                    f"Makspris: {budget_label}. {bag_text}{drop_text} Pris kan endres før booking.")

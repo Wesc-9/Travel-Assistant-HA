@@ -115,8 +115,8 @@ class SearchTests(unittest.TestCase):
 
     def test_per_night(self):
         self.c.update(budget_mode="per_night",budget=1000)
-        self.assertTrue(s.matching({"total_price":7000,"number_of_nights":7},self.c))
-        self.assertFalse(s.matching({"total_price":7001,"number_of_nights":7},self.c))
+        self.assertTrue(s.matching(offer,self.c))
+        self.assertFalse(s.matching({**offer,"total_price":7001},self.c))
 
     def test_history(self):
         h=PriceHistory()

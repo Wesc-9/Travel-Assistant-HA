@@ -1,6 +1,6 @@
 """Restplass documented flight-only adapter; positive live results unverified."""
 from datetime import date
-from .search import codes, date_window, latest_departure, night_range, https_url
+from .search import codes, date_window, latest_departure, night_range, https_url, baggage_mode
 from .locations import origin_airports, flight_destinations
 from .flight_filters import metrics
 
@@ -9,7 +9,7 @@ FLIGHT_URL="https://www.restplass.no/services/flights/api_search"
 def flight_queries(c,today):
     start,end=date_window(c,today)
     lo,hi=night_range(c)
-    base=dict(adt=c["adults"],chd=c["children"],inf=c["infants"],nights_min=lo,nights_max=hi,sort="price_asc",limit=10,checked_bag=c.get("checked_bag",0),carryon_bag=c.get("carryon_bag",0))
+    base=dict(adt=c["adults"],chd=c["children"],inf=c["infants"],nights_min=lo,nights_max=hi,sort="price_asc",limit=25,checked_bag=c.get("checked_bag",0) if baggage_mode(c)!="any" else 0,carryon_bag=c.get("carryon_bag",0) if baggage_mode(c)!="any" else 0)
     if c.get("date_mode")=="exact":
         base.update(dep_date=str(start),ret_date=str(end))
     else:
@@ -25,6 +25,8 @@ def flight_queries(c,today):
             if dest:
                 q["dest"]=dest
             result.append(list(q.items()))
+            if baggage_mode(c)=="warn" and (q["checked_bag"] or q["carryon_bag"]):
+                result.append(list({**q,"checked_bag":0,"carryon_bag":0}.items()))
     return result
 
 def parse_flights(payload):

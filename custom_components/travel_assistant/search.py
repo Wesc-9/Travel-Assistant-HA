@@ -57,8 +57,8 @@ def validate(config, today):
     from .schedule import validate_schedule
     validate_schedule(config)
     validate_climate(config)
-    reserve=config.get("package_bag_reserve",0)
-    if type(reserve) is not int or not 0<=reserve<=100000:
+    mode=baggage_mode(config)
+    if mode not in ("any","required","warn") or (mode!="any" and not (config.get("checked_bag") or config.get("carryon_bag"))):
         raise ValueError("invalid_baggage")
     if any(type(config.get(k,0)) is not int or not 0<=config.get(k,0)<=20 for k in ("checked_bag","carryon_bag")):
         raise ValueError("invalid_baggage")
@@ -78,10 +78,12 @@ def validate(config, today):
         raise ValueError("unsupported_type")
     grouped=bool(selected_codes(config.get("origin_countries",""))) or (config.get("travel_type")=="flight" and bool(selected_codes(config.get("countries",""))))
     routes=len(a)*(len(flight_destinations(config)) if config.get("travel_type")=="flight" else len(c)*len(d))
+    if config.get("travel_type")=="flight" and mode=="warn" and (config.get("checked_bag") or config.get("carryon_bag")):
+        routes*=2
     if routes>MAX_ROUTES and not grouped:
         raise ValueError("too_many_routes")
     pages=config.get("package_pages",1) if config.get("travel_type")!="flight" else 1
-    if type(pages) is not int or not 1<=pages<=3 or (routes*pages>24 and not grouped):
+    if type(pages) is not int or not 1<=pages<=10 or (routes*pages>24 and not grouped):
         raise ValueError("too_many_pages")
     if routes*pages>600:
         raise ValueError("too_many_group_routes")
@@ -196,28 +198,40 @@ def parse(payload):
         raise ValueError("No valid NOK offers in nonempty response")
     return sorted(offers, key=lambda x: x["total_price"])
 
-def baggage_info(offer, config):
-    """Only explicit provider confirmation qualifies as included in total."""
-    if offer.get("travel_type","package") == "package":
-        reserve=config.get("package_bag_reserve",0)
-        if reserve or config.get("checked_bag") or config.get("carryon_bag"):
-            return {"status":"estimated" if reserve else "requested_unknown","checked_bags":config.get("checked_bag",0),"carryon_bags":config.get("carryon_bag",0),"reserve_nok":reserve}
-        return {"status":"unknown"}
-    if offer.get("travel_type") != "flight":
-        return {"status":"unknown"}
-    raw = offer.get("baggage")
-    if isinstance(raw,dict) and raw.get("included_in_total_price") is True:
-        checked, carryon, fee = (raw.get(k) for k in ("checked_bags","carryon_bags","fee_amount"))
-        if all(type(x) is int and x >= 0 for x in (checked,carryon,fee)) and fee <= offer["total_price"]:
+def baggage_mode(config):
+    if config.get("travel_type")=="hotel":
+        return "any"
+    explicit=config.get("baggage_mode")
+    if explicit is not None:
+        return explicit
+    if not (config.get("checked_bag") or config.get("carryon_bag")):
+        return "any"
+    return "required" if config.get("travel_type")=="flight" else "warn"
+
+def baggage_info(offer,config):
+    """Only provider-confirmed baggage and actual reported prices."""
+    if offer.get("travel_type")=="hotel":
+        return {"status":"not_applicable"}
+    raw=offer.get("baggage") if offer.get("travel_type")=="flight" else None
+    if isinstance(raw,dict):
+        checked,carryon,fee=(raw.get(k) for k in ("checked_bags","carryon_bags","fee_amount"))
+        if raw.get("included_in_total_price") is True and all(type(x) is int and x>=0 for x in (checked,carryon,fee)) and fee<=offer["total_price"]:
             return {"status":"included","checked_bags":checked,"carryon_bags":carryon,"fee_amount":fee}
-    if not config.get("checked_bag") and not config.get("carryon_bag") and raw is None:
-        return {"status":"not_requested"}
+        if raw.get("included_in_total_price") is False:
+            return {"status":"not_included"}
+    if offer.get("travel_type")=="flight" and offer.get("base_fare_without_checked_bag") is True:
+        return {"status":"without_checked_bag"}
     return {"status":"unknown"}
 
-def baggage_matches(offer, c):
+def baggage_confirmed(offer,c):
     info=baggage_info(offer,c)
-    checked,carryon=c.get("checked_bag",0),c.get("carryon_bag",0)
-    return not (checked or carryon) or (info["status"]=="included" and info["checked_bags"]>=checked and info["carryon_bags"]>=carryon)
+    return info["status"]=="included" and info["checked_bags"]>=c.get("checked_bag",0) and info["carryon_bags"]>=c.get("carryon_bag",0)
+
+def baggage_matches(offer,c):
+    return baggage_mode(c)!="required" or baggage_confirmed(offer,c)
+
+def baggage_warning(offer,c):
+    return baggage_mode(c)=="warn" and not baggage_confirmed(offer,c)
 
 def identity(offer):
     if offer.get("travel_type")=="hotel":
@@ -267,6 +281,8 @@ def satisfies_filters(offer, c, today):
         if not baggage_matches(offer,c):
             return False
         return True
+    if not baggage_matches(offer,c):
+        return False
     if c.get("favorite_hotel_key") and offer.get("hotel_key") != c["favorite_hotel_key"]:
         return False
     if countries != [""] and offer.get("country_code") not in countries:
@@ -291,13 +307,15 @@ def satisfies_filters(offer, c, today):
     return True
 
 def budget_price(offer,c):
-    """Package reserve is a user estimate, never a supplier price."""
-    if offer.get("travel_type","package")=="package":
-        reserve=c.get("package_bag_reserve",0)
-        if (c.get("checked_bag") or c.get("carryon_bag")) and not reserve:
-            return None
-        return offer["total_price"]+reserve
+    if baggage_mode(c)!="any" and not baggage_confirmed(offer,c):
+        return None
     return offer["total_price"]
+
+def potential_match(offer,c):
+    if not baggage_warning(offer,c):
+        return False
+    limit=c["budget"]*offer["number_of_nights"] if c["budget_mode"]=="per_night" else total_budget(c)
+    return offer["total_price"]<=limit
 
 def matching(offer, c):
     price=budget_price(offer,c)

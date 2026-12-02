@@ -6,7 +6,7 @@ from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
-from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services, queries, night_range
+from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services, queries, night_range, baggage_mode
 from .locations import airport_options, country_options, selected_codes, canonical_codes
 from .climate import SETTINGS as CLIMATE_SETTINGS
 from .flight_filters import DEFAULTS as FLIGHT_SETTINGS
@@ -85,7 +85,8 @@ def schema(values,hass):
         field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person"] if flight else ["total","per_person","per_night"],"budget_mode"),
         field("price_drop_percent"):number(0,90),field("interval"):number(60,1440),**mobile_field(),**notification_fields(),
     }
-    fields.update({field("checked_bag"):number(0,20),field("carryon_bag"):number(0,20)})
+    fields.update({field("checked_bag"):number(0,20),field("carryon_bag"):number(0,20),
+        vol.Required("baggage_mode",default=baggage_mode(values)):select(["any","required","warn"],"baggage_mode")})
     if flight:
         fields.update({
             vol.Required("max_stops",default=values.get("max_stops",-1)):number(-1,5),
@@ -93,7 +94,6 @@ def schema(values,hass):
             optional("airline_include"):str,optional("airline_exclude"):str})
     else:
         fields.update({
-            vol.Required("package_bag_reserve",default=values.get("package_bag_reserve",0)):number(0,100000),
             optional("destination"):str,optional("hotel"):str,
             field("stars"):number(0,5),field("guest_rating"):vol.All(vol.Coerce(float),vol.Range(min=0,max=10)),
             field("board"):select(BOARDS,"board"),field("features"):select(FEATURES,"features",True),
@@ -101,7 +101,7 @@ def schema(values,hass):
             **climate_fields(),
             field("water_temperature"):selector.NumberSelector(selector.NumberSelectorConfig(min=0,max=40,step=1,unit_of_measurement="°C",mode=selector.NumberSelectorMode.BOX)),
             field("centre"):number(-1,100000),field("airport_distance"):number(-1,1000),
-            field("package_pages"):number(1,3),
+            field("package_pages"):number(1,10),
             field("category"):select(["any","SUNBATH","CITY","SKI","EXOTIC"],"category"),
             vol.Required("country_filters"):section(vol.Schema(dict([location_field("excluded_countries",country_options())])),{"collapsed":True}),
         })
