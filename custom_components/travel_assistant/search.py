@@ -57,6 +57,9 @@ def validate(config, today):
     from .schedule import validate_schedule
     validate_schedule(config)
     validate_climate(config)
+    count=config.get("budget_persons",0)
+    if type(count) is not int or not 0<=count<=21 or (config.get("budget_mode")=="per_person" and count>party_count(config)):
+        raise ValueError("invalid_budget_persons")
     mode=baggage_mode(config)
     if mode not in ("any","required","warn") or (mode!="any" and not (config.get("checked_bag") or config.get("carryon_bag"))):
         raise ValueError("invalid_baggage")
@@ -74,6 +77,10 @@ def validate(config, today):
     a, c = origin_airports(config), codes(config["countries"], 2)
     d = codes(config.get("destination_airports", ""), 3)
     codes(config.get("excluded_countries", ""), 2)
+    from .nordic import SOURCES
+    from .locations import AIRPORTS
+    if any(country not in SOURCES for country in selected_codes(config.get("origin_countries",""))) or any(AIRPORTS.get(airport,("NO",None))[0] not in SOURCES for airport in a):
+        raise ValueError("unsupported_origin_market")
     if config.get("travel_type", "package") not in ("package", "flight"):
         raise ValueError("unsupported_type")
     grouped=bool(selected_codes(config.get("origin_countries",""))) or (config.get("travel_type")=="flight" and bool(selected_codes(config.get("countries",""))))
@@ -104,11 +111,18 @@ def validate(config, today):
     if len(notify_services(config)) > 8 or any(not re.fullmatch(r"mobile_app_[a-z0-9_]+", service) for service in notify_services(config)):
         raise ValueError("invalid_notify")
 
-def total_budget(c):
+def party_count(c):
     if c.get("travel_type")=="hotel":
         from .hotel import ages
-        return c["budget"]*(c["adults"]+len(ages(c))) if c["budget_mode"]=="per_person" else c["budget"]
-    return c["budget"] * (c["adults"] + c["children"] + c["infants"]) if c["budget_mode"] == "per_person" else c["budget"]
+        return c["adults"]+len(ages(c))
+    return c["adults"]+c["children"]+c["infants"]
+
+def budget_person_count(c):
+    count=c.get("budget_persons",0)
+    return count or party_count(c)
+
+def total_budget(c):
+    return c["budget"]*budget_person_count(c) if c["budget_mode"]=="per_person" else c["budget"]
 
 def queries(c, today):
     if c.get("travel_type")=="hotel":
@@ -172,7 +186,7 @@ def https_url(value):
     except ValueError:
         return False
 
-def parse(payload):
+def parse(payload,currency="NOK"):
     if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
         raise ValueError("Unexpected API response")
     offers = []
@@ -180,7 +194,7 @@ def parse(payload):
         if not isinstance(raw, dict):
             continue
         price = raw.get("total_price")
-        if type(price) is not int or price <= 0 or raw.get("currency") != "NOK":
+        if type(price) is not int or price <= 0 or raw.get("currency") != currency:
             continue
         if not https_url(raw.get("url")) or not all(isinstance(raw.get(k), str) and raw[k] for k in ("hotel_name", "departure_date", "return_date", "origin_airport_code", "supplier_name")):
             continue
@@ -195,7 +209,7 @@ def parse(payload):
             offer.pop("hotel_image", None)
         offers.append(offer)
     if payload["results"] and not offers:
-        raise ValueError("No valid NOK offers in nonempty response")
+        raise ValueError("No valid offers in expected currency")
     return sorted(offers, key=lambda x: x["total_price"])
 
 def baggage_mode(config):
@@ -235,12 +249,19 @@ def baggage_warning(offer,c):
 
 def identity(offer):
     if offer.get("travel_type")=="hotel":
-        return hashlib.sha256(json.dumps([offer.get(k) for k in ("provider","hotel_key","departure_date","return_date","price_type","free_cancellation")]).encode()).hexdigest()
+        fields=[offer.get(k) for k in ("provider","hotel_key","departure_date","return_date","price_type","free_cancellation")]
+        market=offer.get("sales_market","no")
+        if market!="no":fields.append(market)
+        return hashlib.sha256(json.dumps(fields).encode()).hexdigest()
     if offer.get("travel_type") == "flight":
         bag = offer.get("baggage") if isinstance(offer.get("baggage"),dict) else {}
-        return hashlib.sha256(json.dumps([offer.get(k) for k in ("travel_type","supplier_name","legs")] + [{k: bag.get(k) for k in ("checked_bags","carryon_bags","included_in_total_price")}],sort_keys=True).encode()).hexdigest()
+        fields=[offer.get(k) for k in ("travel_type","supplier_name","legs")]+[{k:bag.get(k) for k in ("checked_bags","carryon_bags","included_in_total_price")}]
+        if offer.get("sales_market"):fields.append(offer["sales_market"])
+        return hashlib.sha256(json.dumps(fields,sort_keys=True).encode()).hexdigest()
     fields = ("hotel_name", "country_code", "destination_name", "origin_airport_code", "destination_airport_code", "departure_date", "return_date", "room_type", "supplier_name")
-    return hashlib.sha256(json.dumps([offer.get(k) for k in fields], ensure_ascii=False).encode()).hexdigest()
+    values=[offer.get(k) for k in fields]
+    if offer.get("sales_market"):values.append(offer["sales_market"])
+    return hashlib.sha256(json.dumps(values, ensure_ascii=False).encode()).hexdigest()
 
 def hotel_identity(offer):
     """Prefer provider hotel ID, otherwise normalized name and location."""

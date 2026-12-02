@@ -10,7 +10,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .flight import FLIGHT_URL, parse_flights
-from .hotel import parse_hotels
+from .hotel import parse_hotels, market_observations
+from .nordic import query_market, endpoint, convert_offers
 from .climate import active as climate_active, matches as climate_matches
 from .hybrid import enabled as hybrid_enabled, schedule, advance
 from .locations import AIRPORTS, selected_codes
@@ -46,6 +47,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.last_success = None
         self.pool=hass.data[DOMAIN]["_pool"]
         self.hotel_client=hass.data[DOMAIN]["_hotel_client"]
+        self.nordic_rates=hass.data[DOMAIN]["_nordic_rates"]
         self.climate_client=hass.data[DOMAIN]["_climate"]
         self.last_search_stats={}
         self.route_cursor=0
@@ -122,12 +124,23 @@ class TravelCoordinator(DataUpdateCoordinator):
             payload=await self.hotel_client.fetch(q,self.settings["hotel_api_key"])
             return parse_hotels(payload,dict(q),self.settings)
         flight=self.settings.get("travel_type")=="flight"
-        payload=await self.pool.fetch(FLIGHT_URL if flight else URL,q,fresh=fresh,priority=self.settings.get('watch_priority')=='high')
-        return (parse_flights if flight else parse)(payload)
+        market=query_market(q,flight)
+        url,currency=endpoint(market,flight)
+        if market!="NO":
+            stamp,rate=await self.nordic_rates.get(currency,dt_util.now().date())
+        payload=await self.pool.fetch(url,q,fresh=fresh,priority=self.settings.get('watch_priority')=='high')
+        offers=(parse_flights if flight else parse)(payload,currency)
+        return convert_offers(offers,market,stamp,rate) if market!="NO" else offers
 
     async def _search(self, qs, today, fresh=False):
         combined = {}
         completed=0
+        completed_markets=[]
+        failed_markets=[]
+        failed_routes=0
+        attempted_routes=0
+        hotel_search=self.settings.get("travel_type")=="hotel"
+        market_of=lambda q:dict(q).get("gl","no") if hotel_search else query_market(q,self.settings.get("travel_type")=="flight").lower()
         climate_unknown=0
         climate_budget=[0 if fresh else 3,set()]
         require_climate=climate_active(self.settings)
@@ -154,13 +167,21 @@ class TravelCoordinator(DataUpdateCoordinator):
                 break
             except (ClientError,asyncio.TimeoutError,ValueError,UpdateFailed) as exc:
                 if not hybrid:
+                    if not fresh and len(qs)>1:
+                        failed_markets.append(market_of(q))
+                        failed_routes+=1
+                        attempted_routes+=1
+                        continue
                     raise
                 # Isolate invalid/unsupported regional routes without marking them successful.
                 attempted_groups[kind]+=1
                 failed_groups[kind]+=1
+                failed_markets.append(market_of(q))
                 _LOGGER.debug("Hybrid route failed: %s",type(exc).__name__)
                 continue
             completed+=1
+            attempted_routes+=1
+            completed_markets.append(market_of(q))
             if hybrid:
                 attempted_groups[kind]+=1
                 completed_groups[kind]+=1
@@ -199,15 +220,16 @@ class TravelCoordinator(DataUpdateCoordinator):
                 _LOGGER.exception("Could not persist hybrid search progress")
             self.last_search_stats={"hybrid":True,"failed_routes":sum(failed_groups.values()),"broad_completed":completed_groups["broad"],"broad_total":len(groups["broad"]),"priority_completed":completed_groups["priority"],"priority_total":len(groups["priority"]),"detail_completed":completed_groups["detail"],"detail_total":len(groups["detail"]),"routes_completed":completed_groups["priority"]+completed_groups["detail"],"routes_total":len(qs)}
         elif not fresh:
-            self.last_search_stats={"routes_completed":completed,"routes_total":len(qs)}
+            self.last_search_stats={"routes_completed":completed,"routes_total":len(qs),"failed_routes":failed_routes}
             if qs:
-                self.route_cursor=(self.route_cursor+completed)%len(qs)
+                self.route_cursor=(self.route_cursor+attempted_routes)%len(qs)
         if not fresh:
+            self.last_search_stats.update(markets_completed=list(dict.fromkeys(completed_markets)),markets_failed=list(dict.fromkeys(failed_markets)),markets_requested=list(dict.fromkeys(market_of(q) for q in qs)))
             self.last_search_stats["climate_unverified"]=climate_unknown
             self.last_search_stats["climate_source"]=self.settings.get("climate_source","provider")
         if completed==0 and qs:
-            if hybrid and sum(failed_groups.values()):
-                raise UpdateFailed("All attempted hybrid routes failed")
+            if (hybrid and sum(failed_groups.values())) or failed_routes:
+                raise UpdateFailed("All attempted routes failed")
             raise DeferredSearch("No routes could be searched")
         return sorted(combined.values(), key=lambda o: o["total_price"])
 
@@ -275,6 +297,10 @@ class TravelCoordinator(DataUpdateCoordinator):
                             await self._alert(confirmed)
                             offers = [confirmed if identity(o)==identity(confirmed) else o for o in offers]
                             offers.sort(key=lambda o:o["total_price"])
+            hotel_search=self.settings.get("travel_type")=="hotel"
+            if hotel_search:
+                market_observations(offers)
+                summary_offers=[o for o in offers if o.get("sales_market","no")=="no"]
             options=alternatives(offers)
             for offer in offers:
                 offer["comparison"] = self.comparisons.get(identity(offer),{})
@@ -289,7 +315,7 @@ class TravelCoordinator(DataUpdateCoordinator):
                     legacy=await self.history_store.async_load()
                     await self.hass.async_add_executor_job(self.archive.migrate,self.entry.entry_id,legacy,today)
                     await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,self.protected_hotels())
-                await self.hass.async_add_executor_job(self.archive.record,self.history_scope,self.settings,offers,today,dt_util.utcnow().isoformat(),broad_complete if hybrid else complete,summary_offers)
+                await self.hass.async_add_executor_job(self.archive.record,self.history_scope,self.settings,offers,today,dt_util.utcnow().isoformat(),broad_complete if hybrid else ("no" in self.last_search_stats.get("markets_completed",[]) if hotel_search else complete),summary_offers)
                 self.database_bytes = await self.hass.async_add_executor_job(self.archive.size)
                 self.history_error=False
             except (sqlite3.Error,OSError):
@@ -359,6 +385,10 @@ class TravelCoordinator(DataUpdateCoordinator):
         if baggage_warning(offer,self.settings):
             title="Mulig reisetilbud – bagasje må kontrolleres"
             bag_text+=" Ønsket bagasje og totalpris med bagasje er ikke bekreftet; budsjett kan overskrides."
+        if offer.get("sales_market"):
+            bag_text+=f" Salgsmarked: {offer['sales_market'].upper()}. Kontroller vilkår og bostedskrav før booking."
+        if offer.get("original_currency"):
+            bag_text+=f" Originalpris: {offer['original_price']} {offer['original_currency']}. NOK omregnet med ECB-kurs {offer['fx_date']}; valutapåslag og transport til avreiseflyplassen kan komme i tillegg."
         climate=offer.get("climate")
         if climate:
             bag_text+=f" Historisk klima i reiseperioden ({climate['baseline_start']}–{climate['baseline_end']}): {climate['day_c']:.1f} °C dag, {climate['night_c']:.1f} °C natt, {climate['sun_hours']:.1f} t sol/dag."

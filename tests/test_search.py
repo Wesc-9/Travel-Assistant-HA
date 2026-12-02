@@ -188,5 +188,16 @@ class SearchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"too_many_routes"):
             s.validate(self.c,self.today)
 
+    def test_explicit_budget_person_count(self):
+        c={**self.c,"adults":2,"children":0,"infants":0,"budget":9000,"budget_mode":"per_person"}
+        self.assertEqual(s.total_budget(c),18000)
+        self.assertEqual(s.total_budget({**c,"children":2}),36000)
+        self.assertEqual(s.total_budget({**c,"children":2,"budget_persons":2}),18000)
+        self.assertEqual(scope_key(c),scope_key({**c,"budget_persons":2}))
+        with self.assertRaisesRegex(ValueError,"invalid_budget_persons"):
+            s.validate({**c,"budget_persons":3},self.today)
+        with self.assertRaisesRegex(ValueError,"unsupported_origin_market"):
+            s.validate({**c,"airports":"LHR"},self.today)
+
 if __name__=="__main__":
     unittest.main()

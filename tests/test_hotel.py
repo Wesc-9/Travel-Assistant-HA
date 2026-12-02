@@ -33,3 +33,22 @@ class HotelTest(unittest.TestCase):
     def test_wrong_currency(self):
         p=self.payload(self.raw);p["search_parameters"]={**self.q,"currency":"USD"}
         with self.assertRaises(ValueError):parse_hotels(p,self.q,self.c)
+
+    def test_sales_markets(self):
+        from travel_assistant.hotel import market_observations,markets
+        c={**self.c,"hotel_markets":["se","uk"]}
+        qs=[dict(q) for q in hotel_queries(c,self.today)]
+        self.assertEqual([q["gl"] for q in qs],["no","se","uk"])
+        self.assertEqual(qs[1]["geo_search"],"true")
+        self.assertTrue(all(q["currency"]=="NOK" for q in qs))
+        a=parse_hotels(self.payload(self.raw),self.q,self.c)[0]
+        payload=self.payload({**self.raw,"total_rate":{"extracted_after_taxes_fees":6000}})
+        payload["search_parameters"]=qs[1]
+        b=parse_hotels(payload,qs[1],c)[0]
+        self.assertEqual(a["hotel_key"],b["hotel_key"])
+        self.assertNotEqual(identity(a),identity(b))
+        market_observations([a,b])
+        self.assertEqual(a["market_prices"][0],{"market":"se","price":6000})
+        self.assertEqual(scope_key(c),scope_key(self.c))
+        with self.assertRaises(ValueError):parse_hotels(payload,qs[0],c)
+        with self.assertRaises(ValueError):markets({"hotel_markets":["se","dk","fi","de","uk"]})
