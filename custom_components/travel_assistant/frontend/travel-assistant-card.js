@@ -154,8 +154,17 @@ class TravelAssistantCard extends HTMLElement {
       .setting-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;flex-wrap:wrap} input[type=number]{max-width:100px;padding:6px;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:6px} .error{color:var(--error-color);margin:8px 0} a.settings{color:var(--primary-color);font-size:13px}
     `);
     const wrap=node("div",undefined,"wrap"), top=node("div",undefined,"top"), title=node("div");
-    title.append(node("div","TRAVEL ASSISTANT · "+(price?.attributes.source||"REISESØK"),"eyebrow"),node("h2",c.title||"Mine reisesøk"));top.append(title);
+    title.append(node("div","TRAVEL ASSISTANT · "+(price?.attributes.source||"REISESØK"),"eyebrow"),node("h2",c.title||status?.attributes.travel_name||price?.attributes.travel_name||"Reisevarsel"));top.append(title);
     const refresh=node("button",this.busy?"Arbeider…":"Søk nå");refresh.disabled=!!this.busy||!h.states[c.refresh_entity];refresh.onclick=()=>this.action("button","press",{entity_id:c.refresh_entity});top.append(refresh);wrap.append(top);
+    if(h.user?.is_admin){
+      const nav=node("div",undefined,"actions");
+      const add=node("a","+ Nytt reisevarsel","settings");
+      add.href="https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant";
+      add.target="_blank";add.rel="noopener noreferrer";
+      const manage=node("a","Administrer alle varsler","settings");
+      manage.href="/config/integrations/integration/travel_assistant";
+      nav.append(add,manage);wrap.append(nav);
+    }
     wrap.append(node("div",states[status?.state]||"Ukjent status","muted"));
     const diag=status?.attributes||{};
     if(diag.watch_mode==="market")wrap.append(node("div","Daglig markedsovervåking · ingen prisvarsler","muted"));
@@ -176,7 +185,11 @@ class TravelAssistantCard extends HTMLElement {
       if(this.archiveView)wrap.append(this.archivePanel());
       const controls=node("div",undefined,"actions"), enabled=diag.watch_enabled!==false;
       const toggle=node("button",enabled?"Pause søket":"Aktiver søket");toggle.disabled=!!this.busy;toggle.onclick=()=>this.action("travel_assistant","update_watch",{entity_id:c.status_entity,enabled:!enabled});controls.append(toggle);
-      const edit=node("button",this.editWatch?"Lukk prisinnstillinger":"Endre prisgrense");edit.onclick=()=>{this.editWatch=!this.editWatch;this.watchDraft=null;this.render();};controls.append(edit);wrap.append(controls);
+      const edit=node("button",this.editWatch?"Lukk prisinnstillinger":"Endre prisgrense");edit.onclick=()=>{this.editWatch=!this.editWatch;this.watchDraft=null;this.render();};controls.append(edit);
+      const configure=node("a","Alle innstillinger for varselet","settings");
+      configure.href="/config/integrations/integration/travel_assistant";
+      configure.title="Velg "+(status?.attributes.travel_name||"reisevarselet")+" og åpne konfigurasjonen";
+      controls.append(configure);wrap.append(controls);
       if(this.editWatch){const form=node("div",undefined,"stat");this.watchDraft??={budget:budget?.attributes.configured_budget||25000,price_drop_percent:diag.price_drop_percent||0};
         for(const [key,label,min,max] of [["budget","Makspris (kr)",1,10000000],["price_drop_percent","Prisfall (%)",0,90]]){const line=node("label",label+" ");const input=node("input");input.type="number";input.min=String(min);input.max=String(max);input.value=String(this.watchDraft[key]);input.oninput=()=>{this.watchDraft[key]=input.value;};line.append(input);form.append(line);}
         const save=node("button","Lagre");save.disabled=!!this.busy;save.onclick=()=>{const b=Number(this.watchDraft.budget),p=Number(this.watchDraft.price_drop_percent);if(!Number.isInteger(b)||b<1||b>10000000||!Number.isInteger(p)||p<0||p>90){this.error="Ugyldig makspris eller prisfall.";this.render();return;}this.action("travel_assistant","update_watch",{entity_id:c.status_entity,budget:b,price_drop_percent:p});};form.append(save);wrap.append(form);}

@@ -2,17 +2,17 @@
   "config": {
     "step": {
       "user": {
-        "title": "Velg reisetype",
-        "description": "Velg pakkereise, fly tur-retur eller kun hotell. Hotell krever egen SerpApi-nøkkel.",
+        "title": "Nytt reisevarsel",
+        "description": "Opprett ett selvstendig reisevarsel med egne filtre, datoer, budsjett og varsler. Du kan legge til flere senere. Kun hotell krever SerpApi-nøkkel.",
         "data": {
           "travel_type": "Reisetype"
         }
       },
       "filters": {
-        "title": "Konfigurer reisesøk",
+        "title": "Innstillinger for nytt reisevarsel",
         "description": "Velg avreiseland og/eller flyplasser. Store landvalg fordeles over flere søk. Tomme felt betyr alle.",
         "data": {
-          "name": "Navn på reisesøk",
+          "name": "Navn på reisevarselet",
           "enabled": "Aktiv overvåking",
           "airports": "Avreiseflyplasser (velg flere eller skriv IATA)",
           "countries": "Reiseland (velg flere eller skriv ISO-koder)",
@@ -105,10 +105,10 @@
   "options": {
     "step": {
       "init": {
-        "title": "Konfigurer reisesøk",
+        "title": "Rediger dette reisevarselet",
         "description": "Velg avreiseland og/eller flyplasser. Store landvalg fordeles over flere søk. Tomme felt betyr alle.",
         "data": {
-          "name": "Navn på reisesøk",
+          "name": "Navn på reisevarselet",
           "enabled": "Aktiv overvåking",
           "airports": "Avreiseflyplasser (velg flere eller skriv IATA)",
           "countries": "Reiseland (velg flere eller skriv ISO-koder)",

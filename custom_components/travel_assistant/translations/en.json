@@ -2,17 +2,17 @@
   "config": {
     "step": {
       "user": {
-        "title": "Choose travel type",
-        "description": "Choose package, round-trip flights or hotel only. Hotel requires your own SerpApi key.",
+        "title": "New travel watch",
+        "description": "Create an independent travel watch with its own filters, dates, budget and notifications. You can add more later. Hotel-only requires a SerpApi key.",
         "data": {
           "travel_type": "Travel type"
         }
       },
       "filters": {
-        "title": "Configure travel watch",
+        "title": "Configure new travel watch",
         "description": "Choose departure countries and/or airports. Large country selections are rotated over multiple searches. Blank means any.",
         "data": {
-          "name": "Search name",
+          "name": "Travel watch name",
           "enabled": "Enable monitoring",
           "airports": "Departure airports (select or enter IATA codes)",
           "countries": "Destination countries (select or enter ISO codes)",
@@ -105,10 +105,10 @@
   "options": {
     "step": {
       "init": {
-        "title": "Configure travel watch",
+        "title": "Edit this travel watch",
         "description": "Choose departure countries and/or airports. Large country selections are rotated over multiple searches. Blank means any.",
         "data": {
-          "name": "Search name",
+          "name": "Travel watch name",
           "enabled": "Enable monitoring",
           "airports": "Departure airports (select or enter IATA codes)",
           "countries": "Destination countries (select or enter ISO codes)",

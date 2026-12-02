@@ -4,7 +4,7 @@
 
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant)
 
-**Version 1.0.13 – development** · Home Assistant custom integration · Norsk / English
+**Version 1.0.14 – development** · Home Assistant custom integration · Norsk / English
 
 Overvåk reisepriser fra Norge, kombiner reisefiltre, sett egne prisgrenser og bygg opp lokal prishistorikk. Ingen separat Home Assistant-app eller obligatorisk betalt API.
 
@@ -66,3 +66,6 @@ Pakkereiser: temperaturfilter med min/maks forventet dagtemperatur og min badete
 
 ### 1.0.13 – Klima i reiseperioden
 Pakkereiser: minimum/maksimum forventet dagtemperatur og minimum badetemperatur via Restplass, uten ekstra klimakall. Valgfritt historisk klima for pakke og kun hotell via Open-Meteo / ERA5, fem siste hele kalenderår, vektede månedsgjennomsnitt for reisens faktiske netter; typisk daglig maksimum/minimum, soltimer og nedbør per dag. Ikke værvarsel eller garanti. Slå på historisk kilde og bekreft ikke-kommersiell bruk; ingen API-nøkkel. Klimakall er separat fra Restplass, maks 12 oppslag per rullerende døgn og 4/time per kjørende HA-instans, maks 3 nye områder per søk, gjenbruk av 512 lokale månedsserier. Leverandørens vektede kvote kan telle mer enn ett per oppslag. Ukjent klima utelater treff, markerer delvis status og hindrer misvisende samlet søkehistorikk. Rene flysøk har ikke klimafilter ennå. Fikset syntaksfeil i config flow. Live HA-test gjenstår.
+
+### 1.0.14 – Ett varsel, én konfigurasjon
+Opprett en Travel Assistant-konfigurasjon per reisevarsel. Integrasjonen støtter uttrykkelig flere config entries; ikke gjenbruk eller overskriv eksisterende varsel. Åpne [Nytt reisevarsel](https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant) eller gå til Innstillinger → Enheter og tjenester → Travel Assistant og legg til en oppføring. Gi hvert varsel et eget navn. Endre alle filtre via oppføringens konfigurasjon; pause, prisgrense og prisfall kan også styres fra reisekortet. Administratorer får snarveier for å opprette og administrere varsler fra kortet. Kortets standardtittel følger navnet på valgt varsel. Hvert varsel har egen coordinator, enhet, sensorer, favoritter og varslingshistorikk. Felles API-kvoter og observerte produktpriser deles med hensikt; sletting av et varsel fjerner dets lokale varslings-/favorittdata, ikke hele prisarkivet. Ingen migrering til subentries eller endring av eksisterende entry-ID-er. Flight Assistant er en separat integrasjon og er ikke endret. Live HA-test gjenstår.
