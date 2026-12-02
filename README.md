@@ -4,25 +4,25 @@
 
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant)
 
-**Development version 1.0.9** · Home Assistant custom integration · Norsk / English
+**Version 1.0.10 – test release candidate** · Home Assistant custom integration · Norsk / English
 
 Overvåk reisepriser fra Norge, kombiner reisefiltre, sett egne prisgrenser og bygg opp lokal prishistorikk. Ingen separat Home Assistant-app eller obligatorisk betalt API.
 
-> HACS krever et offentlig GitHub-repository. Så lenge dette repoet er privat, kan HACS-knappen åpne Home Assistant, men ikke laste ned integrasjonen. Før offentliggjøring må tidligere privat historikk, arkivgrener og gamle EuroBonus-releases vurderes. Denne utviklingsversjonen er ikke godkjent gjennom en komplett HA-test.
+> Repositoryet er offentlig. 1.0.10 er en testutgivelse for første installasjon gjennom HACS, ikke en ferdig godkjent produksjonsversjon. Velg aldri gamle EuroBonus-releases. Før installasjon anbefales sikkerhetskopi. Live HA-testing gjenstår.
 
-## Installasjon med HACS (når repoet er offentlig)
+## Installasjon med HACS
 
 1. Installer HACS hvis du ikke har det: https://hacs.dev/docs/use/
 2. Trykk **Open in HACS** øverst på denne siden. Velg din Home Assistant-instans og bekreft.
-3. Last ned Travel Assistant som en **Integration**. Velg en Travel Assistant-versjon, ikke en gammel EuroBonus-versjon.
+3. Oppdater repositoryinformasjonen i HACS. Velg **v1.0.10** når utgivelsen er publisert, eller `main` for utviklingsversjonen. Ikke velg gamle EuroBonus-versjoner. Hvis HACS fortsatt viser EuroBonus Award Search, avbryt, fjern den gamle HACS-oppføringen og legg til dette repositoryet på nytt. Ta backup først; gammel EuroBonus-konfigurasjon migreres ikke.
 4. Start Home Assistant på nytt.
 5. Trykk **Add integration** øverst, eller velg Innstillinger → Enheter og tjenester → Legg til integrasjon → Travel Assistant.
 
 Alternativt: HACS → menyen med tre prikker → Custom repositories → `https://github.com/Wesc-9/Travel-Assistant-HA` → Integration.
 
-### Manuell installasjon for privat testing
+### Manuell installasjon for testing
 
-Last ned kildekoden fra GitHub mens du er innlogget. Kopier hele `custom_components/travel_assistant/` (inkludert frontend og oversettelser) til `<HA config>/custom_components/travel_assistant/`. Start HA på nytt. Legg til integrasjonen. Ikke erstatt Home Assistants config-mappe eller slett prisdatabasen ved oppdatering.
+Last ned kildekoden fra GitHub. Kopier hele `custom_components/travel_assistant/` (inkludert frontend og oversettelser) til `<HA config>/custom_components/travel_assistant/`. Start HA på nytt. Legg til integrasjonen. Ikke erstatt Home Assistants config-mappe eller slett prisdatabasen ved oppdatering.
 
 ## Reisesøk
 
@@ -47,7 +47,7 @@ Prisene er observerte API-priser, ikke en garanti ved bestilling. Ukjent bagasje
 
 - [GitHub Actions](https://github.com/Wesc-9/Travel-Assistant-HA/actions) – enhetstester, frontend-syntaks, hassfest og HACS-validering.
 - [Versjonshistorikk](docs/development-history.md).
-- [Utgivelser](https://github.com/Wesc-9/Travel-Assistant-HA/releases) – en ny Travel Assistant-release må publiseres etter verifisering. Ingen offisiell HACS-kataloggodkjenning ennå.
+- [Utgivelser](https://github.com/Wesc-9/Travel-Assistant-HA/releases) – 1.0.10 er klargjort for testutgivelse. Ingen offisiell HACS-kataloggodkjenning ennå.
 - [Utgivelsessjekkliste](docs/release.md).
 
 Datakilde: [Restplass.no API](https://www.restplass.no/api).

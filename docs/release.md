@@ -11,3 +11,6 @@ The integration is currently a development build. Do not mark it production read
 7. Test the README HACS badge against a real HACS installation. Custom repository installation is separate from inclusion in the official HACS default catalog.
 
 Minimum HA version declared in hacs.json: 2025.1.0 (not yet verified at runtime). Keep the archive database outside the integration directory.
+
+## First HACS test release: v1.0.10
+The dedicated **Publish Travel Assistant 1.0.10 test release** workflow is triggered by the commit adding it, or manually from Actions. It runs isolated Python unit tests, JSON parsing, integration structure and JS syntax checks before publishing the exact tested commit as a normal GitHub release labeled TEST RELEASE so HACS does not default to legacy EuroBonus. This is explicitly not a claim of HA runtime validation. It does not delete old releases, tags, branches or user data. The production release checklist above remains in force for future production releases. If the test workflow fails, do not bypass its checks; fix the failure and rerun. If a manual installation is needed, use main (development) rather than any v0.x release.
