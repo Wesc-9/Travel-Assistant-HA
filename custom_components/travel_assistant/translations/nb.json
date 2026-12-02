@@ -34,7 +34,7 @@
           "budget": "Makspris i NOK",
           "budget_mode": "Prisgrense gjelder",
           "interval": "Søkeintervall i minutter (min. 60)",
-          "notify_service": "Mobilvarsling (mobile_app_...; flere med komma; tom = kun HA)",
+          "notify_service": "Send mobilvarsel til",
           "date_mode": "Datotype",
           "lead_days": "Tidligste avreise om antall dager (rullerende)",
           "horizon_days": "Antall dager fremover (rullerende)",
@@ -44,7 +44,6 @@
           "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
           "category": "Ferietype",
           "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
-          "excluded_countries": "Ekskluderte land",
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
           "departure_end": "Seneste avreise (ÅÅÅÅ-MM-DD, tom = ingen egen grense)",
           "checked_bag": "Innsjekkede kolli totalt",
@@ -68,6 +67,17 @@
           "night_temperature": "Minimum typisk nattemperatur (-99 = av, historisk)",
           "sun_hours_min": "Minimum soltimer per dag (0 = av, historisk)",
           "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)"
+        },
+        "sections": {
+          "country_filters": {
+            "name": "Ekskluderte land",
+            "data": {
+              "excluded_countries": "Ekskluderte land"
+            }
+          }
+        },
+        "data_description": {
+          "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler."
         }
       }
     },
@@ -130,7 +140,7 @@
           "budget": "Makspris i NOK",
           "budget_mode": "Prisgrense gjelder",
           "interval": "Søkeintervall i minutter (min. 60)",
-          "notify_service": "Mobilvarsling (mobile_app_...; flere med komma; tom = kun HA)",
+          "notify_service": "Send mobilvarsel til",
           "date_mode": "Datotype",
           "lead_days": "Tidligste avreise om antall dager (rullerende)",
           "horizon_days": "Antall dager fremover (rullerende)",
@@ -140,7 +150,6 @@
           "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
           "category": "Ferietype",
           "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
-          "excluded_countries": "Ekskluderte land",
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
           "departure_end": "Seneste avreise (ÅÅÅÅ-MM-DD, tom = ingen egen grense)",
           "checked_bag": "Innsjekkede kolli totalt",
@@ -164,6 +173,17 @@
           "night_temperature": "Minimum typisk nattemperatur (-99 = av, historisk)",
           "sun_hours_min": "Minimum soltimer per dag (0 = av, historisk)",
           "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)"
+        },
+        "sections": {
+          "country_filters": {
+            "name": "Ekskluderte land",
+            "data": {
+              "excluded_countries": "Ekskluderte land"
+            }
+          }
+        },
+        "data_description": {
+          "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler."
         }
       }
     },

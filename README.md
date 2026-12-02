@@ -4,7 +4,7 @@
 
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant)
 
-**Version 1.0.14 – development** · Home Assistant custom integration · Norsk / English
+**Version 1.0.15 – development** · Home Assistant custom integration · Norsk / English
 
 Overvåk reisepriser fra Norge, kombiner reisefiltre, sett egne prisgrenser og bygg opp lokal prishistorikk. Ingen separat Home Assistant-app eller obligatorisk betalt API.
 
@@ -69,3 +69,6 @@ Pakkereiser: minimum/maksimum forventet dagtemperatur og minimum badetemperatur 
 
 ### 1.0.14 – Ett varsel, én konfigurasjon
 Opprett en Travel Assistant-konfigurasjon per reisevarsel. Integrasjonen støtter uttrykkelig flere config entries; ikke gjenbruk eller overskriv eksisterende varsel. Åpne [Nytt reisevarsel](https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant) eller gå til Innstillinger → Enheter og tjenester → Travel Assistant og legg til en oppføring. Gi hvert varsel et eget navn. Endre alle filtre via oppføringens konfigurasjon; pause, prisgrense og prisfall kan også styres fra reisekortet. Administratorer får snarveier for å opprette og administrere varsler fra kortet. Kortets standardtittel følger navnet på valgt varsel. Hvert varsel har egen coordinator, enhet, sensorer, favoritter og varslingshistorikk. Felles API-kvoter og observerte produktpriser deles med hensikt; sletting av et varsel fjerner dets lokale varslings-/favorittdata, ikke hele prisarkivet. Ingen migrering til subentries eller endring av eksisterende entry-ID-er. Flight Assistant er en separat integrasjon og er ikke endret. Live HA-test gjenstår.
+
+### 1.0.15 – Mer kompakt konfigurasjon
+Antall reisende/netter og andre heltallsfelt bruker synlige tallfelt i stedet for slidervisning. Temperatur og radius beholder slider. Mobilvarsling viser registrerte `notify.mobile_app_*`-handlinger med flervalg per varsel; tomt valg gir kun HA-varsel. Koble nye mobiler til HA med Companion-appen og tillat varslinger, åpne deretter konfigurasjonen på nytt. Tidligere valgte tjenester beholdes i listen, men må være registrert for å lagre konfigurasjonen. Ekskluderte land ligger i en innfelt seksjon som er lukket som standard. Lagrede felt og entry-ID-er beholdes. Krever HA som støtter config flow sections. HA-runtime-test gjenstår.

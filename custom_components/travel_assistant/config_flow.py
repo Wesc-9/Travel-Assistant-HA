@@ -2,12 +2,14 @@
 from datetime import timedelta
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services
 from .locations import airport_options, country_options, selected_codes, canonical_codes
 from .climate import SETTINGS as CLIMATE_SETTINGS
+from .form_input import flatten_form, mobile_options, mobile_services
 
 def defaults():
     today=dt_util.now().date()
@@ -16,13 +18,16 @@ def defaults():
 def select(options,key,multiple=False):
     return selector.SelectSelector(selector.SelectSelectorConfig(options=list(options),translation_key=key,multiple=multiple))
 
-def schema(values):
+def schema(values,hass):
     def field(k):
         return vol.Required(k,default=values[k])
     def optional(k):
         return vol.Optional(k,default=values.get(k,""))
     def number(low,high):
-        return vol.All(vol.Coerce(int),vol.Range(min=low,max=high))
+        return selector.NumberSelector(selector.NumberSelectorConfig(min=low,max=high,step=1,mode=selector.NumberSelectorMode.BOX))
+    def mobile_field():
+        options=mobile_options(hass.services.async_services().get('notify',{}),values.get('notify_service',''))
+        return {vol.Optional('notify_service',default=mobile_services(values.get('notify_service',''))):selector.SelectSelector(selector.SelectSelectorConfig(options=options,multiple=True,mode=selector.SelectSelectorMode.DROPDOWN))}
     def climate_fields():
         def climate_slider(k,low,high,unit):
             return (vol.Required(k,default=values.get(k,CLIMATE_SETTINGS[k])),selector.NumberSelector(selector.NumberSelectorConfig(min=low,max=high,step=1,unit_of_measurement=unit,mode=selector.NumberSelectorMode.SLIDER)))
@@ -43,7 +48,7 @@ def schema(values):
             field("adults"):number(1,8),optional("hotel_children_ages"):str,field("stars"):number(0,5),field("guest_rating"):vol.All(vol.Coerce(float),vol.Range(min=0,max=10)),
             field("features"):select(HOTEL_FEATURES,"features",True),**climate_fields(),vol.Required("hotel_free_cancellation",default=values.get("hotel_free_cancellation",False)):bool,
             field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person","per_night"],"budget_mode"),
-            field("price_drop_percent"):number(0,90),field("interval"):number(1440,10080),optional("notify_service"):str})
+            field("price_drop_percent"):number(0,90),field("interval"):number(1440,10080),**mobile_field()})
     def location_field(key,options):
         return (vol.Optional(key,default=selected_codes(values.get(key,""))),selector.SelectSelector(selector.SelectSelectorConfig(options=options,multiple=True,custom_value=True,mode=selector.SelectSelectorMode.DROPDOWN)))
     flight=values.get("travel_type")=="flight"
@@ -58,13 +63,13 @@ def schema(values):
         field("adults"):number(1,9),field("children"):number(0,6),field("infants"):number(0,6),
         field("direct"):bool,optional("suppliers"):str,
         field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person"] if flight else ["total","per_person","per_night"],"budget_mode"),
-        field("price_drop_percent"):number(0,90),field("interval"):number(60,1440),optional("notify_service"):str,
+        field("price_drop_percent"):number(0,90),field("interval"):number(60,1440),**mobile_field(),
     }
     if flight:
         fields.update({field("checked_bag"):number(0,20),field("carryon_bag"):number(0,20)})
     else:
         fields.update({
-            **dict([location_field("excluded_countries",country_options())]),optional("destination"):str,optional("hotel"):str,
+            optional("destination"):str,optional("hotel"):str,
             field("stars"):number(0,5),field("guest_rating"):vol.All(vol.Coerce(float),vol.Range(min=0,max=10)),
             field("board"):select(BOARDS,"board"),field("features"):select(FEATURES,"features",True),
             field("beach"):number(-1,100000),
@@ -73,6 +78,7 @@ def schema(values):
             field("centre"):number(-1,100000),field("airport_distance"):number(-1,1000),
             field("package_pages"):number(1,3),
             field("category"):select(["any","SUNBATH","CITY","SKI","EXOTIC"],"category"),
+            vol.Required("country_filters"):section(vol.Schema(dict([location_field("excluded_countries",country_options())])),{"collapsed":True}),
         })
     if values.get("favorite_hotel_key"):
         fields={k:v for k,v in fields.items() if k.schema!="hotel"}
@@ -119,14 +125,14 @@ class TravelConfigFlow(config_entries.ConfigFlow,domain=DOMAIN):
         base=defaults()
         if self.travel_type=="hotel":
             base.update(date_mode="exact",interval=1440,end=str(dt_util.now().date()+timedelta(days=7)))
-        values={**base,"travel_type":self.travel_type,**(user_input or {})}
+        values={**base,"travel_type":self.travel_type,**flatten_form(user_input or {})}
         errors={}
         if user_input is not None:
             normalize_locations(values)
             errors=errors_for(self.hass,values)
             if not errors:
                 return self.async_create_entry(title=values["name"],data=values)
-        return self.async_show_form(step_id="filters",data_schema=schema(values),errors=errors)
+        return self.async_show_form(step_id="filters",data_schema=schema(values,self.hass),errors=errors)
 
     @staticmethod
     def async_get_options_flow(config_entry):
@@ -139,7 +145,7 @@ class TravelOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             if values.get("travel_type")=="hotel" and not user_input.get("hotel_api_key"):
                 user_input={**user_input,"hotel_api_key":values.get("hotel_api_key","")}
-            values={**values,**user_input}
+            values={**values,**flatten_form(user_input)}
             if values.get("favorite_hotel_key"):
                 values["hotel"]=self.config_entry.data["hotel"]
             normalize_locations(values)
@@ -147,4 +153,4 @@ class TravelOptionsFlow(config_entries.OptionsFlow):
             if not errors:
                 self.hass.config_entries.async_update_entry(self.config_entry,title=values["name"])
                 return self.async_create_entry(title="",data=values)
-        return self.async_show_form(step_id="init",data_schema=schema(values),errors=errors)
+        return self.async_show_form(step_id="init",data_schema=schema(values,self.hass),errors=errors)

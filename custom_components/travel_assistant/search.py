@@ -45,7 +45,8 @@ def night_range(c):
     return c["nights"], c.get("nights_max", 0) or c["nights"]
 
 def notify_services(c):
-    return list(dict.fromkeys(x.strip() for x in c.get("notify_service", "").split(",") if x.strip()))
+    from .form_input import mobile_services
+    return mobile_services(c.get("notify_service",""))
 
 def validate(config, today):
     validate_climate(config)

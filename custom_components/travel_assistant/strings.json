@@ -34,7 +34,7 @@
           "budget": "Maximum price in NOK",
           "budget_mode": "Budget basis",
           "interval": "Polling minutes (minimum 60)",
-          "notify_service": "Mobile notify services (comma separated; blank = HA only)",
+          "notify_service": "Send mobile notifications to",
           "date_mode": "Date mode",
           "lead_days": "Earliest departure in days (rolling)",
           "horizon_days": "Days ahead (rolling)",
@@ -44,7 +44,6 @@
           "airport_distance": "Maximum distance to airport in km (-1 = any)",
           "category": "Holiday type",
           "destination_airports": "Destination airports (select or enter IATA)",
-          "excluded_countries": "Excluded countries",
           "suppliers": "Allowed suppliers (exact names, comma separated)",
           "departure_end": "Latest departure (YYYY-MM-DD, blank = no separate limit)",
           "checked_bag": "Total checked bags",
@@ -68,6 +67,17 @@
           "night_temperature": "Minimum typical nighttime temperature (-99 = off, historical)",
           "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
           "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)"
+        },
+        "sections": {
+          "country_filters": {
+            "name": "Excluded countries",
+            "data": {
+              "excluded_countries": "Excluded countries"
+            }
+          }
+        },
+        "data_description": {
+          "notify_service": "Select one or more registered Home Assistant mobile devices. None selected = HA notification only. Missing phone? Connect the Companion app to this HA instance and allow notifications."
         }
       }
     },
@@ -130,7 +140,7 @@
           "budget": "Maximum price in NOK",
           "budget_mode": "Budget basis",
           "interval": "Polling minutes (minimum 60)",
-          "notify_service": "Mobile notify services (comma separated; blank = HA only)",
+          "notify_service": "Send mobile notifications to",
           "date_mode": "Date mode",
           "lead_days": "Earliest departure in days (rolling)",
           "horizon_days": "Days ahead (rolling)",
@@ -140,7 +150,6 @@
           "airport_distance": "Maximum distance to airport in km (-1 = any)",
           "category": "Holiday type",
           "destination_airports": "Destination airports (select or enter IATA)",
-          "excluded_countries": "Excluded countries",
           "suppliers": "Allowed suppliers (exact names, comma separated)",
           "departure_end": "Latest departure (YYYY-MM-DD, blank = no separate limit)",
           "checked_bag": "Total checked bags",
@@ -164,6 +173,17 @@
           "night_temperature": "Minimum typical nighttime temperature (-99 = off, historical)",
           "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
           "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)"
+        },
+        "sections": {
+          "country_filters": {
+            "name": "Excluded countries",
+            "data": {
+              "excluded_countries": "Excluded countries"
+            }
+          }
+        },
+        "data_description": {
+          "notify_service": "Select one or more registered Home Assistant mobile devices. None selected = HA notification only. Missing phone? Connect the Companion app to this HA instance and allow notifications."
         }
       }
     },
