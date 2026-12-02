@@ -25,6 +25,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 async def async_setup(hass, config):
     shared=hass.data.setdefault(DOMAIN,{})
     shared["_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=30))
+    shared["_hotelmonitor_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=20),hour_limit=10,day_limit=30)
     policy_store=Store(hass,1,f"{DOMAIN}.archive_policy")
     saved=await policy_store.async_load()
     try:
@@ -91,6 +92,19 @@ async def async_setup(hass, config):
             user=await hass.auth.async_get_user(call.context.user_id)
             if not user or not user.is_admin:
                 raise HomeAssistantError("Administrator permission required")
+
+    async def hotelmonitor(call):
+        await require_admin(call)
+        slug=call.data["destination"].strip().lower().replace(" ","-")
+        try:
+            payload=await shared["_hotelmonitor_pool"].fetch("https://hotelmonitor.co.uk/api/agent/v1/destination/"+slug,[("via","travel_assistant")])
+        except Exception:
+            raise HomeAssistantError("HotelMonitor reference unavailable") from None
+        if not isinstance(payload,dict) or not isinstance(payload.get("months"),list) or payload.get("error"):
+            raise HomeAssistantError("Unexpected HotelMonitor reference response")
+        return {"source":"HotelMonitor","historical_reference":True,"currency":"GBP","destination":payload.get("destination"),"data_as_of":payload.get("data_as_of"),"page_url":payload.get("page_url"),"months":payload["months"]}
+
+    hass.services.async_register(DOMAIN,"hotel_destination_reference",hotelmonitor,schema=vol.Schema({vol.Required("destination"):vol.Match(r"^[A-Za-z0-9 _-]{1,80}$")}),supports_response=SupportsResponse.ONLY)
 
     async def get_policy(call):
         await require_admin(call)

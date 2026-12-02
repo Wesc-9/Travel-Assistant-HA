@@ -4,7 +4,7 @@
 
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant)
 
-**Development version 1.0.7** · Home Assistant custom integration · Norsk / English
+**Development version 1.0.8** · Home Assistant custom integration · Norsk / English
 
 Overvåk reisepriser fra Norge, kombiner reisefiltre, sett egne prisgrenser og bygg opp lokal prishistorikk. Ingen separat Home Assistant-app eller obligatorisk betalt API.
 
@@ -51,3 +51,5 @@ Prisene er observerte API-priser, ikke en garanti ved bestilling. Ukjent bagasje
 - [Utgivelsessjekkliste](docs/release.md).
 
 Datakilde: [Restplass.no API](https://www.restplass.no/api).
+
+HotelMonitor: handlingen `travel_assistant.hotel_destination_reference` henter historiske reisemålsreferanser i GBP. Se [datakilder](docs/providers.md).

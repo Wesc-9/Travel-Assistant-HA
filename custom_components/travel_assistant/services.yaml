@@ -135,3 +135,10 @@ update_watch:
           min: 0
           max: 90
           mode: box
+
+hotel_destination_reference:
+  fields:
+    destination:
+      required: true
+      selector:
+        text:

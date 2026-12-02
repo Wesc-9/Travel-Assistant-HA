@@ -326,6 +326,15 @@
           "name": "Price drop percentage"
         }
       }
+    },
+    "hotel_destination_reference": {
+      "name": "Hotel destination historical reference",
+      "description": "Historical typical nightly prices in GBP from HotelMonitor, not live offers.",
+      "fields": {
+        "destination": {
+          "name": "Destination (e.g. tenerife)"
+        }
+      }
     }
   }
 }
