@@ -206,6 +206,9 @@ class Archive:
                 old=offer["history_key"]
                 keys=self._keys(db,scope,old,product_key(offer,config))
                 result[old]=comparison(self._daily(db,keys,start,end),offer["total_price"])
+                marks=",".join("?" for _ in keys)
+                previous=db.execute(f"SELECT min(low) FROM records WHERE key IN ({marks})",keys).fetchone()[0]
+                result[old].update(previous_all_time_low=previous,new_record=previous is not None and offer["total_price"]<previous)
         return result
 
     def read(self,scope,key,today,days):

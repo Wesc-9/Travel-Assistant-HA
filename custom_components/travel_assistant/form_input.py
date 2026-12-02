@@ -92,3 +92,17 @@ def group_fields(kind,category):
 
 def categories(kind):
     return ["general","locations","travellers","filters"]+([] if kind=="flight" else ["climate"])+["notifications"]
+
+def estimate_requests(c,today):
+    from .search import queries
+    from .hybrid import enabled,schedule
+    if not c.get("enabled",True):return 0
+    qs=queries(c,today)
+    interval=1440 if c.get("watch_mode")=="market" else c["interval"]
+    if enabled(c):
+        _,plan=schedule(c,qs,{})
+        count=len(plan)
+    else:
+        count=min(len(qs),24)
+    from math import ceil
+    return ceil(count*1440/interval)
