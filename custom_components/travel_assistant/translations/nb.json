@@ -1457,6 +1457,9 @@
         },
         "csv": {
           "name": "Inkluder CSV"
+        },
+        "favorite": {
+          "name": "Lagret favoritthistorikk"
         }
       }
     },
@@ -1478,6 +1481,9 @@
         },
         "price_drop_percent": {
           "name": "Prisfall i prosent"
+        },
+        "date_choice": {
+          "name": "Reiseperiode"
         }
       }
     },
@@ -1524,6 +1530,12 @@
         },
         "price_drop_percent": {
           "name": "Prisfall i prosent"
+        },
+        "schedule_mode": {
+          "name": "Søkemåte"
+        },
+        "search_times": {
+          "name": "Faste klokkeslett"
         }
       }
     },

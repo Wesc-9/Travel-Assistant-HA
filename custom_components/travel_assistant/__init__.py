@@ -53,7 +53,8 @@ async def async_setup(hass, config):
     shared["_archive"]=Archive(hass.config.path("travel_assistant_prices.sqlite3"),policy)
     policy_lock=asyncio.Lock()
     await hass.http.async_register_static_paths([
-        StaticPathConfig("/travel_assistant/travel-assistant-card.js", str(Path(__file__).parent / "frontend" / "travel-assistant-card.js"), False)
+        StaticPathConfig("/travel_assistant/travel-assistant-card.js", str(Path(__file__).parent / "frontend" / "travel-assistant-card.js"), False),
+        StaticPathConfig("/travel_assistant/dashboard.yaml", str(Path(__file__).parent / "frontend" / "dashboard.yaml"), False)
     ])
 
     async def toggle(call):

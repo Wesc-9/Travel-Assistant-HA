@@ -1,0 +1,42 @@
+title: Travel Assistant
+views:
+  - title: Oversikt
+    path: oversikt
+    icon: mdi:airplane
+    type: panel
+    cards:
+      - type: custom:travel-assistant-overview
+        title: Mine reisevarsler
+        view: overview
+  - title: Reisetreff
+    path: treff
+    icon: mdi:map-search
+    type: panel
+    cards:
+      - type: custom:travel-assistant-overview
+        title: Reisetreff
+        view: results
+  - title: Favoritter
+    path: favoritter
+    icon: mdi:heart-outline
+    type: panel
+    cards:
+      - type: custom:travel-assistant-overview
+        title: Favoritthoteller
+        view: favorites
+  - title: Prishistorikk
+    path: historikk
+    icon: mdi:chart-line
+    type: panel
+    cards:
+      - type: custom:travel-assistant-overview
+        title: Prishistorikk
+        view: history
+  - title: Søkeplan
+    path: sokeplan
+    icon: mdi:calendar-clock
+    type: panel
+    cards:
+      - type: custom:travel-assistant-overview
+        title: Når skal reisene søkes?
+        view: schedule

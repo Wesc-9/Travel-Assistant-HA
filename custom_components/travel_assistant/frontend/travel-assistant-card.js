@@ -279,16 +279,76 @@ if(!window.customCards.some(c=>c.type==="travel-assistant-card"))window.customCa
 
 /* Overview discovers only entities already visible to the logged-in HA user. */
 class TravelAssistantOverview extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:"open"});}
+  constructor(){super();this.attachShadow({mode:"open"});this.scheduleDraft=new Map();}
   static getStubConfig(){return {type:"custom:travel-assistant-overview"};}
   setConfig(config){this.config={...config};this.render();}
   set hass(hass){this._hass=hass;if(this.detail)this.detail.hass=hass;this.render();}
   getCardSize(){return 6;}
   async act(service,c,changes={}){
     if(this.busy)return;this.busy=true;this.error="";this.render();
-    try{await this._hass.callService("travel_assistant",service,{entity_id:c.status_entity,...changes});}
+    try{if(service==="search_now")await this._hass.callService("button","press",{entity_id:c.refresh_entity});else await this._hass.callService("travel_assistant",service,{entity_id:c.status_entity,...changes});}
     catch(err){this.error=err?.message||"Handlingen feilet.";}
     finally{this.busy=false;this.render();}
+  }
+  openDetail(c,tab="offers",history=null){this.selected=c.entity;this.initialTab=tab;this.initialHistory=history;this.detail=null;this.render();}
+  renderSection(card,rows,mode){
+    const h=this._hass;
+    if(!rows.length){card.append(node("p","Ingen reisevarsler er tilgjengelige."));return;}
+    if(mode==="results"){
+      const filters=node("div",undefined,"fields"),select=node("select"),label=node("label","Reisevarsel");
+      for(const [value,name] of [["all","Alle varsler"],...rows.map(r=>[r.c.entity,r.c.title])]){const opt=node("option",name);opt.value=value;select.append(opt);}
+      select.value=this.filterWatch||"all";select.onchange=()=>{this.filterWatch=select.value;this.render();};label.append(select);filters.append(label);
+      const budget=node("label","Kun innenfor budsjett"),check=node("input");check.type="checkbox";check.checked=!!this.onlyBudget;check.onchange=()=>{this.onlyBudget=check.checked;this.render();};budget.append(check);filters.append(budget);card.append(filters);
+    }
+    for(const r of rows){
+      if(mode==="results"&&this.filterWatch&&this.filterWatch!=="all"&&r.c.entity!==this.filterWatch)continue;
+      const a=r.status?.attributes||{},valid=["ok","partial"].includes(r.status?.state)&&!["unavailable","unknown"].includes(r.price?.state);
+      const box=node("div",undefined,"watch"),head=node("div",undefined,"row");
+      head.append(node("h3",r.c.title),node("span",states[r.status?.state]||"Ukjent","muted"));box.append(head);
+      if(mode==="schedule"){
+        const schedule=a.schedule_mode||"interval",draft=this.scheduleDraft.get(r.c.entity)||{schedule_mode:schedule,search_times:(a.search_times||[]).join(", ")||"08:00"};
+        box.append(node("div",schedule==="manual"?"Kun manuelle søk":schedule==="fixed"?"Faste søketider: "+(a.search_times||[]).join(", "):"Hvert "+(a.effective_interval??"–")+" minutt","muted"));
+        if(h.user?.is_admin){
+          const fields=node("div",undefined,"fields"),modeLabel=node("label","Søkemåte"),select=node("select");
+          for(const [value,name] of [["interval","Med intervall"],["fixed","Faste klokkeslett"],["manual","Kun manuelt"]]){const o=node("option",name);o.value=value;select.append(o);}
+          select.value=draft.schedule_mode;modeLabel.append(select);fields.append(modeLabel);
+          select.onchange=()=>{draft.schedule_mode=select.value;this.scheduleDraft.set(r.c.entity,draft);this.render();};
+          if(draft.schedule_mode==="fixed"){const label=node("label","Klokkeslett (HH:MM, komma)"),input=node("input");input.value=draft.search_times;input.placeholder="08:00, 18:00";input.oninput=()=>{draft.search_times=input.value;this.scheduleDraft.set(r.c.entity,draft);};label.append(input);fields.append(label);}
+          const save=node("button","Lagre søkeplan");save.disabled=!!this.busy;save.onclick=()=>this.act("update_watch",r.c,{...draft});fields.append(save);box.append(fields);
+          box.append(node("div","Minst én time mellom faste søk. Hotell og markedsmodus: ett tidspunkt per dag. Intervall endres i varselets innstillinger.","muted"));
+        }
+        const now=node("button","Søk nå");now.disabled=!!this.busy||a.watch_enabled===false;now.onclick=()=>this.act("search_now",r.c);box.append(now);card.append(box);continue;
+      }
+      if(mode==="history"){
+        const button=node("button","Vis prishistorikk for søket");button.onclick=()=>this.openDetail(r.c,"offers",{key:"search",label:"Laveste pris i "+r.c.title});box.append(button);
+        const saved=h.states[r.c.favorites_entity]?.attributes.hotels||[];
+        for(const item of saved){if(!item.history_key)continue;const row=node("div",undefined,"row"),b=node("button","Vis historikk");b.onclick=()=>this.openDetail(r.c,"favorites",{key:item.hotel_key,label:item.hotel_name+" · lagret reise",favorite:true});row.append(node("span",item.hotel_name),b);box.append(row);}
+        card.append(box);continue;
+      }
+      const saved=h.states[r.c.favorites_entity]?.attributes.hotels||[];
+      let items=mode==="favorites"?saved:valid?(r.price.attributes.offers||[]):[];
+      if(mode==="results"&&this.onlyBudget)items=items.filter(o=>o.budget_match===true);
+      if(mode==="results"){const total=r.price?.attributes.returned_offer_count;box.append(node("div",items.length+" viste treff"+(Number.isFinite(total)?" · "+total+" observerte i siste søk":""),"muted"));}
+      if(!items.length)box.append(node("p",mode==="favorites"?"Ingen lagrede hoteller.":"Ingen aktuelle treff i denne visningen.","muted"));
+      const grid=node("div",undefined,"cards");
+      for(const item of items){
+        const offer=mode==="favorites"?item.current_offer:item,hotel=offer||item,art=node("article",undefined,"offer"),url=safeUrl(hotel.hotel_image);
+        if(url){const img=node("img");img.src=url;img.alt=hotel.hotel_name||"Reise";img.loading="lazy";img.referrerPolicy="no-referrer";img.onerror=()=>img.remove();art.append(img);}
+        const body=node("div",undefined,"body");
+        body.append(node("strong",hotel.hotel_name||"Reise"),node("div",[hotel.destination_name,hotel.country_name,hotel.rating?hotel.rating+" ★":null,hotel.guest_rating?"Gjester "+hotel.guest_rating:null].filter(Boolean).join(" · "),"muted"));
+        body.append(node("div",offer?money(offer.total_price):"Ingen aktuell pris","price"));
+        if(offer){body.append(node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"));if(Number.isFinite(offer.budget_price)&&offer.budget_price!==offer.total_price)body.append(node("div","Estimert inkl. bagasjereserve: "+money(offer.budget_price),"muted"));if(offer.budget_match===true)body.append(node("div","Innenfor budsjett"+(offer.bag_info?.status==="estimated"?" (estimat)":""),"muted"));}
+        const actions=node("div",undefined,"row"),link=safeUrl(offer?.url);
+        if(link){const a=node("a","Se tilbud");a.href=link;a.target="_blank";a.rel="noopener noreferrer";actions.append(a);}
+        const isSaved=saved.some(x=>x.hotel_key===item.hotel_key);
+        if(item.hotel_key&&["package","hotel"].includes(r.budget?.attributes.travel_type)){const b=node("button",isSaved?"♥ Fjern favoritt":"♡ Lagre favoritt");b.disabled=!!this.busy;b.onclick=()=>this.act("toggle_favorite",r.c,{entity_id:r.c.favorites_entity,hotel_key:item.hotel_key});actions.append(b);}
+        if((mode==="favorites"&&item.history_key)||offer?.history_key){const b=node("button","Prishistorikk");b.onclick=()=>this.openDetail(r.c,mode==="favorites"?"favorites":"offers",mode==="favorites"&&item.history_key?{key:item.hotel_key,label:item.hotel_name+" · lagret reise",favorite:true}:{key:offer.history_key,label:hotel.hotel_name});actions.append(b);}
+        if(mode==="favorites"){const b=node("button",item.watch_entry_id?"Administrer hotellvarsel":"Opprett hotellvarsel");b.onclick=()=>this.openDetail(r.c,"favorites");actions.append(b);}
+        body.append(actions);art.append(body);grid.append(art);
+      }
+      box.append(grid);card.append(box);
+    }
+    card.append(node("p","Observerte tilbud, ikke garanterte bookingpriser. Historikken er avgrenset til samme søk eller lagret reisetreff.","muted"));
   }
   render(){
     if(!this.config||!this._hass)return;
@@ -296,19 +356,21 @@ class TravelAssistantOverview extends HTMLElement {
     if(this.selected){
       const c=configs.find(x=>x.entity===this.selected);
       if(c&&this.detail&&this.detail.isConnected)return;
-      if(c){const back=node("button","← Alle reisevarsler");back.onclick=()=>{this.selected=null;this.detail=null;this.render();};this.detail=document.createElement("travel-assistant-card");this.detail.setConfig(c);this.detail.hass=h;this.shadowRoot.replaceChildren(back,this.detail);return;}
+      if(c){const back=node("button","← Tilbake");back.onclick=()=>{this.selected=null;this.detail=null;this.render();};this.detail=document.createElement("travel-assistant-card");this.detail.setConfig(c);this.detail.tab=this.initialTab||"offers";this.detail.hass=h;this.shadowRoot.replaceChildren(back,this.detail);if(this.initialHistory){const x=this.initialHistory;this.initialHistory=null;this.detail.openHistory(x.key,x.label,30,!!x.favorite);}return;}
       this.selected=null;this.detail=null;
     }
     const css=node("style");css.textContent="ha-card{padding:16px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.watch{border-top:1px solid var(--divider-color);padding:12px 0}.muted{font-size:13px;color:var(--secondary-text-color)}button{font:inherit;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:9px;padding:8px;cursor:pointer}a{color:var(--primary-color)}h2{margin:0 0 10px}.error{color:var(--error-color)}";
-    const card=node("ha-card"),title=node("h2",this.config.title||"Travel Assistant"),stats=node("div",undefined,"row");
+    css.textContent+=".cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin:12px 0}.offer{border:1px solid var(--divider-color);border-radius:12px;overflow:hidden}.offer img{display:block;width:100%;height:150px;object-fit:cover}.body{padding:12px}.price{font-size:23px;font-weight:650;margin:8px 0}.fields{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.fields label{display:grid;gap:5px}.fields input,.fields select{padding:8px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color);font:inherit}.fields input{max-width:240px}.muted{line-height:1.5}.watch h3{margin:0 0 6px}.row a{padding:8px 0}";
+    const mode=this.config.view||"overview",card=node("ha-card"),title=node("h2",this.config.title||"Travel Assistant"),stats=node("div",undefined,"row");
     const rows=configs.map(c=>({c,status:h.states[c.status_entity],price:h.states[c.entity],budget:h.states[c.budget_entity]}));
-    const active=rows.filter(r=>r.status?.attributes.watch_enabled!==false&&["ok","partial","deferred"].includes(r.status?.state)).length;
+    const active=rows.filter(r=>r.status?.attributes.watch_enabled===true).length;
     const rest=rows.filter(r=>Number.isFinite(r.status?.attributes.requests_last_day)).map(r=>r.status.attributes);
     const used=rest.length?Math.max(...rest.map(r=>r.requests_last_day)):null;
     const counts=rows.map(r=>h.states[r.c.matches_entity]?.state).filter(v=>v!=null&&/^\d+$/.test(v)).map(Number);
     stats.append(node("strong",active+" aktive / "+rows.length+" varsler"),node("span",counts.length?counts.reduce((a,b)=>a+b,0)+" budsjettreff i varsler":"Budsjettreff ukjent","muted"),node("span",used===null?"API-kvote ukjent":used+" / "+rest[0].day_limit+" API-kall siste døgn","muted"));
     card.append(title,stats);
     if(this.error)card.append(node("div",this.error,"error"));
+    if(mode!=="overview"){this.renderSection(card,rows,mode);this.shadowRoot.replaceChildren(css,card);return;}
     for(const r of rows){
       const a=r.status?.attributes||{},offer=r.price?.attributes.best_offer,valid=["ok","partial"].includes(r.status?.state)&&r.price?.state!=="unavailable"&&r.price?.state!=="unknown";
       const wrap=node("div",undefined,"watch"),line=node("div",undefined,"row"),left=node("div");
@@ -316,7 +378,8 @@ class TravelAssistantOverview extends HTMLElement {
       line.append(left,node("strong",valid?money(Number(r.price.state)):"–"));wrap.append(line);
       if(valid&&offer){wrap.append(node("div",[offer.destination_name,offer.origin_airport_code,offer.number_of_nights+" netter"].filter(Boolean).join(" · "),"muted"));
         if(Number.isFinite(offer.comparison?.discount_percent))wrap.append(node("div",offer.comparison.discount_percent+" % mot tidligere median","muted"));}
-      const actions=node("div",undefined,"row"),open=node("button","Åpne varsel");open.onclick=()=>{this.selected=r.c.entity;this.render();};actions.append(open);
+      const actions=node("div",undefined,"row"),open=node("button","Åpne varsel");open.onclick=()=>this.openDetail(r.c);actions.append(open);
+      const search=node("button","Søk nå");search.disabled=!!this.busy||a.watch_enabled===false;search.onclick=()=>this.act("search_now",r.c);actions.append(search);
       if(h.user?.is_admin){
         const pause=node("button",a.watch_enabled===false?"Aktiver":"Pause");pause.disabled=!!this.busy;pause.onclick=()=>this.act("update_watch",r.c,{enabled:a.watch_enabled===false});actions.append(pause);
         const copy=node("button","Dupliser");copy.disabled=!!this.busy;copy.onclick=()=>this.act("duplicate_watch",r.c);actions.append(copy);

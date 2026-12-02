@@ -1457,6 +1457,9 @@
         },
         "csv": {
           "name": "Include CSV"
+        },
+        "favorite": {
+          "name": "Saved favorite history"
         }
       }
     },
@@ -1478,6 +1481,9 @@
         },
         "price_drop_percent": {
           "name": "Price drop percentage"
+        },
+        "date_choice": {
+          "name": "Travel date choice"
         }
       }
     },
@@ -1524,6 +1530,12 @@
         },
         "price_drop_percent": {
           "name": "Price drop percentage"
+        },
+        "schedule_mode": {
+          "name": "Schedule mode"
+        },
+        "search_times": {
+          "name": "Fixed times"
         }
       }
     },
