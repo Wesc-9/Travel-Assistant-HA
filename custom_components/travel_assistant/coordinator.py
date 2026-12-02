@@ -17,6 +17,7 @@ from .locations import AIRPORTS, selected_codes
 from .request_pool import DeferredSearch
 from .history import scope_key
 from .form_input import WATCH_SETTINGS, quiet_now
+from .offer_analysis import alternatives
 from .archive import Archive
 from .search import baggage_info
 from .search import URL, queries, parse, identity, satisfies_filters, matching, total_budget, notify_services, DEFAULTS
@@ -262,8 +263,10 @@ class TravelCoordinator(DataUpdateCoordinator):
                             await self._alert(confirmed)
                             offers = [confirmed if identity(o)==identity(confirmed) else o for o in offers]
                             offers.sort(key=lambda o:o["total_price"])
+            options=alternatives(offers)
             for offer in offers:
                 offer["comparison"] = self.comparisons.get(identity(offer),{})
+                if identity(offer) in options:offer["alternatives"]=options[identity(offer)]
             try:
                 if self.history_error:
                     await self.hass.async_add_executor_job(self.archive.initialize)

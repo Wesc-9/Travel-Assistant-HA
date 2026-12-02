@@ -214,6 +214,15 @@ class TravelAssistantCard extends HTMLElement {
       if(offer){
         body.append(node("div",money(offer.total_price),"price"),node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.number_of_nights+" netter",offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"));
         if(offer.room_type)body.append(node("div",offer.room_type,"muted"));
+        const fm=offer.flight_metrics||{};
+        if(Number.isFinite(fm.duration_minutes))body.append(node("div","Lengste vei: "+Math.floor(fm.duration_minutes/60)+" t "+fm.duration_minutes%60+" min","muted"));
+        if(Number.isFinite(fm.stops))body.append(node("div","Maks "+fm.stops+" mellomlandinger per vei","muted"));
+        if(fm.marketing_airlines?.length)body.append(node("div","Markedsførende flyselskap: "+fm.marketing_airlines.join(", "),"muted"));
+        for(const [kind,alt] of Object.entries(offer.alternatives||{})){
+          const line=node("div",undefined,"positive");
+          line.append(node("span",(kind==="airport"?"Alternativ avreiseflyplass "+alt.origin_airport_code:"Alternative datoer "+alt.departure_date.slice(0,10))+" · "+money(alt.difference_nok)+" lavere observert pris. "));
+          const url=safeUrl(alt.url);if(url){const a=node("a","Se alternativ","link");a.href=url;a.target="_blank";a.rel="noopener noreferrer";line.append(a);}body.append(line);
+        }
         const climate=offer.climate;
         if(climate){body.append(node("div",[climate.day_c.toFixed(1)+" °C dag",climate.night_c.toFixed(1)+" °C natt",climate.sun_hours.toFixed(1)+" t sol/dag",climate.precip_mm.toFixed(1)+" mm/dag"].join(" · "),"muted"),node("div","Historisk klima for reiseperioden · Open-Meteo / ERA5 "+climate.baseline_start+"–"+climate.baseline_end,"muted"));}
         else if(Number.isFinite(offer.temp_air_day))body.append(node("div","Forventet dagtemperatur: "+offer.temp_air_day+" °C (Restplass)","muted"));

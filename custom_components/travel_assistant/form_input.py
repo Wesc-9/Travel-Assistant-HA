@@ -1,7 +1,7 @@
 """Keep persisted watch settings flat and backwards compatible with previous forms."""
 import re
 
-INTEGER_FIELDS=("lead_days","horizon_days","nights","nights_max","adults","children","infants","budget","price_drop_percent","interval","checked_bag","carryon_bag","stars","beach","centre","airport_distance","package_pages")
+INTEGER_FIELDS=("lead_days","horizon_days","nights","nights_max","adults","children","infants","budget","price_drop_percent","interval","checked_bag","carryon_bag","stars","beach","centre","airport_distance","package_pages","max_stops","max_flight_minutes","digest_hour")
 
 def mobile_services(value):
     items=value if isinstance(value,list) else str(value or "").split(",")
@@ -84,7 +84,7 @@ def group_fields(kind,category):
       "general":{"name","enabled","watch_mode","hotel_api_key","hotel_storage_confirmed"},
       "locations":{"origin_countries","airports","countries","destination_airports","destination","hotel","hotel_exact_name","hotel_search_mode","hotel_reference","hotel_center","hotel_radius_km","country_filters"},
       "travellers":{"adults","children","infants","hotel_children_ages","checked_bag","carryon_bag"},
-      "filters":{"direct","suppliers","stars","guest_rating","board","features","beach","centre","airport_distance","package_pages","category","hotel_free_cancellation","max_stops","max_flight_minutes","departure_after","departure_before"},
+      "filters":{"direct","suppliers","stars","guest_rating","board","features","beach","centre","airport_distance","package_pages","category","hotel_free_cancellation","max_stops","max_flight_minutes","airline_include","airline_exclude"},
       "climate":{"climate_source","climate_noncommercial_confirmed","temperature","temperature_max","night_temperature","sun_hours_min","precipitation_max","water_temperature"},
       "notifications":{"budget","budget_mode","price_drop_percent","interval","notify_service","watch_priority","adaptive_polling","quiet_hours","quiet_start","quiet_end","record_alert","daily_digest","digest_hour"},
     }

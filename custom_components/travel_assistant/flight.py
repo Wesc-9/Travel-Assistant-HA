@@ -2,6 +2,7 @@
 from datetime import date
 from .search import codes, date_window, latest_departure, night_range, https_url
 from .locations import origin_airports, flight_destinations
+from .flight_filters import metrics
 
 FLIGHT_URL="https://www.restplass.no/services/flights/api_search"
 
@@ -47,7 +48,7 @@ def parse_flights(payload):
                 continue
             date.fromisoformat(dep["datetime"][:10])
             date.fromisoformat(back["datetime"][:10])
-            offers.append({"travel_type":"flight","offer_id":raw.get("offer_id"),"hotel_name":dep["airport_code"]+" – "+arr["airport_code"],"destination_name":arr["airport_code"],"origin_airport_code":dep["airport_code"],"destination_airport_code":arr["airport_code"],"departure_date":dep["datetime"],"return_date":back["datetime"],"supplier_name":raw["supplier"],"total_price":price["amount"],"currency":"NOK","number_of_nights":raw["trip_duration_nights"],"url":raw["url"],"legs":legs,"baggage":raw.get("baggage")})
+            offers.append({"travel_type":"flight","offer_id":raw.get("offer_id"),"hotel_name":dep["airport_code"]+" – "+arr["airport_code"],"destination_name":arr["airport_code"],"origin_airport_code":dep["airport_code"],"destination_airport_code":arr["airport_code"],"departure_date":dep["datetime"],"return_date":back["datetime"],"supplier_name":raw["supplier"],"total_price":price["amount"],"currency":"NOK","number_of_nights":raw["trip_duration_nights"],"url":raw["url"],"legs":legs,"baggage":raw.get("baggage"),"flight_metrics":metrics(legs)})
         except (KeyError,TypeError,ValueError,AttributeError):
             continue
     if payload["offers"] and not offers:

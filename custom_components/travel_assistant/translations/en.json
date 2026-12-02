@@ -66,7 +66,11 @@
           "quiet_end": "Quiet hours end",
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "max_stops": "Maximum stops per direction (-1 = any)",
+          "max_flight_minutes": "Maximum travel time per direction, minutes (0 = off)",
+          "airline_include": "Allowed marketing airlines (IATA, comma separated)",
+          "airline_exclude": "Excluded marketing airlines (IATA, comma separated)"
         },
         "sections": {
           "country_filters": {
@@ -662,7 +666,8 @@
       "invalid_climate": "Check temperature bounds and other climate settings.",
       "climate_unsupported": "Climate filters are not supported for flight-only searches yet.",
       "climate_historical_required": "Select historical climate for these filters.",
-      "climate_permission_required": "Confirm non-commercial use before enabling Open-Meteo."
+      "climate_permission_required": "Confirm non-commercial use before enabling Open-Meteo.",
+      "invalid_flight_filter": "Check flight filters and two-character airline IATA codes."
     },
     "abort": {
       "already_configured": "This favorite already has a separate watch.",
@@ -744,7 +749,11 @@
           "quiet_end": "Quiet hours end",
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "max_stops": "Maximum stops per direction (-1 = any)",
+          "max_flight_minutes": "Maximum travel time per direction, minutes (0 = off)",
+          "airline_include": "Allowed marketing airlines (IATA, comma separated)",
+          "airline_exclude": "Excluded marketing airlines (IATA, comma separated)"
         },
         "sections": {
           "country_filters": {
@@ -1344,7 +1353,8 @@
       "invalid_climate": "Check temperature bounds and other climate settings.",
       "climate_unsupported": "Climate filters are not supported for flight-only searches yet.",
       "climate_historical_required": "Select historical climate for these filters.",
-      "climate_permission_required": "Confirm non-commercial use before enabling Open-Meteo."
+      "climate_permission_required": "Confirm non-commercial use before enabling Open-Meteo.",
+      "invalid_flight_filter": "Check flight filters and two-character airline IATA codes."
     },
     "abort": {
       "shared_saved": "Shared defaults saved."

@@ -9,6 +9,7 @@ from .const import DOMAIN
 from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services, queries, night_range
 from .locations import airport_options, country_options, selected_codes, canonical_codes
 from .climate import SETTINGS as CLIMATE_SETTINGS
+from .flight_filters import DEFAULTS as FLIGHT_SETTINGS
 from .form_input import flatten_form, mobile_options, mobile_services, DATE_FIELDS, date_input, date_error, WATCH_SETTINGS, categories, group_fields, estimate_requests
 
 def defaults():
@@ -90,7 +91,10 @@ def schema(values,hass):
         field("price_drop_percent"):number(0,90),field("interval"):number(60,1440),**mobile_field(),**notification_fields(),
     }
     if flight:
-        fields.update({field("checked_bag"):number(0,20),field("carryon_bag"):number(0,20)})
+        fields.update({field("checked_bag"):number(0,20),field("carryon_bag"):number(0,20),
+            vol.Required("max_stops",default=values.get("max_stops",-1)):number(-1,5),
+            vol.Required("max_flight_minutes",default=values.get("max_flight_minutes",0)):number(0,2880),
+            optional("airline_include"):str,optional("airline_exclude"):str})
     else:
         fields.update({
             optional("destination"):str,optional("hotel"):str,
@@ -142,7 +146,7 @@ def errors_for(hass,data):
     try:
         validate(data,dt_util.now().date())
     except ValueError as exc:
-        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required") else "invalid_dates"}
+        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required","invalid_flight_filter") else "invalid_dates"}
     if any(not hass.services.has_service("notify",service) for service in notify_services(data)):
         return {"base":"invalid_notify"}
     return {}

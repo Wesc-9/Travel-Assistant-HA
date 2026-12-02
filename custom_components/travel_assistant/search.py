@@ -6,6 +6,7 @@ import re
 from urllib.parse import urlsplit
 from .locations import selected_codes, origin_airports, flight_destinations
 from .climate import validate_climate, historical
+from .flight_filters import validate as validate_flight_filters, matches as flight_filter_matches
 
 URL = "https://www.restplass.no/services/charter/api_search"
 FEATURES = ("ac", "adultsonly", "apartment", "bar", "childspool", "gym", "heatedpool", "kidsclub", "pool", "seaview", "restaurant", "spa")
@@ -50,6 +51,7 @@ def notify_services(c):
 
 def validate(config, today):
     validate_climate(config)
+    if config.get("travel_type")=="flight":validate_flight_filters(config)
     if config.get("travel_type")=="hotel":
         from .hotel import validate_hotel
         validate_hotel(config,today)
@@ -243,6 +245,8 @@ def satisfies_filters(offer, c, today):
         return False
     if c.get("travel_type")=="flight":
         if c["direct"] and not all(type(leg.get("stop_quantity")) is int and leg["stop_quantity"]==0 for leg in offer.get("legs",[]) or [{}]):
+            return False
+        if not flight_filter_matches(offer,c):
             return False
         if not baggage_matches(offer,c):
             return False
