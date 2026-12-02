@@ -20,19 +20,25 @@ def codes(value, size):
 def date_window(c, today):
     if c.get("date_mode") == "exact":
         return date.fromisoformat(c["start"]), date.fromisoformat(c["end"])
-    if c.get("date_mode") == "rolling":
-        return today + timedelta(days=c.get("lead_days", 0)), today + timedelta(days=c.get("horizon_days", 90))
+    if c.get("date_mode") in ("rolling", "rolling_departure"):
+        extra = night_range(c)[1] if c.get("date_mode") == "rolling_departure" else 0
+        return today + timedelta(days=c.get("lead_days", 0)), today + timedelta(days=c.get("horizon_days", 90) + extra)
     return max(date.fromisoformat(c["start"]), today), date.fromisoformat(c["end"])
 
 def latest_departure(c, today):
     start, end = date_window(c, today)
     if c.get("date_mode") == "exact":
         return start
+    if c.get("date_mode") == "rolling_departure":
+        return today + timedelta(days=c.get("horizon_days",90))
     if c.get("date_mode") == "rolling":
         return end
     return min(end, date.fromisoformat(c["departure_end"])) if c.get("departure_end") else end
 
 def night_range(c):
+    if c.get("date_mode") == "exact":
+        nights = (date.fromisoformat(c["end"])-date.fromisoformat(c["start"])).days
+        return nights,nights
     return c["nights"], c.get("nights_max", 0) or c["nights"]
 
 def notify_services(c):
@@ -48,8 +54,10 @@ def validate(config, today):
         raise ValueError("too_many_routes")
     start, end = date_window(config, today)
     lo, hi = night_range(config)
-    if hi < lo:
+    if hi < lo or not 1 <= lo <= hi <= 60:
         raise ValueError("invalid_nights")
+    if config.get("date_mode") in ("rolling", "rolling_departure") and config.get("lead_days",0)>config.get("horizon_days",90):
+        raise ValueError("invalid_dates")
     if end < start + timedelta(days=lo) or latest_departure(config,today) < start:
         raise ValueError("invalid_dates")
     if config.get("date_mode") == "exact" and (start < today or not lo <= (end-start).days <= hi):
@@ -65,7 +73,7 @@ def total_budget(c):
 def queries(c, today):
     start, end = date_window(c, today)
     lo, hi = night_range(c)
-    if end < start + timedelta(days=lo) or latest_departure(c,today)<start or (c.get("date_mode")=="exact" and start<today):
+    if not 1 <= lo <= hi <= 60 or end < start + timedelta(days=lo) or latest_departure(c,today)<start or (c.get("date_mode")=="exact" and start<today):
         return []
     if c.get("travel_type") == "flight":
         from .flight import flight_queries

@@ -2,10 +2,19 @@ import importlib.util
 from datetime import date
 from pathlib import Path
 import unittest
+import sys
+import types
 
-spec = importlib.util.spec_from_file_location("search", Path(__file__).resolve().parents[1] / "custom_components/travel_assistant/search.py")
+# Load pure provider modules without requiring Home Assistant.
+pkg = types.ModuleType("travel_assistant")
+pkg.__path__ = [str(Path(__file__).resolve().parents[1] / "custom_components/travel_assistant")]
+sys.modules["travel_assistant"] = pkg
+
+spec = importlib.util.spec_from_file_location("travel_assistant.search", Path(__file__).resolve().parents[1] / "custom_components/travel_assistant/search.py")
 s = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = s
 spec.loader.exec_module(s)
+from travel_assistant.flight import parse_flights
 
 class SearchTests(unittest.TestCase):
     def setUp(self):
@@ -69,6 +78,41 @@ class SearchTests(unittest.TestCase):
         b = {**a, "url":"https://www.restplass.no/hotel/123/280/hotel?offer_id=b"}
         self.assertEqual(s.hotel_identity(a),s.hotel_identity(b))
         self.assertNotEqual(s.hotel_identity(a),s.hotel_identity({**b,"url":"https://www.restplass.no/hotel/124/280/hotel"}))
+
+    def test_exact_date_duration_is_derived(self):
+        self.c.update(date_mode="exact",start="2027-01-01",end="2027-01-15")
+        s.validate(self.c,self.today)
+        q=dict(s.queries(self.c,self.today)[0])
+        self.assertEqual(q["number_of_nights"],14)
+        self.assertIn("depart_date_exact",q)
+        self.assertIn("return_date_exact",q)
+        self.assertEqual(s.queries(self.c,date(2027,1,2)),[])
+
+    def test_rolling_departure(self):
+        self.c.update(date_mode="rolling_departure",horizon_days=3,nights=7)
+        s.validate(self.c,self.today)
+        self.assertEqual(s.latest_departure(self.c,self.today),date(2026,12,5))
+        self.assertEqual(s.date_window(self.c,self.today)[1],date(2026,12,12))
+
+    def test_flight_adapter(self):
+        self.c.update(travel_type="flight",countries="",destination_airports="AGP",checked_bag=2,direct=True)
+        q=dict(s.queries(self.c,self.today)[0])
+        self.assertEqual((q["orig"],q["dest"],q["checked_bag"]),("OSL","AGP",2))
+        self.assertNotIn("features",q)
+        def leg(a,b,d):
+            return {"departure":{"airport_code":a,"datetime":d},"arrival":{"airport_code":b,"datetime":d},"stop_quantity":0}
+        raw={"supplier":"Test","total_price":{"amount":7000,"currency_code":"NOK"},"origin_destinations":[leg("OSL","AGP","2027-01-10"),leg("AGP","OSL","2027-01-17")],"trip_duration_nights":7,"url":"https://example.com/offer","baggage":{"checked_bag":2}}
+        offer=parse_flights({"offers":[raw]})[0]
+        self.assertTrue(s.satisfies_filters(offer,self.c,self.today))
+        self.assertFalse(s.satisfies_filters({**offer,"baggage":None},self.c,self.today))
+        self.assertEqual(parse_flights({"offers":[]}),[])
+        with self.assertRaises(ValueError):
+            parse_flights({"offers":[{**raw,"total_price":{"amount":7000,"currency_code":"EUR"}}]})
+
+    def test_per_night(self):
+        self.c.update(budget_mode="per_night",budget=1000)
+        self.assertTrue(s.matching({"total_price":7000,"number_of_nights":7},self.c))
+        self.assertFalse(s.matching({"total_price":7001,"number_of_nights":7},self.c))
 
     def test_route_cap(self):
         self.c["countries"]="EG, ES, GR"

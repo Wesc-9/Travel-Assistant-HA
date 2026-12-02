@@ -25,7 +25,7 @@ def schema(values):
     fields={
         field("name"):str,field("enabled"):bool,
         optional("airports"):str,optional("destination_airports"):str,
-        field("date_mode"):select(["fixed","rolling","exact"],"date_mode"),
+        field("date_mode"):select(["fixed","rolling","rolling_departure","exact"],"date_mode"),
         field("start"):selector.DateSelector(),field("end"):selector.DateSelector(),
         optional("departure_end"):str,field("lead_days"):number(0,365),field("horizon_days"):number(1,365),
         field("nights"):number(1,60),field("nights_max"):number(0,60),

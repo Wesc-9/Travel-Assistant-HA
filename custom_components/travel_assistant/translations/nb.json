@@ -23,7 +23,7 @@
           "adults": "Voksne",
           "children": "Barn 2–11 år",
           "infants": "Barn 0–1 år",
-          "nights": "Minste antall netter",
+          "nights": "Minste netter (automatisk ved eksakte datoer)",
           "stars": "Minste stjerner (0 = alle)",
           "guest_rating": "Minste gjestevurdering (0 = alle)",
           "board": "Måltider",
@@ -37,8 +37,8 @@
           "notify_service": "Mobilvarsling (mobile_app_...; flere med komma; tom = kun HA)",
           "date_mode": "Datotype",
           "lead_days": "Tidligste avreise om antall dager (rullerende)",
-          "horizon_days": "Seneste hjemreise om antall dager (rullerende)",
-          "nights_max": "Maks antall netter (0 = eksakt)",
+          "horizon_days": "Antall dager fremover (rullerende)",
+          "nights_max": "Maks netter (0 = eksakt; automatisk ved eksakte datoer)",
           "water_temperature": "Minste forventede badetemperatur (0 = alle)",
           "centre": "Maks avstand til sentrum i meter (-1 = alle)",
           "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
@@ -79,7 +79,7 @@
           "adults": "Voksne",
           "children": "Barn 2–11 år",
           "infants": "Barn 0–1 år",
-          "nights": "Minste antall netter",
+          "nights": "Minste netter (automatisk ved eksakte datoer)",
           "stars": "Minste stjerner (0 = alle)",
           "guest_rating": "Minste gjestevurdering (0 = alle)",
           "board": "Måltider",
@@ -93,8 +93,8 @@
           "notify_service": "Mobilvarsling (mobile_app_...; flere med komma; tom = kun HA)",
           "date_mode": "Datotype",
           "lead_days": "Tidligste avreise om antall dager (rullerende)",
-          "horizon_days": "Seneste hjemreise om antall dager (rullerende)",
-          "nights_max": "Maks antall netter (0 = eksakt)",
+          "horizon_days": "Antall dager fremover (rullerende)",
+          "nights_max": "Maks netter (0 = eksakt; automatisk ved eksakte datoer)",
           "water_temperature": "Minste forventede badetemperatur (0 = alle)",
           "centre": "Maks avstand til sentrum i meter (-1 = alle)",
           "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
@@ -154,8 +154,9 @@
     "date_mode": {
       "options": {
         "fixed": "Fast periode",
-        "rolling": "Rullerende periode",
-        "exact": "Eksakt utreise og retur"
+        "rolling": "Hele reisen innen de neste X dagene",
+        "exact": "Eksakt utreise og retur",
+        "rolling_departure": "Avreise innen de neste X dagene"
       }
     },
     "category": {

@@ -23,7 +23,7 @@
           "adults": "Adults",
           "children": "Children 2–11",
           "infants": "Infants 0–1",
-          "nights": "Minimum nights",
+          "nights": "Minimum nights (automatic for exact dates)",
           "stars": "Minimum stars (0 = any)",
           "guest_rating": "Minimum guest rating (0 = any)",
           "board": "Meals",
@@ -37,8 +37,8 @@
           "notify_service": "Mobile notify services (comma separated; blank = HA only)",
           "date_mode": "Date mode",
           "lead_days": "Earliest departure in days (rolling)",
-          "horizon_days": "Latest return in days (rolling)",
-          "nights_max": "Maximum nights (0 = exact)",
+          "horizon_days": "Days ahead (rolling)",
+          "nights_max": "Maximum nights (0 = exact; automatic for exact dates)",
           "water_temperature": "Minimum expected water temperature (0 = any)",
           "centre": "Maximum distance to center in metres (-1 = any)",
           "airport_distance": "Maximum distance to airport in km (-1 = any)",
@@ -79,7 +79,7 @@
           "adults": "Adults",
           "children": "Children 2–11",
           "infants": "Infants 0–1",
-          "nights": "Minimum nights",
+          "nights": "Minimum nights (automatic for exact dates)",
           "stars": "Minimum stars (0 = any)",
           "guest_rating": "Minimum guest rating (0 = any)",
           "board": "Meals",
@@ -93,8 +93,8 @@
           "notify_service": "Mobile notify services (comma separated; blank = HA only)",
           "date_mode": "Date mode",
           "lead_days": "Earliest departure in days (rolling)",
-          "horizon_days": "Latest return in days (rolling)",
-          "nights_max": "Maximum nights (0 = exact)",
+          "horizon_days": "Days ahead (rolling)",
+          "nights_max": "Maximum nights (0 = exact; automatic for exact dates)",
           "water_temperature": "Minimum expected water temperature (0 = any)",
           "centre": "Maximum distance to center in metres (-1 = any)",
           "airport_distance": "Maximum distance to airport in km (-1 = any)",
@@ -154,8 +154,9 @@
     "date_mode": {
       "options": {
         "fixed": "Fixed dates",
-        "rolling": "Rolling dates",
-        "exact": "Exact departure and return"
+        "rolling": "Whole trip within the next X days",
+        "exact": "Exact departure and return",
+        "rolling_departure": "Depart in the next X days"
       }
     },
     "category": {
