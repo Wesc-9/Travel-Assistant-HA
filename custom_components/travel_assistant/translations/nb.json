@@ -197,7 +197,8 @@
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "baggage_mode": "Krav til bagasje",
-          "navigation": "Neste eller tilbake"
+          "navigation": "Neste eller tilbake",
+          "hotel_markets": "Ekstra salgsmarkeder for hotellsøk"
         },
         "sections": {
           "country_filters": {
@@ -208,7 +209,8 @@
           }
         },
         "data_description": {
-          "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler."
+          "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler.",
+          "hotel_markets": "Norge søkes alltid. Opptil fire ekstra markeder. Ett API-kall per marked per søk, pluss eventuell kontroll."
         }
       },
       "locations": {
@@ -493,7 +495,8 @@
           "schedule_mode": "Når skal søket kjøres?",
           "search_times": "Faste søketidspunkter (HH:MM, komma)",
           "baggage_mode": "Krav til bagasje",
-          "navigation": "Neste eller tilbake"
+          "navigation": "Neste eller tilbake",
+          "budget_persons": "Antall personer budsjettet gjelder (0 = alle reisende)"
         },
         "sections": {
           "country_filters": {
@@ -584,7 +587,7 @@
       },
       "review": {
         "title": "Oppsummering før lagring",
-        "description": "{name} · {adults} voksne · {duration} netter · budsjett {budget} NOK ({budget_mode}). Estimert opptil {requests} ordinære forespørsler per døgn ({source}), før kontrollsøk og kvote. Velg Lagre reisevarsel eller endre en kategori.",
+        "description": "{name} · {adults} voksne · {duration} netter · budsjett {budget} NOK ({budget_mode}). Estimert opptil {requests} ordinære forespørsler per døgn ({source}), før kontrollsøk og kvote. Velg Lagre reisevarsel eller endre en kategori. Reisende: {party}. Budsjettgrunnlag: {budget_persons} personer. Beregnet makspris: {total_budget} NOK (per natt ved nattbudsjett).",
         "data": {
           "navigation": "Velg handling"
         }
@@ -635,7 +638,9 @@
       "confirm_climate_replacement": "Bekreft at tidligere historiske klimakrav skal fjernes.",
       "invalid_baggage": "Kontroller antall kolli. Ved krav om bagasje eller advarsel må minst ett kolli velges.",
       "invalid_schedule": "Bruk HH:MM og minst én time mellom klokkeslettene.",
-      "one_daily_search": "Velg ett daglig klokkeslett for hotell- eller markedsmodus."
+      "one_daily_search": "Velg ett daglig klokkeslett for hotell- eller markedsmodus.",
+      "invalid_budget_persons": "Velg 0 eller et antall som ikke overstiger antall reisende.",
+      "invalid_markets": "Velg opptil fire ekstra salgsmarkeder."
     },
     "abort": {
       "already_configured": "Dette favoritthotellet har allerede et eget varsel.",
@@ -832,7 +837,8 @@
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "baggage_mode": "Krav til bagasje",
-          "navigation": "Neste eller tilbake"
+          "navigation": "Neste eller tilbake",
+          "hotel_markets": "Ekstra salgsmarkeder for hotellsøk"
         },
         "sections": {
           "country_filters": {
@@ -843,7 +849,8 @@
           }
         },
         "data_description": {
-          "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler."
+          "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler.",
+          "hotel_markets": "Norge søkes alltid. Opptil fire ekstra markeder. Ett API-kall per marked per søk, pluss eventuell kontroll."
         }
       },
       "locations": {
@@ -1128,7 +1135,8 @@
           "schedule_mode": "Når skal søket kjøres?",
           "search_times": "Faste søketidspunkter (HH:MM, komma)",
           "baggage_mode": "Krav til bagasje",
-          "navigation": "Neste eller tilbake"
+          "navigation": "Neste eller tilbake",
+          "budget_persons": "Antall personer budsjettet gjelder (0 = alle reisende)"
         },
         "sections": {
           "country_filters": {
@@ -1219,7 +1227,7 @@
       },
       "review": {
         "title": "Oppsummering før lagring",
-        "description": "{name} · {adults} voksne · {duration} netter · budsjett {budget} NOK ({budget_mode}). Estimert opptil {requests} ordinære forespørsler per døgn ({source}), før kontrollsøk og kvote. Velg Lagre reisevarsel eller endre en kategori.",
+        "description": "{name} · {adults} voksne · {duration} netter · budsjett {budget} NOK ({budget_mode}). Estimert opptil {requests} ordinære forespørsler per døgn ({source}), før kontrollsøk og kvote. Velg Lagre reisevarsel eller endre en kategori. Reisende: {party}. Budsjettgrunnlag: {budget_persons} personer. Beregnet makspris: {total_budget} NOK (per natt ved nattbudsjett).",
         "data": {
           "navigation": "Velg handling"
         }
@@ -1293,7 +1301,9 @@
       "confirm_climate_replacement": "Bekreft at tidligere historiske klimakrav skal fjernes.",
       "invalid_baggage": "Kontroller antall kolli. Ved krav om bagasje eller advarsel må minst ett kolli velges.",
       "invalid_schedule": "Bruk HH:MM og minst én time mellom klokkeslettene.",
-      "one_daily_search": "Velg ett daglig klokkeslett for hotell- eller markedsmodus."
+      "one_daily_search": "Velg ett daglig klokkeslett for hotell- eller markedsmodus.",
+      "invalid_budget_persons": "Velg 0 eller et antall som ikke overstiger antall reisende.",
+      "invalid_markets": "Velg opptil fire ekstra salgsmarkeder."
     },
     "abort": {
       "shared_saved": "Felles standardinnstillinger lagret."
