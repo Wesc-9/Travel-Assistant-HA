@@ -159,7 +159,8 @@ class TravelAssistantCard extends HTMLElement {
     wrap.append(node("div",states[status?.state]||"Ukjent status","muted"));
     const diag=status?.attributes||{};
     if(diag.watch_mode==="market")wrap.append(node("div","Daglig markedsovervåking · ingen prisvarsler","muted"));
-    if(Number.isFinite(diag.routes_total))wrap.append(node("div",(diag.routes_completed||0)+" av "+diag.routes_total+" søkeforespørsler kontrollert","muted"));
+    if(diag.hybrid){wrap.append(node("div","Hele Norge: "+diag.broad_completed+" / "+diag.broad_total+" brede søk · prioriterte: "+diag.priority_completed+" / "+diag.priority_total+" · detalj: "+diag.detail_completed+" / "+diag.detail_total+" i denne kjøringen","muted"));wrap.append(node("div","Søkehistorikken viser bredt Norge-søk; enkeltpriser inkluderer roterende detaljsøk.","muted"));}
+    else if(Number.isFinite(diag.routes_total))wrap.append(node("div",(diag.routes_completed||0)+" av "+diag.routes_total+" søkeforespørsler kontrollert","muted"));
     if(Number.isFinite(diag.requests_last_day))wrap.append(node("div","Felles API-bruk: "+diag.requests_last_day+" / "+diag.day_limit+" siste 24 timer · "+diag.cache_hits+" gjenbrukte søk","muted"));
     if(Number.isFinite(diag.hotel_requests_31d))wrap.append(node("div","Hotell-API: "+diag.hotel_requests_31d+" / "+diag.hotel_local_limit+" siste 31 dager · leverandørkvote "+(diag.hotel_provider_remaining??"ukjent"),"muted"));
     if(diag.backoff_seconds>0)wrap.append(node("div","Leverandørpause: ca. "+Math.ceil(diag.backoff_seconds/60)+" min ved siste oppdatering","muted"));

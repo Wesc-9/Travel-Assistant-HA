@@ -11,6 +11,8 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .flight import FLIGHT_URL, parse_flights
 from .hotel import parse_hotels
+from .hybrid import enabled as hybrid_enabled, schedule, advance
+from .locations import AIRPORTS, selected_codes
 from .request_pool import DeferredSearch
 from .history import scope_key
 from .archive import Archive
@@ -39,6 +41,9 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.hotel_client=hass.data[DOMAIN]["_hotel_client"]
         self.last_search_stats={}
         self.route_cursor=0
+        self.hybrid_cursors={}
+        self.hybrid_store=Store(hass,1,f"{DOMAIN}.hybrid.{entry.entry_id}")
+        self.broad_offers=[]
         self.offer_queries={}
         interval=1440 if self.settings["watch_mode"]=="market" else self.settings["interval"]
         super().__init__(hass, _LOGGER, name=entry.title, update_interval=timedelta(minutes=interval))
@@ -50,6 +55,9 @@ class TravelCoordinator(DataUpdateCoordinator):
         return list(keys)
 
     async def async_load(self):
+        cursor_data=await self.hybrid_store.async_load()
+        if isinstance(cursor_data,dict) and cursor_data.get("scope")==self.history_scope:
+            self.hybrid_cursors={k:v for k,v in cursor_data.get("cursors",{}).items() if k in ("broad","priority","detail") and type(v) is int and v>=0}
         data = await self.store.async_load()
         if isinstance(data, dict):
             self.sent = data.get("sent", {}) if isinstance(data.get("sent"), dict) else {}
@@ -78,7 +86,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             if key in favorites:
                 favorites.pop(key)
             else:
-                if not self.last_update_success or (self.data or {}).get("status") != "ok":
+                if not self.last_update_success or (self.data or {}).get("status") not in ("ok","partial"):
                     raise ValueError("No current offers available")
                 offer = next((o for o in self.data.get("offers", []) if o.get("hotel_key") == key), None)
                 if not offer:
@@ -108,10 +116,17 @@ class TravelCoordinator(DataUpdateCoordinator):
         completed=0
         if not fresh:
             self.offer_queries={}
-        if not fresh and qs:
-            offset=self.route_cursor%len(qs)
-            qs=qs[offset:]+qs[:offset]
-        for q in (qs if fresh else qs[:24]):
+        hybrid=not fresh and hybrid_enabled(self.settings)
+        if hybrid:
+            groups,plan=schedule(self.settings,qs,self.hybrid_cursors)
+            completed_groups={k:0 for k in groups}
+            self.broad_offers=[]
+        else:
+            if not fresh and qs:
+                offset=self.route_cursor%len(qs)
+                qs=qs[offset:]+qs[:offset]
+            plan=[("normal",q) for q in (qs if fresh else qs[:24])]
+        for kind,q in plan:
             try:
                 results=await self._fetch(q,fresh=fresh)
             except DeferredSearch:
@@ -119,17 +134,30 @@ class TravelCoordinator(DataUpdateCoordinator):
                     raise
                 break
             completed+=1
+            if hybrid:
+                completed_groups[kind]+=1
             for offer in results:
+                if hybrid and kind=="broad" and AIRPORTS.get(offer.get("origin_airport_code"),(None,None))[0]!="NO":
+                    continue
                 if not satisfies_filters(offer, self.settings, today):
                     continue
                 offer["bag_info"] = baggage_info(offer,self.settings)
                 key = identity(offer)
                 offer["history_key"] = key
+                if hybrid and kind=="broad":
+                    self.broad_offers.append(offer.copy())
                 if key not in combined or offer["total_price"] < combined[key]["total_price"]:
                     combined[key] = offer
                     if not fresh:
                         self.offer_queries[key]=q
-        if not fresh:
+        if hybrid:
+            self.hybrid_cursors=advance(self.hybrid_cursors,groups,completed_groups)
+            try:
+                await self.hybrid_store.async_save({"scope":self.history_scope,"cursors":self.hybrid_cursors})
+            except Exception:
+                _LOGGER.exception("Could not persist hybrid search progress")
+            self.last_search_stats={"hybrid":True,"broad_completed":completed_groups["broad"],"broad_total":len(groups["broad"]),"priority_completed":completed_groups["priority"],"priority_total":len(groups["priority"]),"detail_completed":completed_groups["detail"],"detail_total":len(groups["detail"]),"routes_completed":completed_groups["priority"]+completed_groups["detail"],"routes_total":len(qs)}
+        elif not fresh:
             self.last_search_stats={"routes_completed":completed,"routes_total":len(qs)}
             if qs:
                 self.route_cursor=(self.route_cursor+completed)%len(qs)
@@ -169,7 +197,11 @@ class TravelCoordinator(DataUpdateCoordinator):
             offers = await self._search(qs, today)
             self.comparisons = {}
             await self._compare(offers,today)
+            hybrid=self.last_search_stats.get("hybrid",False)
             complete=self.last_search_stats["routes_completed"]==self.last_search_stats["routes_total"]
+            broad_complete=hybrid and self.last_search_stats["broad_total"]>0 and self.last_search_stats["broad_completed"]==self.last_search_stats["broad_total"]
+            # The aggregated history for hybrid searches uses only the stable broad Norway sample.
+            summary_offers=self.broad_offers if hybrid else None
             candidates = [o for o in offers if self.alert_eligible(o,today)]
             if candidates:
                 # Re-query only the applicable origin/country combination, once.
@@ -197,13 +229,13 @@ class TravelCoordinator(DataUpdateCoordinator):
                     legacy=await self.history_store.async_load()
                     await self.hass.async_add_executor_job(self.archive.migrate,self.entry.entry_id,legacy,today)
                     await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,self.protected_hotels())
-                await self.hass.async_add_executor_job(self.archive.record,self.history_scope,self.settings,offers,today,dt_util.utcnow().isoformat(),complete)
+                await self.hass.async_add_executor_job(self.archive.record,self.history_scope,self.settings,offers,today,dt_util.utcnow().isoformat(),broad_complete if hybrid else complete,summary_offers)
                 self.database_bytes = await self.hass.async_add_executor_job(self.archive.size)
                 self.history_error=False
             except (sqlite3.Error,OSError):
                 self.history_error=True
                 _LOGGER.exception("Unable to persist price history; check disk space")
-            if complete:
+            if complete or broad_complete:
                 self.last_success = dt_util.utcnow()
             return {"status": "ok" if complete else "partial", "offers": offers[:10], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
         except DeferredSearch:

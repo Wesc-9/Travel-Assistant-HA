@@ -4,7 +4,7 @@
 
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant)
 
-**Version 1.0.11 – development** · Home Assistant custom integration · Norsk / English
+**Version 1.0.12 – development** · Home Assistant custom integration · Norsk / English
 
 Overvåk reisepriser fra Norge, kombiner reisefiltre, sett egne prisgrenser og bygg opp lokal prishistorikk. Ingen separat Home Assistant-app eller obligatorisk betalt API.
 
@@ -58,3 +58,6 @@ Hotellsøk i 1.0.9: søk etter bestemt hotell (valgfritt eksakt navn), by eller 
 
 ### 1.0.11 – Flyplass- og landvalg
 Søkbare flervalg med flyplassnavn og IATA, samt manuelle koder. Avreiseland inkluderer alle katalogflyplasser i landet og eventuelle ekstra valgte enkeltflyplasser. Norge inkluderer 46 flyplasser med rutetrafikk i OurAirports-listen og Værøy helikopterplass (47 valg). Øvrige land har et kuratert utvalg. Reiseland for pakkereiser bruker leverandørens landfilter; for fly utvides land til katalogflyplasser. Store landvalg: maks 600 kombinasjoner inkl. sider, 24 forespørsler per ordinær kjøring, rullerende startpunkt, delvis status og eksisterende felles API-kvote. Samlet søkeminimum arkiveres bare ved fullstendig enkeltkjøring, enkeltpriser også ved delvise søk. Rotasjon er i minnet og nullstilles ved omstart. Ingen garanti for API-dekning, spesielt små flyplasser. Hotell alene bruker fortsatt tekstbasert by/land. Ingen HA-live-test verifisert.
+
+### 1.0.12 – Hybrid Norge-søk
+Velg Norge under avreiseland for brede Restplass-søk uten avreiseflyplass (pakker og fly). Én bred førsteside per reiseland/destinasjonskombinasjon, opptil 12 brede kall per kjøring. Enkelte eksplisitt valgte avreiseflyplasser prioriteres med opptil to kall, deretter roterer øvrige flyplass-/sidekombinasjoner med opptil to kall per aktiv kjøring (ti ved daglig markedsmodus). Alle gruppenes rotasjon lagres lokalt per søk. Felles grense er fortsatt 300 Restplass-kall per rullerende døgn og 60 per time, i minnet og nullstilt ved HA-restart. Kontrollkall teller. Ingen garanti om full dekning hver dag; API-grense, antall land, sider og andre søk påvirker. Historikk per tilbud omfatter alle observerte relevante treff. Samlet historikk i hybridmodus bygger bare på komplette brede Norge-søk; tidligere samlehistorikk fra individuell skanning holdes adskilt. Status viser delvis dekning. Bred søkemodus gjelder Norge, ikke utenlandske avreiseland. Positiv live-test og HA-runtime-test gjenstår.

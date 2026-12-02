@@ -217,6 +217,7 @@ async def async_remove_entry(hass, entry):
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_remove()
     await Store(hass, 1, f"{DOMAIN}.favorites.{entry.entry_id}").async_remove()
     await Store(hass, 1, f"{DOMAIN}.history.{entry.entry_id}").async_remove()
+    await Store(hass, 1, f"{DOMAIN}.hybrid.{entry.entry_id}").async_remove()
     archive=hass.data.get(DOMAIN,{}).get("_archive") or Archive(hass.config.path("travel_assistant_prices.sqlite3"))
     try:
         await hass.async_add_executor_job(archive.initialize)
