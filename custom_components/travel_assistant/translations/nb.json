@@ -198,7 +198,8 @@
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "baggage_mode": "Krav til bagasje",
           "navigation": "Neste eller tilbake",
-          "hotel_markets": "Ekstra salgsmarkeder for hotellsøk"
+          "hotel_markets": "Ekstra salgsmarkeder for hotellsøk",
+          "hotel_queries_per_run": "Maks hotell-API-kall per kjøring (1–10)"
         },
         "sections": {
           "country_filters": {
@@ -862,7 +863,8 @@
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "baggage_mode": "Krav til bagasje",
           "navigation": "Neste eller tilbake",
-          "hotel_markets": "Ekstra salgsmarkeder for hotellsøk"
+          "hotel_markets": "Ekstra salgsmarkeder for hotellsøk",
+          "hotel_queries_per_run": "Maks hotell-API-kall per kjøring (1–10)"
         },
         "sections": {
           "country_filters": {
@@ -1474,6 +1476,9 @@
       },
       "favorites": {
         "name": "Favoritthoteller"
+      },
+      "observed_hotel_price": {
+        "name": "Laveste observerte hotellpris"
       }
     },
     "binary_sensor": {

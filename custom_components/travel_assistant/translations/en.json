@@ -198,7 +198,8 @@
           "digest_hour": "Summary after local hour",
           "baggage_mode": "Baggage requirements",
           "navigation": "Next or back",
-          "hotel_markets": "Additional hotel sales markets"
+          "hotel_markets": "Additional hotel sales markets",
+          "hotel_queries_per_run": "Maximum hotel API calls per run (1–10)"
         },
         "sections": {
           "country_filters": {
@@ -862,7 +863,8 @@
           "digest_hour": "Summary after local hour",
           "baggage_mode": "Baggage requirements",
           "navigation": "Next or back",
-          "hotel_markets": "Additional hotel sales markets"
+          "hotel_markets": "Additional hotel sales markets",
+          "hotel_queries_per_run": "Maximum hotel API calls per run (1–10)"
         },
         "sections": {
           "country_filters": {
@@ -1474,6 +1476,9 @@
       },
       "favorites": {
         "name": "Favorite hotels"
+      },
+      "observed_hotel_price": {
+        "name": "Lowest observed hotel price"
       }
     },
     "binary_sensor": {

@@ -10,7 +10,7 @@ ALERT_MIN_DAYS=3
 
 def scope_key(config):
     # Changing price limits, notification settings or the polling interval does not change the compared product.
-    skip={"name","enabled","budget","budget_mode","interval","notify_service","price_drop_percent","watch_mode","hotel_api_key","hotel_storage_confirmed","watch_priority","adaptive_polling","quiet_hours","quiet_start","quiet_end","record_alert","daily_digest","weekly_digest","digest_hour","package_bag_reserve","schedule_mode","search_times","budget_persons","hotel_markets"}
+    skip={"name","enabled","budget","budget_mode","interval","notify_service","price_drop_percent","watch_mode","hotel_api_key","hotel_storage_confirmed","watch_priority","adaptive_polling","quiet_hours","quiet_start","quiet_end","record_alert","daily_digest","weekly_digest","digest_hour","package_bag_reserve","schedule_mode","search_times","budget_persons","hotel_markets","hotel_queries_per_run"}
     keys={k:v for k,v in config.items() if k not in skip}
     from .search import baggage_mode
     if baggage_mode(config)=="any":keys.pop("baggage_mode",None)

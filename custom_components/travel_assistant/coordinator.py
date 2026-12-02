@@ -10,7 +10,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .flight import FLIGHT_URL, parse_flights
-from .hotel import parse_hotels, market_observations, hotel_access, hotel_batch_size
+from .hotel import parse_hotels, market_observations, hotel_access, hotel_batch_size, hotel_price_confirmed
 from .nordic import query_market, endpoint, convert_offers
 from .climate import active as climate_active, matches as climate_matches
 from .hybrid import enabled as hybrid_enabled, schedule, advance
@@ -126,7 +126,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         if self.settings.get("travel_type")=="hotel":
             access=hotel_access(self.settings,self.hass.data[DOMAIN].get("_defaults",{}))
             payload=await self.hotel_client.fetch(q,access["hotel_api_key"])
-            return parse_hotels(payload,dict(q),self.settings)
+            return parse_hotels(payload,dict(q),self.settings,None if fresh else self._hotel_parse_stats)
         flight=self.settings.get("travel_type")=="flight"
         market=query_market(q,flight)
         url,currency=endpoint(market,flight)
@@ -151,6 +151,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         require_climate=climate_active(self.settings)
         if not fresh:
             self.offer_queries={}
+            self._hotel_parse_stats={}
         hybrid=not fresh and hybrid_enabled(self.settings)
         if hybrid:
             groups,plan=schedule(self.settings,qs,self.hybrid_cursors)
@@ -173,7 +174,7 @@ class TravelCoordinator(DataUpdateCoordinator):
                 break
             except (ClientError,asyncio.TimeoutError,ValueError,UpdateFailed) as exc:
                 if not hybrid:
-                    if not fresh and len(qs)>1:
+                    if not fresh and (hotel_search or len(qs)>1):
                         failed_markets.append(market_of(q))
                         failed_routes+=1
                         attempted_routes+=1
@@ -237,7 +238,10 @@ class TravelCoordinator(DataUpdateCoordinator):
                         await self.hybrid_store.async_save({"scope":self.history_scope,"route_cursor":self.route_cursor})
                     except Exception:
                         _LOGGER.warning("Could not persist hotel sampling progress")
-            if hotel_search:self.last_search_stats["hotel_checked_stays"]=checked_stays
+            if hotel_search:
+                self.last_search_stats["hotel_checked_stays"]=checked_stays
+                self.last_search_stats["hotel_parse_stats"]=self._hotel_parse_stats.copy()
+                self.last_search_stats["hotel_queries_per_run"]=hotel_batch_size(self.settings)
         if not fresh:
             self.last_search_stats.update(markets_completed=list(dict.fromkeys(completed_markets)),markets_failed=list(dict.fromkeys(failed_markets)),markets_requested=list(dict.fromkeys(market_of(q) for q in qs)))
             self.last_search_stats["climate_unverified"]=climate_unknown
@@ -252,6 +256,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         return self.history_scope+":"+identity(offer)
 
     def alert_eligible(self,offer,today):
+        if not hotel_price_confirmed(offer):return False
         if self.settings["watch_mode"]=="market" or quiet_now(self.settings,dt_util.now()):
             return False
         key=identity(offer)
@@ -261,7 +266,7 @@ class TravelCoordinator(DataUpdateCoordinator):
 
     async def _compare(self,offers,today):
         try:
-            self.comparisons.update(await self.hass.async_add_executor_job(self.archive.comparisons,self.history_scope,self.settings,offers,today))
+            self.comparisons.update(await self.hass.async_add_executor_job(self.archive.comparisons,self.history_scope,self.settings,[o for o in offers if hotel_price_confirmed(o)],today))
         except (sqlite3.Error,OSError):
             self.history_error=True
             self.comparisons.clear()
@@ -315,8 +320,8 @@ class TravelCoordinator(DataUpdateCoordinator):
             hotel_search=self.settings.get("travel_type")=="hotel"
             if hotel_search:
                 market_observations(offers)
-                summary_offers=[o for o in offers if o.get("sales_market","no")=="no"]
-            options=alternatives(offers)
+                summary_offers=[o for o in offers if o.get("sales_market","no")=="no" and hotel_price_confirmed(o)]
+            options=alternatives([o for o in offers if hotel_price_confirmed(o)])
             for offer in offers:
                 offer["comparison"] = self.comparisons.get(identity(offer),{})
                 offer["budget_match"]=matching(offer,self.settings)
@@ -330,17 +335,17 @@ class TravelCoordinator(DataUpdateCoordinator):
                     legacy=await self.history_store.async_load()
                     await self.hass.async_add_executor_job(self.archive.migrate,self.entry.entry_id,legacy,today)
                     await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,self.protected_hotels())
-                await self.hass.async_add_executor_job(self.archive.record,self.history_scope,self.settings,offers,today,dt_util.utcnow().isoformat(),broad_complete if hybrid else (self.settings.get("date_mode")=="exact" and "no" in self.last_search_stats.get("markets_completed",[]) if hotel_search else complete),summary_offers)
+                await self.hass.async_add_executor_job(self.archive.record,self.history_scope,self.settings,[o for o in offers if hotel_price_confirmed(o)],today,dt_util.utcnow().isoformat(),broad_complete if hybrid else (self.settings.get("date_mode")=="exact" and "no" in self.last_search_stats.get("markets_completed",[]) if hotel_search else complete),summary_offers)
                 self.database_bytes = await self.hass.async_add_executor_job(self.archive.size)
                 self.history_error=False
             except (sqlite3.Error,OSError):
                 self.history_error=True
                 _LOGGER.exception("Unable to persist price history; check disk space")
-            if complete or broad_complete:
+            if complete or broad_complete or (hotel_search and self.last_search_stats.get("routes_completed",0)>0):
                 self.last_success = dt_util.utcnow()
             if self.schedule_mode=="interval" and self.settings.get("adaptive_polling") and self.settings["watch_mode"]!="market" and not candidates and complete:
                 self.update_interval=timedelta(minutes=min(1440,self.base_interval*2))
-            await self._digest(offers,dt_util.now())
+            await self._digest([o for o in offers if hotel_price_confirmed(o)],dt_util.now())
             return {"status": "ok" if complete else "partial", "offers": offers, "snapshot":dt_util.utcnow().isoformat(), "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
         except DeferredSearch:
             if self.schedule_mode=="interval" and self.settings.get("adaptive_polling"):
@@ -349,7 +354,7 @@ class TravelCoordinator(DataUpdateCoordinator):
                 self.last_search_stats={"routes_completed":0,"routes_total":len(qs)}
             return {"status":"deferred","offers":[],"matches":[]}
         except (ClientError, asyncio.TimeoutError, ValueError) as exc:
-            raise UpdateFailed(f"Restplass lookup failed: {type(exc).__name__}") from exc
+            raise UpdateFailed(f"Travel provider lookup failed: {type(exc).__name__}") from exc
 
     async def _digest(self,offers,now):
         if self.settings["watch_mode"]!="alert" or quiet_now(self.settings,now) or now.hour<self.settings.get("digest_hour",18) or not offers:
