@@ -50,7 +50,8 @@
           "checked_bag": "Innsjekkede kolli totalt",
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
-          "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)"
+          "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
+          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)"
         }
       }
     },
@@ -62,7 +63,8 @@
       "invalid_notify": "Velg en eksisterende mobilvarslingstjeneste (mobile_app_...).",
       "invalid_nights": "Maks antall netter må være minst like stort som minimum.",
       "unsupported_type": "Reisetypen er ikke tilgjengelig.",
-      "invalid_mode": "Velg gyldig overvåkingsmodus."
+      "invalid_mode": "Velg gyldig overvåkingsmodus.",
+      "too_many_pages": "Velg 1–3 sider og maks 24 forespørsler per søk."
     },
     "abort": {
       "already_configured": "Dette favoritthotellet har allerede et eget varsel.",
@@ -113,7 +115,8 @@
           "checked_bag": "Innsjekkede kolli totalt",
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
-          "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)"
+          "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
+          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)"
         }
       }
     },
@@ -125,7 +128,8 @@
       "invalid_notify": "Velg en eksisterende mobilvarslingstjeneste (mobile_app_...).",
       "invalid_nights": "Maks antall netter må være minst like stort som minimum.",
       "unsupported_type": "Reisetypen er ikke tilgjengelig.",
-      "invalid_mode": "Velg gyldig overvåkingsmodus."
+      "invalid_mode": "Velg gyldig overvåkingsmodus.",
+      "too_many_pages": "Velg 1–3 sider og maks 24 forespørsler per søk."
     }
   },
   "selector": {

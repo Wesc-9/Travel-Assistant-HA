@@ -50,7 +50,8 @@
           "checked_bag": "Total checked bags",
           "carryon_bag": "Total carry-on bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
-          "watch_mode": "Monitoring mode (market = daily, no alerts)"
+          "watch_mode": "Monitoring mode (market = daily, no alerts)",
+          "package_pages": "Result pages per package route (10 offers per page)"
         }
       }
     },
@@ -62,7 +63,8 @@
       "invalid_notify": "Enter an existing mobile_app notification service.",
       "invalid_nights": "Maximum nights must be at least the minimum.",
       "unsupported_type": "Travel type unavailable.",
-      "invalid_mode": "Choose a valid monitoring mode."
+      "invalid_mode": "Choose a valid monitoring mode.",
+      "too_many_pages": "Choose 1–3 pages and at most 24 requests per search."
     },
     "abort": {
       "already_configured": "This favorite already has a separate watch.",
@@ -113,7 +115,8 @@
           "checked_bag": "Total checked bags",
           "carryon_bag": "Total carry-on bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
-          "watch_mode": "Monitoring mode (market = daily, no alerts)"
+          "watch_mode": "Monitoring mode (market = daily, no alerts)",
+          "package_pages": "Result pages per package route (10 offers per page)"
         }
       }
     },
@@ -125,7 +128,8 @@
       "invalid_notify": "Enter an existing mobile_app notification service.",
       "invalid_nights": "Maximum nights must be at least the minimum.",
       "unsupported_type": "Travel type unavailable.",
-      "invalid_mode": "Choose a valid monitoring mode."
+      "invalid_mode": "Choose a valid monitoring mode.",
+      "too_many_pages": "Choose 1–3 pages and at most 24 requests per search."
     }
   },
   "selector": {

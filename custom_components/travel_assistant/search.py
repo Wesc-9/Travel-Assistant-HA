@@ -10,7 +10,7 @@ FEATURES = ("ac", "adultsonly", "apartment", "bar", "childspool", "gym", "heated
 BOARDS = ("any", "breakfast", "half_board", "full_board", "all_inclusive")
 FIELDS = ("offer_id", "hotel_name", "destination_name", "country_code", "country_name", "origin_airport_code", "destination_airport_code", "departure_date", "return_date", "number_of_nights", "room_type", "board_type", "supplier_name", "total_price", "price_per_pers", "currency", "rating", "guest_rating", "hotel_image", "url", "features", "distance_beach", "distance_centre", "distance_airport", "temp_air_day", "temp_water")
 MAX_ROUTES = 12
-DEFAULTS = dict(watch_mode="alert", price_drop_percent=0, travel_type="package", destination_airports="", excluded_countries="", suppliers="", departure_end="", checked_bag=0, carryon_bag=0, name="Reisesøk", airports="OSL", countries="", destination="", hotel="", adults=2, children=0, infants=0, nights=7, nights_max=0, stars=0, guest_rating=0, board="any", features=[], direct=False, beach=-1, temperature=0, budget=25000, budget_mode="total", interval=60, notify_service="", enabled=True, date_mode="fixed", lead_days=0, horizon_days=90, category="any", water_temperature=0, centre=-1, airport_distance=-1)
+DEFAULTS = dict(package_pages=1, watch_mode="alert", price_drop_percent=0, travel_type="package", destination_airports="", excluded_countries="", suppliers="", departure_end="", checked_bag=0, carryon_bag=0, name="Reisesøk", airports="OSL", countries="", destination="", hotel="", adults=2, children=0, infants=0, nights=7, nights_max=0, stars=0, guest_rating=0, board="any", features=[], direct=False, beach=-1, temperature=0, budget=25000, budget_mode="total", interval=60, notify_service="", enabled=True, date_mode="fixed", lead_days=0, horizon_days=90, category="any", water_temperature=0, centre=-1, airport_distance=-1)
 
 def codes(value, size):
     items = list(dict.fromkeys(x.strip().upper() for x in value.split(",") if x.strip()))
@@ -51,8 +51,12 @@ def validate(config, today):
     codes(config.get("excluded_countries", ""), 2)
     if config.get("travel_type", "package") not in ("package", "flight"):
         raise ValueError("unsupported_type")
-    if len(a) * len(c) * len(d) > MAX_ROUTES:
+    routes=len(a)*len(c)*len(d)
+    if routes > MAX_ROUTES:
         raise ValueError("too_many_routes")
+    pages=config.get("package_pages",1) if config.get("travel_type")!="flight" else 1
+    if type(pages) is not int or not 1<=pages<=3 or routes*pages>24:
+        raise ValueError("too_many_pages")
     start, end = date_window(config, today)
     lo, hi = night_range(config)
     if hi < lo or not 1 <= lo <= hi <= 60:
@@ -116,7 +120,11 @@ def queries(c, today):
                     q["country_iso"]=country
                 if destination:
                     q["destination_airport_code"]=destination
-                result.append(list(q.items()) + [("features", f) for f in c["features"]])
+                for page in range(c.get("package_pages",1)):
+                    params={**q}
+                    if page:
+                        params["pg"]=page
+                    result.append(list(params.items()) + [("features", f) for f in c["features"]])
     return result
 
 def https_url(value):

@@ -145,6 +145,17 @@ class SearchTests(unittest.TestCase):
         self.assertTrue(s.satisfies_filters(raw,c,self.today))
         self.assertFalse(s.satisfies_filters({**raw,"hotel_key":"b"*64},c,self.today))
 
+    def test_package_pagination(self):
+        self.c["package_pages"]=3
+        s.validate(self.c,self.today)
+        qs=s.queries(self.c,self.today)
+        self.assertEqual(len(qs),6)
+        self.assertEqual([dict(q).get("pg",0) for q in qs],[0,1,2,0,1,2])
+        self.assertNotEqual(scope_key(self.c),scope_key({**self.c,"package_pages":1}))
+        self.c["countries"]="EG,ES,GR,PT,IT"
+        with self.assertRaisesRegex(ValueError,"too_many_pages"):
+            s.validate(self.c,self.today)
+
     def test_route_cap(self):
         self.c["countries"]="EG, ES, GR, PT, IT, FR, DE"
         with self.assertRaisesRegex(ValueError,"too_many_routes"):

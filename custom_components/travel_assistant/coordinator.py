@@ -37,6 +37,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.pool=hass.data[DOMAIN]["_pool"]
         self.last_search_stats={}
         self.route_cursor=0
+        self.offer_queries={}
         interval=1440 if self.settings["watch_mode"]=="market" else self.settings["interval"]
         super().__init__(hass, _LOGGER, name=entry.title, update_interval=timedelta(minutes=interval))
 
@@ -100,6 +101,8 @@ class TravelCoordinator(DataUpdateCoordinator):
     async def _search(self, qs, today, fresh=False):
         combined = {}
         completed=0
+        if not fresh:
+            self.offer_queries={}
         if not fresh and qs:
             offset=self.route_cursor%len(qs)
             qs=qs[offset:]+qs[:offset]
@@ -119,6 +122,8 @@ class TravelCoordinator(DataUpdateCoordinator):
                 offer["history_key"] = key
                 if key not in combined or offer["total_price"] < combined[key]["total_price"]:
                     combined[key] = offer
+                    if not fresh:
+                        self.offer_queries[key]=q
         if not fresh:
             self.last_search_stats={"routes_completed":completed,"routes_total":len(qs)}
             if qs:
@@ -162,7 +167,8 @@ class TravelCoordinator(DataUpdateCoordinator):
             if candidates:
                 # Re-query only the applicable origin/country combination, once.
                 candidate = candidates[0]
-                specific = [q for q in qs if dict(q).get("origin_airport_code",dict(q).get("orig",candidate["origin_airport_code"])) == candidate["origin_airport_code"] and dict(q).get("country_iso",candidate.get("country_code")) == candidate.get("country_code") and dict(q).get("destination_airport_code",dict(q).get("dest",candidate.get("destination_airport_code"))) == candidate.get("destination_airport_code")]
+                source_query=self.offer_queries.get(identity(candidate))
+                specific=[source_query] if source_query else []
                 if specific:
                     # Do not bypass provider limits with rapid retry loops.
                     try:
@@ -170,7 +176,7 @@ class TravelCoordinator(DataUpdateCoordinator):
                     except (ClientError, asyncio.TimeoutError, ValueError, UpdateFailed, DeferredSearch) as exc:
                         _LOGGER.warning("Travel alert could not be rechecked: %s", type(exc).__name__)
                     else:
-                        await self._compare(verified,today)
+                        await self._compare([o for o in verified if identity(o)==identity(candidate)],today)
                         confirmed = next((o for o in verified if identity(o) == identity(candidate) and self.alert_eligible(o,today)), None)
                         if confirmed:
                             await self._alert(confirmed)

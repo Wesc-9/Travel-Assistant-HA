@@ -44,6 +44,7 @@ def schema(values):
             field("board"):select(BOARDS,"board"),field("features"):select(FEATURES,"features",True),
             field("beach"):number(-1,100000),field("temperature"):number(0,50),field("water_temperature"):number(0,50),
             field("centre"):number(-1,100000),field("airport_distance"):number(-1,1000),
+            field("package_pages"):number(1,3),
             field("category"):select(["any","SUNBATH","CITY","SKI","EXOTIC"],"category"),
         })
     if values.get("favorite_hotel_key"):
@@ -54,7 +55,7 @@ def errors_for(hass,data):
     try:
         validate(data,dt_util.now().date())
     except ValueError as exc:
-        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode") else "invalid_dates"}
+        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages") else "invalid_dates"}
     if any(not hass.services.has_service("notify",service) for service in notify_services(data)):
         return {"base":"invalid_notify"}
     return {}
