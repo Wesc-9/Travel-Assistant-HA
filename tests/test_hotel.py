@@ -51,4 +51,27 @@ class HotelTest(unittest.TestCase):
         self.assertEqual(a["market_prices"][0],{"market":"se","price":6000})
         self.assertEqual(scope_key(c),scope_key(self.c))
         with self.assertRaises(ValueError):parse_hotels(payload,qs[0],c)
-        with self.assertRaises(ValueError):markets({"hotel_markets":["se","dk","fi","de","uk"]})
+        self.assertEqual(len(markets({"hotel_markets":["se","dk","fi","de","uk"]})),6)
+        with self.assertRaises(ValueError):markets({"hotel_markets":["xx"]})
+
+    def test_flexible_and_undated(self):
+        from travel_assistant.hotel import hotel_stays,hotel_batch_size,hotel_access,MARKETS
+        from travel_assistant.search import within_dates
+        c={**self.c,"date_mode":"flex","hotel_flex_days":3,"nights":2,"nights_max":4,"hotel_markets":list(MARKETS)}
+        validate_hotel(c,self.today)
+        stays=hotel_stays(c,self.today)
+        self.assertEqual(len(stays),21)
+        self.assertEqual(str(stays[0][0]),"2027-01-29")
+        self.assertEqual(str(stays[-1][0]),"2027-02-04")
+        self.assertEqual(len(hotel_queries(c,self.today)),21*13)
+        self.assertEqual(hotel_batch_size(c),2)
+        for a,b in stays:
+            self.assertTrue(within_dates({"departure_date":str(a),"return_date":str(b),"number_of_nights":(b-a).days},c,self.today))
+        self.assertEqual(hotel_access(self.c,{"hotel_api_key":"new","hotel_storage_confirmed":True})["hotel_api_key"],"new")
+        self.assertEqual(hotel_access(self.c,{"hotel_api_key":"unconfirmed"})["hotel_api_key"],"fake")
+        undated={**c,"date_mode":"none"}
+        validate_hotel(undated,self.today)
+        self.assertEqual(hotel_stays(undated,self.today)[0][0],self.today)
+        fixed={**c,"date_mode":"fixed","departure_end":"2027-02-03"}
+        validate_hotel(fixed,self.today)
+        self.assertTrue(all(str(a)<="2027-02-03" for a,b in hotel_stays(fixed,self.today)))

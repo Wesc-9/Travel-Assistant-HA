@@ -30,6 +30,15 @@ class HotelClient:
         except Exception:
             # HTTP errors may contain the credential-bearing URL.
             raise ValueError("Hotel provider request failed") from None
+    async def check_account(self,key):
+        """Account verification does not run a hotel search or expose credentials."""
+        account=await self._json(ACCOUNT,{"api_key":key})
+        left=account.get("plan_searches_left")
+        if account.get("account_status")!="Active" or type(account.get("plan_monthly_price")) not in (int,float) or account["plan_monthly_price"]!=0 or type(left) is not int:
+            raise ValueError("Active free plan required")
+        self.remaining=left
+        return left
+
     async def fetch(self,params,key):
         async with self.lock:
             now=datetime.now(timezone.utc).timestamp()

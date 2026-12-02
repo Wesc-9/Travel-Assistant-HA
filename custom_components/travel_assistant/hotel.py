@@ -1,5 +1,5 @@
 """SerpApi Google Hotels; explicitly tax-inclusive stay totals only."""
-from datetime import date
+from datetime import date,timedelta
 from hashlib import sha256
 from math import ceil,isfinite,radians,sin,cos,asin,sqrt
 import re
@@ -52,7 +52,6 @@ def markets(c):
     if not isinstance(values,list) or any(not isinstance(v,str) or v not in MARKETS for v in values):
         raise ValueError("invalid_markets")
     selected=list(dict.fromkeys(["no",*values]))
-    if len(selected)>5:raise ValueError("invalid_markets")
     return selected
 
 def validate_hotel(c,today):
@@ -61,7 +60,12 @@ def validate_hotel(c,today):
         raise ValueError("hotel_access_required")
     if not c.get("destination","").strip() or not c.get("name","").strip():
         raise ValueError("invalid_name")
-    if c.get("date_mode")!="exact" or date.fromisoformat(c["start"])<today or not 1<=(date.fromisoformat(c["end"])-date.fromisoformat(c["start"])).days<=30:
+    from .form_input import date_error
+    from .search import date_window
+    if c.get("date_mode") not in ("exact","fixed","flex","none") or date_error(c,today):
+        raise ValueError("invalid_dates")
+    start,end=date_window(c,today)
+    if (end-start).days>396 or (c.get("date_mode")=="flex" and (type(c.get("hotel_flex_days")) is not int or not 0<=c["hotel_flex_days"]<=30)):
         raise ValueError("invalid_dates")
     if not 1<=c["adults"]<=8 or not 1440<=c["interval"]<=10080:
         raise ValueError("invalid_hotel_interval")
@@ -78,9 +82,35 @@ def validate_hotel(c,today):
     if any(x not in HOTEL_FEATURES for x in c["features"]):
         raise ValueError("invalid_hotel_features")
 
+def hotel_access(c,shared):
+    """An explicitly configured shared connection supersedes legacy watch credentials."""
+    if shared.get("hotel_api_key") and shared.get("hotel_storage_confirmed"):
+        return {**c,"hotel_api_key":shared["hotel_api_key"],"hotel_storage_confirmed":True}
+    return c
+
+def hotel_batch_size(c):
+    # Preserve small fixed-date comparisons; flexible searches rotate bounded samples.
+    return 5 if c.get("date_mode")=="exact" else 2
+
+def hotel_stays(c,today):
+    from .search import date_window,latest_departure,night_range
+    start,end=date_window(c,today)
+    lo,hi=night_range(c)
+    if start<today or end<=start or not 1<=lo<=hi<=30:return []
+    if c.get("date_mode")=="exact":return [(start,end)]
+    last=min(latest_departure(c,today),end-timedelta(days=lo))
+    if last<start:return []
+    # Broad undated watches sample weekly, fixed periods and +/- sample daily.
+    step=7 if c.get("date_mode")=="none" else 1
+    offsets=list(range(0,(last-start).days+1,step))
+    if offsets[-1]!=(last-start).days:offsets.append((last-start).days)
+    durations=sorted({lo,hi,(lo+hi)//2})
+    return [(start+timedelta(days=d),start+timedelta(days=d+n))
+            for d in offsets for n in durations if start+timedelta(days=d+n)<=end]
+
 def hotel_queries(c,today):
-    start,end=date.fromisoformat(c["start"]),date.fromisoformat(c["end"])
-    if start<today or end<=start:return []
+    stays=hotel_stays(c,today)
+    if not stays:return []
     a=ages(c)
     mode=search_mode(c)
     name=c.get("hotel","").strip()
@@ -89,11 +119,12 @@ def hotel_queries(c,today):
         query=(name or "Hotels")+" near "+c["hotel_reference"].strip()+", "+city
     else:
         query=" ".join(x for x in (name,city) if x)
-    params={"engine":"google_hotels","q":query,"check_in_date":str(start),"check_out_date":str(end),"adults":c["adults"],"children":len(a),"currency":"NOK","gl":"no","hl":"en","no_cache":"true"}
+    params={"engine":"google_hotels","q":query,"adults":c["adults"],"children":len(a),"currency":"NOK","gl":"no","hl":"en","no_cache":"true"}
     if a:params["children_ages"]=",".join(map(str,a))
     if c["stars"]:params["hotel_class"]=",".join(map(str,range(max(2,c["stars"]),6)))
     if c.get("hotel_free_cancellation"):params["free_cancellation"]="true"
-    return [list({**params,"gl":market,**({"geo_search":"true"} if market!="no" else {})}.items()) for market in markets(c)]
+    return [list({**params,"check_in_date":str(start),"check_out_date":str(end),"gl":market,**({"geo_search":"true"} if market!="no" else {})}.items())
+            for start,end in stays for market in markets(c)]
 
 def parse_hotels(payload,params,c):
     if not isinstance(payload,dict) or payload.get("error") or (payload.get("search_metadata") or {}).get("status")!="Success":

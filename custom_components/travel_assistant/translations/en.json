@@ -595,7 +595,7 @@
       },
       "dates_none": {
         "title": "No date set",
-        "description": "Choose stay length. Searches departures over the next 365 days, subject to Restplass coverage.",
+        "description": "Choose stay length. Searches the next 365 days; hotel watches sample weekly dates and a limited batch per run.",
         "data": {
           "nights": "Minimum nights",
           "nights_max": "Maximum nights (0 = same as minimum)",
@@ -606,6 +606,26 @@
         "title": "Check your settings",
         "data": {
           "fix_category": "Choose what to edit"
+        }
+      },
+      "hotel_api": {
+        "title": "Hotel data sources and APIs",
+        "description": "Enter the key once. The SerpApi free plan is checked. The key is stored locally. Confirm that terms allow local storage including HA Recorder.",
+        "data": {
+          "hotel_api_key": "SerpApi key (blank keeps saved key)",
+          "hotel_storage_confirmed": "I have confirmed permission for local storage",
+          "navigation": "Next or back"
+        }
+      },
+      "dates_flex": {
+        "title": "Flexible check-in",
+        "description": "Choose preferred check-in, days before/after and stay length. Flexible hotel watches sample a limited set at a time.",
+        "data": {
+          "start": "Preferred check-in",
+          "hotel_flex_days": "Days before/after (±)",
+          "nights": "Minimum nights",
+          "nights_max": "Maximum nights (0 = same as minimum)",
+          "navigation": "Next or back"
         }
       }
     },
@@ -641,12 +661,14 @@
       "invalid_schedule": "Use HH:MM and at least one hour between times.",
       "one_daily_search": "Choose one daily time for hotel or market mode.",
       "invalid_budget_persons": "Choose zero or a count not exceeding the party.",
-      "invalid_markets": "Select up to four extra sales markets.",
-      "unsupported_origin_market": "Departures from Norway, Sweden, Denmark and Finland are supported. Other origin countries are not connected."
+      "invalid_markets": "Select valid sales markets.",
+      "unsupported_origin_market": "Departures from Norway, Sweden, Denmark and Finland are supported. Other origin countries are not connected.",
+      "hotel_connection_failed": "Could not verify or save API access. Check key and active free plan."
     },
     "abort": {
       "already_configured": "This favorite already has a separate watch.",
-      "invalid_favorite": "Favorite watch has invalid or expired search criteria."
+      "invalid_favorite": "Favorite watch has invalid or expired search criteria.",
+      "hotel_api_saved": "Hotel API verified and saved. Now create one or more hotel watches."
     }
   },
   "options": {
@@ -1260,7 +1282,7 @@
       },
       "dates_none": {
         "title": "No date set",
-        "description": "Choose stay length. Searches departures over the next 365 days, subject to Restplass coverage.",
+        "description": "Choose stay length. Searches the next 365 days; hotel watches sample weekly dates and a limited batch per run.",
         "data": {
           "nights": "Minimum nights",
           "nights_max": "Maximum nights (0 = same as minimum)",
@@ -1271,6 +1293,26 @@
         "title": "Check your settings",
         "data": {
           "fix_category": "Choose what to edit"
+        }
+      },
+      "hotel_api": {
+        "title": "Hotel data sources and APIs",
+        "description": "Enter the key once. The SerpApi free plan is checked. The key is stored locally. Confirm that terms allow local storage including HA Recorder.",
+        "data": {
+          "hotel_api_key": "SerpApi key (blank keeps saved key)",
+          "hotel_storage_confirmed": "I have confirmed permission for local storage",
+          "navigation": "Next or back"
+        }
+      },
+      "dates_flex": {
+        "title": "Flexible check-in",
+        "description": "Choose preferred check-in, days before/after and stay length. Flexible hotel watches sample a limited set at a time.",
+        "data": {
+          "start": "Preferred check-in",
+          "hotel_flex_days": "Days before/after (±)",
+          "nights": "Minimum nights",
+          "nights_max": "Maximum nights (0 = same as minimum)",
+          "navigation": "Next or back"
         }
       }
     },
@@ -1306,11 +1348,13 @@
       "invalid_schedule": "Use HH:MM and at least one hour between times.",
       "one_daily_search": "Choose one daily time for hotel or market mode.",
       "invalid_budget_persons": "Choose zero or a count not exceeding the party.",
-      "invalid_markets": "Select up to four extra sales markets.",
-      "unsupported_origin_market": "Departures from Norway, Sweden, Denmark and Finland are supported. Other origin countries are not connected."
+      "invalid_markets": "Select valid sales markets.",
+      "unsupported_origin_market": "Departures from Norway, Sweden, Denmark and Finland are supported. Other origin countries are not connected.",
+      "hotel_connection_failed": "Could not verify or save API access. Check key and active free plan."
     },
     "abort": {
-      "shared_saved": "Shared defaults saved."
+      "shared_saved": "Shared defaults saved.",
+      "hotel_api_saved": "Hotel API verified and saved. Now create one or more hotel watches."
     }
   },
   "selector": {
@@ -1368,7 +1412,8 @@
       "options": {
         "package": "Flight + hotel",
         "flight": "Flights only (round trip)",
-        "hotel": "Hotel only – Google Hotels (SerpApi, API key)"
+        "hotel": "Hotel only – Google Hotels (SerpApi, API key)",
+        "hotel_api": "Data sources and APIs – hotels"
       }
     },
     "watch_mode": {
