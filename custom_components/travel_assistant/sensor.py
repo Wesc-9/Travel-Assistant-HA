@@ -43,14 +43,14 @@ class TravelSensor(TravelEntity, SensorEntity):
     def extra_state_attributes(self):
         data = self.coordinator.data or {}
         if self.key == "search_status":
-            return {**self.coordinator.last_search_stats,**self.coordinator.pool.diagnostics(),"watch_mode":self.coordinator.settings["watch_mode"]}
+            return {**self.travel_metadata,"watch_enabled":self.coordinator.settings["enabled"],"price_drop_percent":self.coordinator.settings["price_drop_percent"],**self.coordinator.last_search_stats,**self.coordinator.pool.diagnostics(),"watch_mode":self.coordinator.settings["watch_mode"]}
         if self.key == "budget":
-            return {"budget_mode":self.coordinator.settings["budget_mode"],"travel_type":self.coordinator.settings.get("travel_type","package")}
+            return {**self.travel_metadata,"configured_budget":self.coordinator.settings["budget"],"budget_mode":self.coordinator.settings["budget_mode"],"travel_type":self.coordinator.settings.get("travel_type","package")}
         if self.key == "favorites":
             current = data.get("favorite_offers", {}) if self.coordinator.last_update_success and data.get("status") == "ok" else {}
             linked={entry.data.get("favorite_hotel_key"):entry.entry_id for entry in self.hass.config_entries.async_entries(DOMAIN) if entry.unique_id and entry.unique_id.startswith("favorite:"+self.coordinator.entry.entry_id+":")}
-            return {"hotels": [{**hotel,"watch_entry_id":linked.get(key), "hotel_key": key, "current_offer": current.get(key), "observed_at": self.coordinator.last_success.isoformat() if key in current and self.coordinator.last_success else None} for key, hotel in self.coordinator.favorites.items()]}
+            return {**self.travel_metadata,"hotels": [{**hotel,"watch_entry_id":linked.get(key), "hotel_key": key, "current_offer": current.get(key), "observed_at": self.coordinator.last_success.isoformat() if key in current and self.coordinator.last_success else None} for key, hotel in self.coordinator.favorites.items()]}
         if self.key != "lowest_price" or not self.coordinator.last_update_success:
-            return None
+            return self.travel_metadata.copy()
         offers = data.get("offers", [])
-        return {"archive_settings":self.coordinator.archive.policy.copy(),"history_database_bytes":self.coordinator.database_bytes,"history_status":"error" if self.coordinator.history_error else "ok","best_offer": offers[0] if offers else None, "offers": offers, "returned_offer_count": data.get("count", 0), "source": "Restplass.no", "price_type": "observed_api_total", "booking_price_guaranteed": False}
+        return {**self.travel_metadata,"archive_settings":self.coordinator.archive.policy.copy(),"history_database_bytes":self.coordinator.database_bytes,"history_status":"error" if self.coordinator.history_error else "ok","best_offer": offers[0] if offers else None, "offers": offers, "returned_offer_count": data.get("count", 0), "source": "Restplass.no", "price_type": "observed_api_total", "booking_price_guaranteed": False}

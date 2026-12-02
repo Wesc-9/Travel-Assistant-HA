@@ -9,5 +9,8 @@ class Refresh(TravelEntity, ButtonEntity):
     @property
     def available(self):
         return True
+    @property
+    def extra_state_attributes(self):
+        return self.travel_metadata.copy()
     async def async_press(self):
         await self.coordinator.async_request_refresh()

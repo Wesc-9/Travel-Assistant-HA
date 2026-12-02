@@ -3,9 +3,34 @@ const money = n => Number.isFinite(n) ? new Intl.NumberFormat("nb-NO",{style:"cu
 const safeUrl = value => { try { const u = new URL(value); return u.protocol === "https:" && !u.username && !u.password ? u.href : null; } catch { return null; } };
 const node = (tag, text, cls) => { const el=document.createElement(tag); if(text!==undefined)el.textContent=text; if(cls)el.className=cls; return el; };
 const states = {partial:"Delvis søk – noen ruter gjenstår",deferred:"Utsatt – API-grense eller ventetid",ok:"Oppdatert",paused:"Pauset",expired:"Utløpt",api_error:"API-feil",unavailable:"Utilgjengelig",unknown:"Ukjent"};
+const watchConfigs=hass=>{
+  const groups=new Map(), roles={lowest_price:"entity",budget:"budget_entity",favorites:"favorites_entity",search_status:"status_entity",search_now:"refresh_entity"};
+  for(const [id,state] of Object.entries(hass?.states||{})){
+    const a=state.attributes||{}, field=roles[a.travel_role];
+    if(!field||!a.travel_entry_id)continue;
+    const c=groups.get(a.travel_entry_id)||{type:"custom:travel-assistant-card",title:a.travel_name||"Reisesøk"};
+    c[field]=id;groups.set(a.travel_entry_id,c);
+  }
+  return [...groups.values()].filter(c=>Object.values(roles).every(k=>c[k])).sort((a,b)=>a.title.localeCompare(b.title,"nb"));
+};
+class TravelAssistantEditor extends HTMLElement {
+  setConfig(config){this.config={...config};this.render();}
+  set hass(hass){this._hass=hass;this.render();}
+  render(){
+    if(!this.config||!this._hass)return;
+    const configs=watchConfigs(this._hass), select=node("select"), placeholder=node("option","Velg reisesøk");placeholder.value="";select.append(placeholder);
+    for(const c of configs){const opt=node("option",c.title);opt.value=c.entity;select.append(opt);}
+    select.value=configs.some(c=>c.entity===this.config.entity)?this.config.entity:"";
+    select.onchange=()=>{const c=configs.find(c=>c.entity===select.value);if(c){this.config={...this.config,...c};this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:this.config},bubbles:true,composed:true}));}};
+    this.replaceChildren(node("p","Velg et reisesøk. Sensorer og søkeknapp kobles automatisk."),select);
+    if(!configs.length)this.append(node("p","Ingen komplette Travel Assistant-søk funnet. Legg til integrasjonen og aktiver sensorene først."));
+  }
+}
 class TravelAssistantCard extends HTMLElement {
+  static getConfigElement(){return document.createElement("travel-assistant-editor");}
+  static getStubConfig(hass){return watchConfigs(hass)[0]||{type:"custom:travel-assistant-card"};}
   setConfig(config) {
-    if(!config.entity || !config.budget_entity || !config.favorites_entity || !config.status_entity || !config.refresh_entity) throw new Error("Velg entity, budget_entity, favorites_entity, status_entity og refresh_entity.");
+    // The editor can start with an empty configuration.
     this.config=config;
     this.render();
   }
@@ -63,6 +88,7 @@ class TravelAssistantCard extends HTMLElement {
     if(!this.config||!this._hass)return;
     if(!this.shadowRoot)this.attachShadow({mode:"open"});
     const root=this.shadowRoot, c=this.config, h=this._hass;
+    if(!c.entity||!c.budget_entity||!c.favorites_entity||!c.status_entity||!c.refresh_entity){const empty=node("ha-card");empty.append(node("p","Velg et reisesøk i kortets innstillinger."));root.replaceChildren(empty);return;}
     const price=h.states[c.entity], budget=h.states[c.budget_entity], fav=h.states[c.favorites_entity], status=h.states[c.status_entity];
     const good=["ok","partial"].includes(status?.state) && price && !["unavailable","unknown"].includes(price.state);
     const offers=good && Array.isArray(price.attributes.offers)?price.attributes.offers:[];
@@ -91,7 +117,7 @@ class TravelAssistantCard extends HTMLElement {
     wrap.append(node("div",states[status?.state]||"Ukjent status","muted"));
     const diag=status?.attributes||{};
     if(diag.watch_mode==="market")wrap.append(node("div","Daglig markedsovervåking · ingen prisvarsler","muted"));
-    if(Number.isFinite(diag.routes_total))wrap.append(node("div",(diag.routes_completed||0)+" av "+diag.routes_total+" ruter kontrollert","muted"));
+    if(Number.isFinite(diag.routes_total))wrap.append(node("div",(diag.routes_completed||0)+" av "+diag.routes_total+" søkeforespørsler kontrollert","muted"));
     if(Number.isFinite(diag.requests_last_day))wrap.append(node("div","Felles API-bruk: "+diag.requests_last_day+" / "+diag.day_limit+" siste 24 timer · "+diag.cache_hits+" gjenbrukte søk","muted"));
     if(diag.backoff_seconds>0)wrap.append(node("div","Leverandørpause: ca. "+Math.ceil(diag.backoff_seconds/60)+" min ved siste oppdatering","muted"));
     const stats=node("div",undefined,"stats");
@@ -99,6 +125,14 @@ class TravelAssistantCard extends HTMLElement {
       const stat=node("div",undefined,"stat");stat.append(node("div",label,"muted"),node("div",value,"number"));stats.append(stat);
     }
     wrap.append(stats);
+    if(h.user?.is_admin){
+      const controls=node("div",undefined,"actions"), enabled=diag.watch_enabled!==false;
+      const toggle=node("button",enabled?"Pause søket":"Aktiver søket");toggle.disabled=!!this.busy;toggle.onclick=()=>this.action("travel_assistant","update_watch",{entity_id:c.status_entity,enabled:!enabled});controls.append(toggle);
+      const edit=node("button",this.editWatch?"Lukk prisinnstillinger":"Endre prisgrense");edit.onclick=()=>{this.editWatch=!this.editWatch;this.watchDraft=null;this.render();};controls.append(edit);wrap.append(controls);
+      if(this.editWatch){const form=node("div",undefined,"stat");this.watchDraft??={budget:budget?.attributes.configured_budget||25000,price_drop_percent:diag.price_drop_percent||0};
+        for(const [key,label,min,max] of [["budget","Makspris (kr)",1,10000000],["price_drop_percent","Prisfall (%)",0,90]]){const line=node("label",label+" ");const input=node("input");input.type="number";input.min=String(min);input.max=String(max);input.value=String(this.watchDraft[key]);input.oninput=()=>{this.watchDraft[key]=input.value;};line.append(input);form.append(line);}
+        const save=node("button","Lagre");save.disabled=!!this.busy;save.onclick=()=>{const b=Number(this.watchDraft.budget),p=Number(this.watchDraft.price_drop_percent);if(!Number.isInteger(b)||b<1||b>10000000||!Number.isInteger(p)||p<0||p>90){this.error="Ugyldig makspris eller prisfall.";this.render();return;}this.action("travel_assistant","update_watch",{entity_id:c.status_entity,budget:b,price_drop_percent:p});};form.append(save);wrap.append(form);}
+    }
     const hist=node("button","Prishistorikk for søket");hist.onclick=()=>this.openHistory("search","Laveste pris i søket");wrap.append(hist);
     if(this.historyView)wrap.append(this.historyPanel());
     const tabs=node("div",undefined,"tabs");
@@ -143,6 +177,7 @@ class TravelAssistantCard extends HTMLElement {
     const settings=node("a","Administrer reisesøk","settings");settings.href="/config/integrations/integration/travel_assistant";wrap.append(settings);card.append(wrap);root.replaceChildren(css,card);
   }
 }
+if(!customElements.get("travel-assistant-editor"))customElements.define("travel-assistant-editor",TravelAssistantEditor);
 if(!customElements.get("travel-assistant-card"))customElements.define("travel-assistant-card",TravelAssistantCard);
 window.customCards=window.customCards||[];
 if(!window.customCards.some(c=>c.type==="travel-assistant-card"))window.customCards.push({type:"travel-assistant-card",name:"Travel Assistant",description:"Pakkereiser, priser og favoritthoteller"});

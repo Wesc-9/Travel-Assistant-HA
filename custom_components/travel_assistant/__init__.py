@@ -124,6 +124,26 @@ async def async_setup(hass, config):
         vol.Optional("confirm_shorter_retention",default=False):cv.boolean,
     }),supports_response=SupportsResponse.OPTIONAL)
 
+    async def update_watch(call):
+        await require_admin(call)
+        entity=er.async_get(hass).async_get(call.data["entity_id"])
+        if not entity or entity.platform!=DOMAIN or entity.domain!="sensor":
+            raise HomeAssistantError("Select a Travel Assistant sensor")
+        coordinator=shared.get(entity.config_entry_id)
+        if not isinstance(coordinator,TravelCoordinator):
+            raise HomeAssistantError("Travel search is not loaded")
+        changes={k:v for k,v in call.data.items() if k!="entity_id"}
+        if changes:
+            entry=coordinator.entry
+            hass.config_entries.async_update_entry(entry,options={**entry.options,**changes})
+
+    hass.services.async_register(DOMAIN,"update_watch",update_watch,schema=vol.Schema({
+        vol.Required("entity_id"):cv.entity_id,
+        vol.Optional("enabled"):cv.boolean,
+        vol.Optional("budget"):vol.All(vol.Coerce(int),vol.Range(min=1,max=10000000)),
+        vol.Optional("price_drop_percent"):vol.All(vol.Coerce(int),vol.Range(min=0,max=90)),
+    }))
+
     async def history(call):
         entity = er.async_get(hass).async_get(call.data["entity_id"])
         if not entity or entity.platform != DOMAIN or entity.domain != "sensor":

@@ -308,6 +308,24 @@
           "name": "Bekreft kortere oppbevaring"
         }
       }
+    },
+    "update_watch": {
+      "name": "Endre reisevarsel",
+      "description": "Paus, aktiver eller endre prisgrense og prisfallvarsel.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor"
+        },
+        "enabled": {
+          "name": "Aktiv"
+        },
+        "budget": {
+          "name": "Makspris"
+        },
+        "price_drop_percent": {
+          "name": "Prisfall i prosent"
+        }
+      }
     }
   }
 }

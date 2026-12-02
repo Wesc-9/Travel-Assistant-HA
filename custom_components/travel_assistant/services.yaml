@@ -111,3 +111,27 @@ set_archive_settings:
       default: false
       selector:
         boolean:
+
+update_watch:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: travel_assistant
+          domain: sensor
+    enabled:
+      selector:
+        boolean:
+    budget:
+      selector:
+        number:
+          min: 1
+          max: 10000000
+          mode: box
+    price_drop_percent:
+      selector:
+        number:
+          min: 0
+          max: 90
+          mode: box

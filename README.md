@@ -52,3 +52,5 @@ Admin-tjenestene travel_assistant.get_archive_settings og travel_assistant.set_a
 
 ## 1.0.7 – Dypere pakkereisesøk
 Pakkereiser støtter 1–3 resultatsider per rute (10 tilbud per side), maks 24 forespørsler per søk, fortsatt under felles trafikkbudsjett. Standard én side beholder eksisterende historikkidentitet; endret søkedybde gir separat samlet søkehistorikk. Fersk priskontroll gjentar den faktiske resultatsiden der tilbudet ble funnet. Hvert observert relevant tilbud lagres selv om dashboardet bare viser de ti billigste. Dette er ikke full markedsdekning. Kun hotell avventer en verifisert datakilde.
+
+1.0.7 inkluderer visuell korteditor med automatisk kobling av entiteter for valgt reisesøk, og admin-knapper for pause/aktivering, makspris og prisfall. Første ressursregistrering er fortsatt manuell; ingen eksisterende dashboard endres automatisk.

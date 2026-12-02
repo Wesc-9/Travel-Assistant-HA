@@ -308,6 +308,24 @@
           "name": "Confirm shorter retention"
         }
       }
+    },
+    "update_watch": {
+      "name": "Update travel watch",
+      "description": "Pause, enable or update price limits and price-drop alerts.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor"
+        },
+        "enabled": {
+          "name": "Enabled"
+        },
+        "budget": {
+          "name": "Budget"
+        },
+        "price_drop_percent": {
+          "name": "Price drop percentage"
+        }
+      }
     }
   }
 }

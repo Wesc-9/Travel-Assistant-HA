@@ -14,3 +14,5 @@ refresh_entity: button.egypt_search_now
 Kortet viser siste observerte totalpris, budsjett, hotellbilder, datoer, turoperatør, bestillingslenke, treff og favoritter. Knappene Søk nå og Lagre/Fjern utfører faktiske HA-tjenester. Favorittene lagres per søk og har kun aktuell pris når de finnes blant siste returnerte treff. For uavhengig prisovervåking av et bestemt hotell, opprett et nytt reisesøk med hotellnavnet. Kortet utvider ikke søkevolumet automatisk. Endre øvrige kriterier via Administrer reisesøk. Kortet har ikke en visuell konfigurasjonseditor ennå.
 
 Prishistorikk: legg til et standard History graph-kort med laveste pris og budsjett. Recorder må være aktivert. Kortets egen UI er ikke testet i en kjørende HA-instans.
+
+Fra 1.0.7: velg Travel Assistant i kortvelgeren og velg reisesøket i den visuelle editoren. Entiteter kobles via integrasjonens metadata, ikke navnegjetting. Gamle YAML-oppsett virker fortsatt. Ressursen må fremdeles registreres én gang. Administrator kan pause/aktivere søket og endre budsjett/prisfall direkte fra kortet. Øvrige filtre redigeres i integrasjonen.
