@@ -188,9 +188,64 @@ class WatchSteps:
     """Shared, stateful native HA flow for new and existing watches."""
     editing=False
 
+    def _language(self):
+        return getattr(self.hass.config, "language", "en")
+
+    def _norwegian(self):
+        return str(self._language()).lower().replace("_","-").split("-")[0] in ("nb","no","nn")
+
+    def _choice(self, labels):
+        return selector.SelectSelector(selector.SelectSelectorConfig(
+            options=[{"value":key,"label":label} for key,label in labels.items()],
+            mode=selector.SelectSelectorMode.LIST))
+
     def _show_named_menu(self, step_id, steps, **kwargs):
-        language = getattr(self.hass.config, "language", "en")
-        return self.async_show_menu(step_id=step_id, menu_options=menu_labels(language, steps), **kwargs)
+        labels=menu_labels(self._language(),steps)
+        if step_id!="init":
+            labels["back"]="Tilbake" if self._norwegian() else "Back"
+        return self.async_show_form(step_id=step_id,data_schema=vol.Schema({
+            vol.Required("navigation",default=next(iter(labels))):self._choice(labels)
+        }),**kwargs)
+
+    def _with_navigation(self, data_schema):
+        labels={"next":"Neste" if self._norwegian() else "Next",
+                "back":"Tilbake" if self._norwegian() else "Back"}
+        return vol.Schema({**data_schema.schema,vol.Required("navigation",default="next"):self._choice(labels)})
+
+    async def _go_back(self,current):
+        if current=="date_mode":
+            return await (self.async_step_init() if self.editing and hasattr(self,"config_entry") else self.async_step_review() if self.editing else self.async_step_user())
+        if current.startswith("dates_"):
+            if self.values.get("travel_type")=="hotel":
+                return await (self.async_step_init() if self.editing and hasattr(self,"config_entry") else self.async_step_review() if self.editing else self.async_step_user())
+            return await self.async_step_date_mode()
+        if current=="review":
+            if not hasattr(self,"config_entry"):self.editing=False
+            previous=getattr(self,"_last_completed",None)
+            if previous=="dates":return await getattr(self,"async_step_dates_"+self.values["date_mode"])()
+            if previous:return await getattr(self,"async_step_"+previous)()
+            if hasattr(self,"config_entry"):return await self.async_step_init()
+            return await self.async_step_notifications()
+        if self.editing:
+            if current=="locations" and self.values.get("travel_type")=="hotel":
+                return await self.async_step_hotel_mode()
+            return await (self.async_step_init() if hasattr(self,"config_entry") else self.async_step_review())
+        sequence=self._sequence()
+        if current in sequence and sequence.index(current)>0:
+            return await getattr(self,"async_step_"+sequence[sequence.index(current)-1])()
+        return await getattr(self,"async_step_dates_"+self.values["date_mode"])()
+
+    async def _navigate_menu(self, current, user_input, allowed):
+        selected=user_input.get("navigation")
+        if selected=="back" and current!="init":
+            return await self._go_back(current)
+        if selected in allowed:
+            return await getattr(self,"async_step_"+selected)()
+        return self._show_named_menu(current,allowed)
+
+    def _take_navigation(self,user_input):
+        data=dict(user_input)
+        return data.pop("navigation","next"),data
 
     def _sequence(self):
         kind=self.values.get("travel_type","package")
@@ -211,23 +266,28 @@ class WatchSteps:
         return sequence[idx] if idx<len(sequence) else "review"
 
     async def _advance(self,current):
+        self._last_completed=current
         return await getattr(self,"async_step_"+self._next(current))()
 
     async def async_step_date_mode(self,user_input=None):
         if self.values.get("travel_type")=="hotel":
             self.values["date_mode"]="exact"
             return await self.async_step_dates_exact()
-        return self._show_named_menu("date_mode", ["dates_exact", "dates_fixed", "dates_none"])
+        allowed=["dates_exact","dates_fixed","dates_none"]
+        if user_input is not None:return await self._navigate_menu("date_mode",user_input,allowed)
+        return self._show_named_menu("date_mode",allowed)
 
     async def _dates(self,mode,user_input=None):
         self.values["date_mode"]=mode
         errors={}
         if user_input is not None:
-            self.values=date_input(self.values,user_input)
+            navigation,changes=self._take_navigation(user_input)
+            self.values=date_input(self.values,changes)
+            if navigation=="back":return await self._go_back("dates_"+mode)
             error=date_error(self.values,dt_util.now().date())
             if not error:return await self._advance("dates")
             errors={"base":error}
-        return self.async_show_form(step_id="dates_"+mode,data_schema=date_schema(self.values),errors=errors)
+        return self.async_show_form(step_id="dates_"+mode,data_schema=self._with_navigation(date_schema(self.values)),errors=errors)
 
     async def async_step_dates_fixed(self,user_input=None):
         return await self._dates("fixed",user_input)
@@ -247,21 +307,25 @@ class WatchSteps:
     async def async_step_hotel_mode(self,user_input=None):
         from .hotel import search_mode
         if user_input is not None:
-            self.values["hotel_search_mode"]=user_input["hotel_search_mode"]
+            navigation,changes=self._take_navigation(user_input)
+            self.values["hotel_search_mode"]=changes["hotel_search_mode"]
+            if navigation=="back":return await self._go_back("hotel_mode")
             return await self.async_step_locations()
-        return self.async_show_form(step_id="hotel_mode",data_schema=vol.Schema({vol.Required("hotel_search_mode",default=search_mode(self.values)):select(["name","city","nearby"],"hotel_search_mode")}))
+        return self.async_show_form(step_id="hotel_mode",data_schema=self._with_navigation(vol.Schema({vol.Required("hotel_search_mode",default=search_mode(self.values)):select(["name","city","nearby"],"hotel_search_mode")})))
 
     async def _category(self,category,user_input=None):
         if user_input is not None:
-            changes=flatten_form(user_input)
+            navigation,raw=self._take_navigation(user_input)
+            changes=flatten_form(raw)
             if not changes.get("hotel_api_key"):
                 changes.pop("hotel_api_key",None)
             self.values.update(changes)
             if self.values.get("favorite_hotel_key") and self.editing and hasattr(self,"config_entry"):
                 self.values["hotel"]=self.config_entry.data["hotel"]
             normalize_locations(self.values)
+            if navigation=="back":return await self._go_back(category)
             return await self._advance(category)
-        return self.async_show_form(step_id=category,data_schema=category_schema(self.values,self.hass,category))
+        return self.async_show_form(step_id=category,data_schema=self._with_navigation(category_schema(self.values,self.hass,category)))
 
     async def async_step_general(self,user_input=None):
         return await self._category("general",user_input)
@@ -277,8 +341,12 @@ class WatchSteps:
 
     async def async_step_climate(self,user_input=None):
         if user_input is not None:
+            if user_input.get("navigation")=="back":
+                # Retain historical requirements unless the user confirms conversion.
+                if self.values.get("climate_source")!="historical":return await self._category("climate",user_input)
+                return await self._go_back("climate")
             if self.values.get("climate_source")=="historical" and not user_input.get("replace_historical_climate"):
-                return self.async_show_form(step_id="climate",data_schema=category_schema(self.values,self.hass,"climate"),errors={"base":"confirm_climate_replacement"})
+                return self.async_show_form(step_id="climate",data_schema=self._with_navigation(category_schema(self.values,self.hass,"climate")),errors={"base":"confirm_climate_replacement"})
             changes=dict(user_input)
             changes.pop("replace_historical_climate",None)
             self.values=restplass_climate(self.values)
@@ -293,6 +361,7 @@ class WatchSteps:
 
     async def async_step_review(self,user_input=None):
         self.editing=True
+        if user_input is not None:return await self._navigate_menu("review",user_input,["save_watch",*self._menu()])
         c=self.values
         try:
             requests=estimate_requests(c,dt_util.now().date())
@@ -312,7 +381,7 @@ class WatchSteps:
         errors=errors_for(self.hass,self.values)
         if not errors:
             return self._finish()
-        return self.async_show_form(step_id="save_watch",data_schema=vol.Schema({vol.Required("fix_category"):select(self._menu(),"review_action")}),errors=errors)
+        return self.async_show_form(step_id="save_watch",data_schema=vol.Schema({vol.Required("fix_category"):self._choice(menu_labels(self._language(),self._menu()))}),errors=errors)
 
 class TravelConfigFlow(WatchSteps,config_entries.ConfigFlow,domain=DOMAIN):
     VERSION=1
@@ -320,6 +389,8 @@ class TravelConfigFlow(WatchSteps,config_entries.ConfigFlow,domain=DOMAIN):
     async def async_step_user(self,user_input=None):
         if user_input is not None:
             shared=self.hass.data.get(DOMAIN,{}).get("_defaults",{})
+            if getattr(self,"values",{}).get("travel_type")==user_input["travel_type"]:
+                return await self.async_step_date_mode()
             self.values={**defaults(),**{k:v for k,v in shared.items() if k in SHARED_WATCH_KEYS},"travel_type":user_input["travel_type"]}
             if self.values["travel_type"]!="hotel":
                 self.values.pop("hotel_api_key",None)
@@ -327,7 +398,7 @@ class TravelConfigFlow(WatchSteps,config_entries.ConfigFlow,domain=DOMAIN):
                 self.values.update(date_mode="exact",interval=1440,children=0,infants=0,end=str(dt_util.now().date()+timedelta(days=7)))
                 return await self.async_step_dates_exact()
             return await self.async_step_date_mode()
-        return self.async_show_form(step_id="user",data_schema=vol.Schema({vol.Required("travel_type",default="package"):select(["package","flight","hotel"],"travel_type")}))
+        return self.async_show_form(step_id="user",data_schema=vol.Schema({vol.Required("travel_type",default=getattr(self,"values",{}).get("travel_type","package")):select(["package","flight","hotel"],"travel_type")}))
 
     def _finish(self):
         return self.async_create_entry(title=self.values["name"],data=self.values)
@@ -359,7 +430,9 @@ class TravelOptionsFlow(WatchSteps,config_entries.OptionsFlow):
     async def async_step_init(self,user_input=None):
         if not hasattr(self,"values"):
             self.values={**defaults(),**self.config_entry.data,**self.config_entry.options}
-        return self._show_named_menu("init", self._menu()+["shared"])
+        allowed=self._menu()+["shared"]
+        if user_input is not None:return await self._navigate_menu("init",user_input,allowed)
+        return self._show_named_menu("init",allowed)
 
     def _finish(self):
         if self.values.get("favorite_hotel_key"):
@@ -372,7 +445,9 @@ class TravelOptionsFlow(WatchSteps,config_entries.OptionsFlow):
         saved=shared.get("_defaults",{})
         errors={}
         if user_input is not None:
-            changes=flatten_form(user_input)
+            navigation,raw=self._take_navigation(user_input)
+            if navigation=="back":return await self.async_step_init()
+            changes=flatten_form(raw)
             for key in ("restplass_day_limit","restplass_hour_limit"):
                 if key in changes and type(changes[key]) is float and changes[key].is_integer():changes[key]=int(changes[key])
             for key in ("airports","origin_countries"):
@@ -402,4 +477,4 @@ class TravelOptionsFlow(WatchSteps,config_entries.OptionsFlow):
             vol.Optional("origin_countries",default=selected_codes(saved.get("origin_countries",""))):selector.SelectSelector(selector.SelectSelectorConfig(options=country_options(True),multiple=True,mode=selector.SelectSelectorMode.DROPDOWN)),
             vol.Optional("notify_service",default=mobile_services(saved.get("notify_service",""))):selector.SelectSelector(selector.SelectSelectorConfig(options=phones,multiple=True,mode=selector.SelectSelectorMode.DROPDOWN)),
             vol.Optional("hotel_api_key"):selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD))}
-        return self.async_show_form(step_id="shared",data_schema=vol.Schema(fields),errors=errors)
+        return self.async_show_form(step_id="shared",data_schema=self._with_navigation(vol.Schema(fields)),errors=errors)
