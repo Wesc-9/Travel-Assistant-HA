@@ -40,3 +40,36 @@ get_price_history:
       default: false
       selector:
         boolean:
+
+create_favorite_watch:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: travel_assistant
+          domain: sensor
+    hotel_key:
+      required: true
+      selector:
+        text:
+    budget:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 10000000
+          unit_of_measurement: NOK
+          mode: box
+    budget_mode:
+      default: total
+      selector:
+        select:
+          options: [total, per_person, per_night]
+    price_drop_percent:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 90
+          mode: box

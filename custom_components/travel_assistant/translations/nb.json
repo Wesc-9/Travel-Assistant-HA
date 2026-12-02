@@ -63,6 +63,10 @@
       "invalid_nights": "Maks antall netter må være minst like stort som minimum.",
       "unsupported_type": "Reisetypen er ikke tilgjengelig.",
       "invalid_mode": "Velg gyldig overvåkingsmodus."
+    },
+    "abort": {
+      "already_configured": "Dette favoritthotellet har allerede et eget varsel.",
+      "invalid_favorite": "Favorittvarselet har ugyldige eller utløpte søkekriterier."
     }
   },
   "options": {
@@ -249,6 +253,27 @@
         },
         "csv": {
           "name": "Inkluder CSV"
+        }
+      }
+    },
+    "create_favorite_watch": {
+      "name": "Opprett eget favorittvarsel",
+      "description": "Oppretter et selvstendig varsel med eget budsjett for et lagret hotell.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor"
+        },
+        "hotel_key": {
+          "name": "Hotell-ID"
+        },
+        "budget": {
+          "name": "Makspris"
+        },
+        "budget_mode": {
+          "name": "Prisgrunnlag"
+        },
+        "price_drop_percent": {
+          "name": "Prisfall i prosent"
         }
       }
     }

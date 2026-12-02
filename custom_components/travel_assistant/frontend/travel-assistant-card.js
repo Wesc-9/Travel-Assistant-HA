@@ -125,11 +125,21 @@ class TravelAssistantCard extends HTMLElement {
         const cap=budget?.attributes.budget_mode==="per_night"?max*offer.number_of_nights:max;
         if(Number.isFinite(cap)&&offer.total_price<=cap)body.append(node("div","Innenfor budsjett · "+money(cap-offer.total_price)+" under","positive"));
       } else body.append(node("div","Ingen aktuell pris i siste søk","muted"));
+      if(favoriteTab){
+        if(item.watch_entry_id){const a=node("a","Administrer eget varsel","settings");a.href="/config/integrations/integration/travel_assistant";body.append(a);}
+        else {const settings=node("details");settings.append(node("summary","Opprett eget prisvarsel"));
+          const label=node("label","Makspris (kr) ");const amount=node("input");amount.type="number";amount.min="1";amount.max="10000000";amount.value=Number.isFinite(max)?String(max):"25000";label.append(amount);
+          const basis=node("select");for(const [value,name] of [["total","Totalt"],["per_person","Per person"],["per_night","Per natt"]]){const o=node("option",name);o.value=value;basis.append(o);}
+          basis.value=budget?.attributes.budget_mode==="per_night"?"per_night":"total";
+          const drop=node("input");drop.type="number";drop.min="0";drop.max="90";drop.value="0";const dropLabel=node("label","Prisfall i prosent (0 = av) ");dropLabel.append(drop);
+          const create=node("button","Opprett varsel");create.disabled=!!this.busy;create.onclick=()=>{const n=Number(amount.value),pct=Number(drop.value);if(!amount.checkValidity()||!Number.isSafeInteger(n)||n<1){amount.reportValidity();return;}if(!drop.checkValidity()||!Number.isSafeInteger(pct)){drop.reportValidity();return;}this.action("travel_assistant","create_favorite_watch",{entity_id:c.favorites_entity,hotel_key:item.hotel_key,budget:n,budget_mode:basis.value,price_drop_percent:pct});};
+          settings.append(label,basis,dropLabel,create,node("div","Arver datoer, reisende og øvrige filtre. Eget søk kan redigeres i innstillinger.","muted"));body.append(settings);}
+      }
       const actions=node("div",undefined,"actions"), link=safeUrl(offer?.url);
       if(link){const a=node("a","Se tilbud","link");a.href=link;a.target="_blank";a.rel="noopener noreferrer";actions.append(a);}
       const saved=hotels.some(x=>x.hotel_key===item.hotel_key), button=node("button",saved?"♥ Fjern":"♡ Lagre");button.setAttribute("aria-label",saved?"Fjern favoritthotell":"Lagre favoritthotell");button.disabled=!!this.busy||!item.hotel_key;button.onclick=()=>this.action("travel_assistant","toggle_favorite",{entity_id:c.favorites_entity,hotel_key:item.hotel_key});if(item.hotel_key)actions.append(button);body.append(actions);art.append(body);list.append(art);
     }
-    wrap.append(list,node("p","Observerte reisepriser. Priser og tilgjengelighet kan endres før bestilling. Favoritter overvåkes innenfor dette søkets filtre.","muted"));
+    wrap.append(list,node("p","Observerte reisepriser. Priser og tilgjengelighet kan endres før bestilling. Favoritter kan få egne prisvarsler med arvede søkekriterier.","muted"));
     const settings=node("a","Administrer reisesøk","settings");settings.href="/config/integrations/integration/travel_assistant";wrap.append(settings);card.append(wrap);root.replaceChildren(css,card);
   }
 }

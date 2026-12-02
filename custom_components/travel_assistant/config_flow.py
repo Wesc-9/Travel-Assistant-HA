@@ -46,6 +46,8 @@ def schema(values):
             field("centre"):number(-1,100000),field("airport_distance"):number(-1,1000),
             field("category"):select(["any","SUNBATH","CITY","SKI","EXOTIC"],"category"),
         })
+    if values.get("favorite_hotel_key"):
+        fields={k:v for k,v in fields.items() if k.schema!="hotel"}
     return vol.Schema(fields)
 
 def errors_for(hass,data):
@@ -65,6 +67,16 @@ class TravelConfigFlow(config_entries.ConfigFlow,domain=DOMAIN):
             return await self.async_step_filters()
         return self.async_show_form(step_id="user",data_schema=vol.Schema({vol.Required("travel_type",default="package"):select(["package","flight"],"travel_type")}))
 
+    async def async_step_favorite(self,user_input=None):
+        if not user_input or not user_input.get("config"):
+            return self.async_abort(reason="invalid_favorite")
+        config=user_input["config"]
+        await self.async_set_unique_id("favorite:"+user_input["parent_id"]+":"+config["favorite_hotel_key"])
+        self._abort_if_unique_id_configured()
+        if errors_for(self.hass,config):
+            return self.async_abort(reason="invalid_favorite")
+        return self.async_create_entry(title=config["name"],data=config)
+
     async def async_step_filters(self,user_input=None):
         values={**defaults(),"travel_type":self.travel_type,**(user_input or {})}
         errors={}
@@ -83,7 +95,9 @@ class TravelOptionsFlow(config_entries.OptionsFlow):
         values={**defaults(),**self.config_entry.data,**self.config_entry.options}
         errors={}
         if user_input is not None:
-            values={**defaults(),"travel_type":values.get("travel_type","package"),**user_input}
+            values={**values,**user_input}
+            if values.get("favorite_hotel_key"):
+                values["hotel"]=self.config_entry.data["hotel"]
             errors=errors_for(self.hass,values)
             if not errors:
                 self.hass.config_entries.async_update_entry(self.config_entry,title=values["name"])

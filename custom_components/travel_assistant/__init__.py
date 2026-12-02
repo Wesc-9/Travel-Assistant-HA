@@ -7,6 +7,8 @@ from homeassistant.core import SupportsResponse
 from homeassistant.util import dt as dt_util
 from .history import PERIODS
 from .archive import Archive
+from .favorites import favorite_watch
+from homeassistant.data_entry_flow import FlowResultType
 import sqlite3
 import csv
 import io
@@ -27,6 +29,10 @@ async def async_setup(hass, config):
         entity = er.async_get(hass).async_get(call.data["entity_id"])
         if not entity or entity.platform != DOMAIN or entity.domain != "sensor":
             raise HomeAssistantError("Select a Travel Assistant sensor")
+        if call.context.user_id:
+            user=await hass.auth.async_get_user(call.context.user_id)
+            if not user or not user.permissions.check_entity(entity.entity_id,"control"):
+                raise HomeAssistantError("No control access to this entity")
         coordinator = hass.data.get(DOMAIN, {}).get(entity.config_entry_id)
         if not coordinator:
             raise HomeAssistantError("Travel search is not loaded")
@@ -39,6 +45,35 @@ async def async_setup(hass, config):
         vol.Required("entity_id"): cv.entity_id,
         vol.Required("hotel_key"): vol.Match(r"^[a-f0-9]{64}$"),
     }))
+    async def create_favorite(call):
+        if call.context.user_id:
+            user=await hass.auth.async_get_user(call.context.user_id)
+            if not user or not user.is_admin:
+                raise HomeAssistantError("Administrator permission required")
+        entity=er.async_get(hass).async_get(call.data["entity_id"])
+        if not entity or entity.platform!=DOMAIN or entity.domain!="sensor":
+            raise HomeAssistantError("Select a Travel Assistant sensor")
+        parent=hass.data.get(DOMAIN,{}).get(entity.config_entry_id)
+        key=call.data["hotel_key"]
+        if not parent or key not in parent.favorites:
+            raise HomeAssistantError("Save this hotel as a favorite first")
+        try:
+            settings=favorite_watch(parent.settings,parent.favorites[key],key,call.data["budget"],call.data["budget_mode"],call.data["price_drop_percent"],dt_util.now().date())
+        except ValueError as exc:
+            raise HomeAssistantError(str(exc)) from exc
+        result=await hass.config_entries.flow.async_init(DOMAIN,context={"source":"favorite"},data={"config":settings,"parent_id":parent.entry.entry_id})
+        if result.get("type")!=FlowResultType.CREATE_ENTRY:
+            raise HomeAssistantError("Favorite watch not created: "+str(result.get("reason","unknown")))
+        parent.async_update_listeners()
+
+    hass.services.async_register(DOMAIN,"create_favorite_watch",create_favorite,schema=vol.Schema({
+        vol.Required("entity_id"):cv.entity_id,
+        vol.Required("hotel_key"):vol.Match(r"^[a-f0-9]{64}$"),
+        vol.Required("budget"):vol.All(vol.Coerce(int),vol.Range(min=1,max=10000000)),
+        vol.Optional("budget_mode",default="total"):vol.In(("total","per_person","per_night")),
+        vol.Optional("price_drop_percent",default=0):vol.All(vol.Coerce(int),vol.Range(min=0,max=90)),
+    }))
+
     async def history(call):
         entity = er.async_get(hass).async_get(call.data["entity_id"])
         if not entity or entity.platform != DOMAIN or entity.domain != "sensor":

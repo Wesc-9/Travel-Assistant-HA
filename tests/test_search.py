@@ -133,6 +133,18 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(len(h.get(scope,"search",self.today,30)),4)
         self.assertEqual(h.compare(scope,"a",self.today,8000)["median"],11000)
 
+    def test_favorite_filter(self):
+        from travel_assistant.favorites import favorite_watch
+        key="a"*64
+        c=favorite_watch(self.c,{"hotel_name":"Test hotel","country_code":"EG"},key,12000,"total",15,self.today)
+        self.assertEqual(c["budget"],12000)
+        self.assertEqual(c["watch_mode"],"alert")
+        self.assertEqual(c["airports"],self.c["airports"])
+        self.assertEqual(c["favorite_hotel_key"],key)
+        raw={"hotel_key":key,"hotel_name":"Test hotel","country_code":"EG","departure_date":"2027-01-10","return_date":"2027-01-17","origin_airport_code":"OSL","supplier_name":"Supplier","currency":"NOK","total_price":10000,"number_of_nights":7,"features":["pool","gym"]}
+        self.assertTrue(s.satisfies_filters(raw,c,self.today))
+        self.assertFalse(s.satisfies_filters({**raw,"hotel_key":"b"*64},c,self.today))
+
     def test_route_cap(self):
         self.c["countries"]="EG, ES, GR, PT, IT, FR, DE"
         with self.assertRaisesRegex(ValueError,"too_many_routes"):

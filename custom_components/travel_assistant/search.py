@@ -214,6 +214,8 @@ def satisfies_filters(offer, c, today):
         if not baggage_matches(offer,c):
             return False
         return True
+    if c.get("favorite_hotel_key") and offer.get("hotel_key") != c["favorite_hotel_key"]:
+        return False
     if countries != [""] and offer.get("country_code") not in countries:
         return False
     excluded=codes(c.get("excluded_countries",""),2)
