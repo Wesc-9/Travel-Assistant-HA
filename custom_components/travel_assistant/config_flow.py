@@ -6,7 +6,7 @@ from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
-from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services, queries, night_range, baggage_mode
+from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services, queries, night_range, baggage_mode, total_budget, party_count, budget_person_count
 from .locations import airport_options, country_options, selected_codes, canonical_codes
 from .climate import SETTINGS as CLIMATE_SETTINGS
 from .flight_filters import DEFAULTS as FLIGHT_SETTINGS
@@ -60,18 +60,19 @@ def schema(values,hass):
     def climate_fields():
         return {vol.Required(k,default=values.get(k,0)):selector.NumberSelector(selector.NumberSelectorConfig(min=0,max=50,step=1,unit_of_measurement="°C",mode=selector.NumberSelectorMode.BOX)) for k in ("temperature","temperature_max")}
     if values.get("travel_type")=="hotel":
-        from .hotel import HOTEL_FEATURES, search_mode
+        from .hotel import HOTEL_FEATURES, search_mode, MARKETS
         location_field=vol.Optional("hotel_center",default=values["hotel_center"]) if values.get("hotel_center") else vol.Optional("hotel_center")
         return vol.Schema({field("name"):str,field("enabled"):bool,field("watch_mode"):select(["alert","market"],"watch_mode"),
             vol.Optional("hotel_api_key"):selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
             vol.Required("hotel_storage_confirmed",default=values.get("hotel_storage_confirmed",False)):bool,
+            vol.Optional("hotel_markets",default=values.get("hotel_markets",[])):selector.SelectSelector(selector.SelectSelectorConfig(options=[{"value":k,"label":v} for k,v in MARKETS.items() if k!="no"],multiple=True,mode=selector.SelectSelectorMode.DROPDOWN)),
             vol.Required("hotel_search_mode",default=search_mode(values)):select(["name","city","nearby"],"hotel_search_mode"),
             field("destination"):str,optional("hotel"):str,vol.Required("hotel_exact_name",default=values.get("hotel_exact_name",False)):bool,
             optional("hotel_reference"):str,location_field:selector.LocationSelector(),
             vol.Required("hotel_radius_km",default=values.get("hotel_radius_km",2)):selector.NumberSelector(selector.NumberSelectorConfig(min=.5,max=50,step=.5,unit_of_measurement="km",mode=selector.NumberSelectorMode.SLIDER)),
             field("adults"):number(1,8),optional("hotel_children_ages"):str,field("stars"):number(0,5),field("guest_rating"):vol.All(vol.Coerce(float),vol.Range(min=0,max=10)),
             field("features"):select(HOTEL_FEATURES,"features",True),vol.Required("hotel_free_cancellation",default=values.get("hotel_free_cancellation",False)):bool,
-            field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person","per_night"],"budget_mode"),
+            field("budget"):number(1,10000000),vol.Required("budget_persons",default=values.get("budget_persons",0)):number(0,21),field("budget_mode"):select(["total","per_person","per_night"],"budget_mode"),
             field("price_drop_percent"):number(0,90),field("interval"):number(1440,10080),**mobile_field(),**notification_fields()})
     def location_field(key,options):
         return (vol.Optional(key,default=selected_codes(values.get(key,""))),selector.SelectSelector(selector.SelectSelectorConfig(options=options,multiple=True,custom_value=True,mode=selector.SelectSelectorMode.DROPDOWN)))
@@ -82,7 +83,7 @@ def schema(values,hass):
         **dict([location_field("origin_countries",country_options(True)),location_field("airports",airport_options()),location_field("countries",country_options()),location_field("destination_airports",airport_options())]),
         field("adults"):number(1,9),field("children"):number(0,6),field("infants"):number(0,6),
         field("direct"):bool,optional("suppliers"):str,
-        field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person"] if flight else ["total","per_person","per_night"],"budget_mode"),
+        field("budget"):number(1,10000000),vol.Required("budget_persons",default=values.get("budget_persons",0)):number(0,21),field("budget_mode"):select(["total","per_person"] if flight else ["total","per_person","per_night"],"budget_mode"),
         field("price_drop_percent"):number(0,90),field("interval"):number(60,1440),**mobile_field(),**notification_fields(),
     }
     fields.update({field("checked_bag"):number(0,20),field("carryon_bag"):number(0,20),
@@ -139,7 +140,7 @@ def errors_for(hass,data):
     try:
         validate(data,dt_util.now().date())
     except ValueError as exc:
-        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required","invalid_flight_filter","invalid_baggage","invalid_schedule","one_daily_search") else "invalid_dates"}
+        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required","invalid_flight_filter","invalid_baggage","invalid_schedule",""one_daily_search","invalid_budget_persons","invalid_markets") else "invalid_dates"}
     if any(not hass.services.has_service("notify",service) for service in notify_services(data)):
         return {"base":"invalid_notify"}
     return {}
@@ -373,6 +374,7 @@ class WatchSteps:
         except (ValueError,TypeError,KeyError):
             duration="–"
         summary={"name":str(c["name"]),"duration":duration,"budget":str(c["budget"]),"budget_mode":str(c["budget_mode"]),"adults":str(c["adults"]),"requests":str(requests),"source":"SerpApi" if c.get("travel_type")=="hotel" else "Restplass"}
+        summary.update(party=str(party_count(c)),budget_persons=str(budget_person_count(c)),total_budget=str(total_budget(c)))
         return self._show_named_menu("review", ["save_watch", *self._menu()], description_placeholders=summary)
 
     async def async_step_save_watch(self,user_input=None):
