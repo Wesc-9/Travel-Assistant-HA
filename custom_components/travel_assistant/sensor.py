@@ -47,7 +47,7 @@ class TravelSensor(TravelEntity, SensorEntity):
         if self.key == "budget":
             return {**self.travel_metadata,"configured_budget":self.coordinator.settings["budget"],"budget_mode":self.coordinator.settings["budget_mode"],"travel_type":self.coordinator.settings.get("travel_type","package")}
         if self.key == "favorites":
-            current = data.get("favorite_offers", {}) if self.coordinator.last_update_success and data.get("status") == "ok" else {}
+            current = data.get("favorite_offers", {}) if self.coordinator.last_update_success and data.get("status") in ("ok","partial") else {}
             linked={entry.data.get("favorite_hotel_key"):entry.entry_id for entry in self.hass.config_entries.async_entries(DOMAIN) if entry.unique_id and entry.unique_id.startswith("favorite:"+self.coordinator.entry.entry_id+":")}
             return {**self.travel_metadata,"hotels": [{**hotel,"watch_entry_id":linked.get(key), "hotel_key": key, "current_offer": current.get(key), "observed_at": self.coordinator.last_success.isoformat() if key in current and self.coordinator.last_success else None} for key, hotel in self.coordinator.favorites.items()]}
         if self.key != "lowest_price" or not self.coordinator.last_update_success:

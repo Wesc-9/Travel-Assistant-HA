@@ -56,8 +56,8 @@ class TravelCoordinator(DataUpdateCoordinator):
 
     async def async_load(self):
         cursor_data=await self.hybrid_store.async_load()
-        if isinstance(cursor_data,dict) and cursor_data.get("scope")==self.history_scope:
-            self.hybrid_cursors={k:v for k,v in cursor_data.get("cursors",{}).items() if k in ("broad","priority","detail") and type(v) is int and v>=0}
+        if isinstance(cursor_data,dict) and cursor_data.get("scope")==self.history_scope and isinstance(cursor_data.get("cursors"),dict):
+            self.hybrid_cursors={k:v for k,v in cursor_data["cursors"].items() if k in ("broad","priority","detail") and type(v) is int and v>=0}
         data = await self.store.async_load()
         if isinstance(data, dict):
             self.sent = data.get("sent", {}) if isinstance(data.get("sent"), dict) else {}
@@ -120,6 +120,8 @@ class TravelCoordinator(DataUpdateCoordinator):
         if hybrid:
             groups,plan=schedule(self.settings,qs,self.hybrid_cursors)
             completed_groups={k:0 for k in groups}
+            attempted_groups={k:0 for k in groups}
+            failed_groups={k:0 for k in groups}
             self.broad_offers=[]
         else:
             if not fresh and qs:
@@ -133,8 +135,17 @@ class TravelCoordinator(DataUpdateCoordinator):
                 if fresh:
                     raise
                 break
+            except (ClientError,asyncio.TimeoutError,ValueError,UpdateFailed) as exc:
+                if not hybrid:
+                    raise
+                # Isolate invalid/unsupported regional routes without marking them successful.
+                attempted_groups[kind]+=1
+                failed_groups[kind]+=1
+                _LOGGER.debug("Hybrid route failed: %s",type(exc).__name__)
+                continue
             completed+=1
             if hybrid:
+                attempted_groups[kind]+=1
                 completed_groups[kind]+=1
             for offer in results:
                 if hybrid and kind=="broad" and AIRPORTS.get(offer.get("origin_airport_code"),(None,None))[0]!="NO":
@@ -151,17 +162,19 @@ class TravelCoordinator(DataUpdateCoordinator):
                     if not fresh:
                         self.offer_queries[key]=q
         if hybrid:
-            self.hybrid_cursors=advance(self.hybrid_cursors,groups,completed_groups)
+            self.hybrid_cursors=advance(self.hybrid_cursors,groups,attempted_groups)
             try:
                 await self.hybrid_store.async_save({"scope":self.history_scope,"cursors":self.hybrid_cursors})
             except Exception:
                 _LOGGER.exception("Could not persist hybrid search progress")
-            self.last_search_stats={"hybrid":True,"broad_completed":completed_groups["broad"],"broad_total":len(groups["broad"]),"priority_completed":completed_groups["priority"],"priority_total":len(groups["priority"]),"detail_completed":completed_groups["detail"],"detail_total":len(groups["detail"]),"routes_completed":completed_groups["priority"]+completed_groups["detail"],"routes_total":len(qs)}
+            self.last_search_stats={"hybrid":True,"failed_routes":sum(failed_groups.values()),"broad_completed":completed_groups["broad"],"broad_total":len(groups["broad"]),"priority_completed":completed_groups["priority"],"priority_total":len(groups["priority"]),"detail_completed":completed_groups["detail"],"detail_total":len(groups["detail"]),"routes_completed":completed_groups["priority"]+completed_groups["detail"],"routes_total":len(qs)}
         elif not fresh:
             self.last_search_stats={"routes_completed":completed,"routes_total":len(qs)}
             if qs:
                 self.route_cursor=(self.route_cursor+completed)%len(qs)
         if completed==0 and qs:
+            if hybrid and sum(failed_groups.values()):
+                raise UpdateFailed("All attempted hybrid routes failed")
             raise DeferredSearch("No routes could be searched")
         return sorted(combined.values(), key=lambda o: o["total_price"])
 
@@ -239,7 +252,8 @@ class TravelCoordinator(DataUpdateCoordinator):
                 self.last_success = dt_util.utcnow()
             return {"status": "ok" if complete else "partial", "offers": offers[:10], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
         except DeferredSearch:
-            self.last_search_stats={"routes_completed":0,"routes_total":len(qs)}
+            if not self.last_search_stats:
+                self.last_search_stats={"routes_completed":0,"routes_total":len(qs)}
             return {"status":"deferred","offers":[],"matches":[]}
         except (ClientError, asyncio.TimeoutError, ValueError) as exc:
             raise UpdateFailed(f"Restplass lookup failed: {type(exc).__name__}") from exc
