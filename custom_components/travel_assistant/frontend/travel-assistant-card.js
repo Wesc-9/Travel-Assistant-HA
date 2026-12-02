@@ -306,7 +306,7 @@ class TravelAssistantOverview extends HTMLElement {
       for(const [value,name] of [["all","Alle varsler"],...rows.map(r=>[r.c.entity,r.c.title])]){const opt=node("option",name);opt.value=value;select.append(opt);}
       select.value=this.filterWatch||"all";select.onchange=()=>{this.filterWatch=select.value;this.render();};label.append(select);filters.append(label);
       const budget=node("label","Kun innenfor budsjett"),check=node("input");check.type="checkbox";check.checked=!!this.onlyBudget;check.onchange=()=>{this.onlyBudget=check.checked;this.resultPages.clear();this.render();};budget.append(check);filters.append(budget);
-      const group=node("label","Ett kort per hotell"),toggle=node("input");toggle.type="checkbox";toggle.checked=!!this.groupHotels;toggle.onchange=()=>{this.groupHotels=toggle.checked;this.resultPages.clear();this.render();};group.append(toggle);filters.append(group);card.append(filters);
+      const group=node("label","Ett treff per hotell"),toggle=node("input");toggle.type="checkbox";toggle.checked=!!this.groupHotels;toggle.onchange=()=>{this.groupHotels=toggle.checked;this.resultPages.clear();this.render();};group.append(toggle);filters.append(group);card.append(filters);
     }
     for(const r of rows){
       if(mode==="results"&&this.filterWatch&&this.filterWatch!=="all"&&r.c.entity!==this.filterWatch)continue;

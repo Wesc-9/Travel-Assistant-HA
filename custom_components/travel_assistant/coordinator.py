@@ -321,7 +321,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         if not daily and not weekly:return
         blocks=[]
         if daily:
-            blocks.append("Beste observerte priser i denne kjøringen:\n"+"\n".join(f"{o['hotel_name']}: {o['total_price']:,} NOK" for o in offers[:3]))
+            blocks.append("Beste observerte priser i denne kjøringen (bagasje kan komme i tillegg; kontroller arrangøren):\n"+"\n".join(f"{o['hotel_name']}: {o['total_price']:,} NOK" for o in offers[:3]))
         if weekly:
             ranked=[]
             for offer in offers:
