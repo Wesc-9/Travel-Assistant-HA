@@ -64,7 +64,7 @@ def date_error(values,today):
         return "invalid_dates"
     return None
 
-WATCH_SETTINGS={"watch_priority":"normal","adaptive_polling":False,"quiet_hours":False,"quiet_start":"23:00:00","quiet_end":"07:00:00","record_alert":False,"daily_digest":False,"digest_hour":18}
+WATCH_SETTINGS={"watch_priority":"normal","adaptive_polling":False,"quiet_hours":False,"quiet_start":"23:00:00","quiet_end":"07:00:00","record_alert":False,"daily_digest":False,"weekly_digest":False,"digest_hour":18}
 
 def quiet_now(config,now):
     if not config.get("quiet_hours"):
@@ -86,7 +86,7 @@ def group_fields(kind,category):
       "travellers":{"adults","children","infants","hotel_children_ages","checked_bag","carryon_bag"},
       "filters":{"direct","suppliers","stars","guest_rating","board","features","beach","centre","airport_distance","package_pages","category","hotel_free_cancellation","max_stops","max_flight_minutes","airline_include","airline_exclude"},
       "climate":{"climate_source","climate_noncommercial_confirmed","temperature","temperature_max","night_temperature","sun_hours_min","precipitation_max","water_temperature"},
-      "notifications":{"budget","budget_mode","price_drop_percent","interval","notify_service","watch_priority","adaptive_polling","quiet_hours","quiet_start","quiet_end","record_alert","daily_digest","digest_hour"},
+      "notifications":{"budget","budget_mode","price_drop_percent","interval","notify_service","watch_priority","adaptive_polling","quiet_hours","quiet_start","quiet_end","record_alert","daily_digest","weekly_digest","digest_hour"},
     }
     return groups[category]
 
@@ -106,3 +106,11 @@ def estimate_requests(c,today):
         count=min(len(qs),24)
     from math import ceil
     return ceil(count*1440/interval)
+
+SHARED_WATCH_KEYS=("adults","children","infants","airports","origin_countries","notify_service","hotel_api_key")
+def quota_limits(settings):
+    day=settings.get("restplass_day_limit",300)
+    hour=settings.get("restplass_hour_limit",60)
+    if type(day) is not int or type(hour) is not int or not 30<=day<=300 or not 6<=hour<=60 or hour>day:
+        raise ValueError("invalid_quota")
+    return day,hour

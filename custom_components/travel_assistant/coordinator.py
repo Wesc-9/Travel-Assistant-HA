@@ -31,6 +31,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.sent = {}
         self.digest_day=None
+        self.digest_week=None
         self.base_interval=1440 if self.settings['watch_mode']=='market' else self.settings['interval']
         self.history_store = Store(hass, 1, f"{DOMAIN}.history.{entry.entry_id}")
         self.archive = hass.data[DOMAIN]["_archive"]
@@ -68,6 +69,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         if isinstance(data, dict):
             self.sent = data.get("sent", {}) if isinstance(data.get("sent"), dict) else {}
             self.digest_day=data.get("digest_day")
+            self.digest_week=data.get("digest_week")
 
         try:
             await self.hass.async_add_executor_job(self.archive.initialize)
@@ -295,16 +297,33 @@ class TravelCoordinator(DataUpdateCoordinator):
             raise UpdateFailed(f"Restplass lookup failed: {type(exc).__name__}") from exc
 
     async def _digest(self,offers,now):
-        if not self.settings.get("daily_digest") or self.settings["watch_mode"]!="alert" or quiet_now(self.settings,now) or now.hour<self.settings.get("digest_hour",18) or self.digest_day==str(now.date()) or not offers:
+        if self.settings["watch_mode"]!="alert" or quiet_now(self.settings,now) or now.hour<self.settings.get("digest_hour",18) or not offers:
             return
-        lines=[f"{o['hotel_name']}: {o['total_price']:,} NOK" for o in offers[:3]]
-        message="Beste observerte priser i denne kjøringen (ikke en full markedssammenligning):\n"+"\n".join(lines)
+        day=str(now.date())
+        year,week,_=now.isocalendar()
+        week_key=f"{year}-{week}"
+        daily=self.settings.get("daily_digest") and self.digest_day!=day
+        weekly=self.settings.get("weekly_digest") and self.digest_week!=week_key
+        if not daily and not weekly:return
+        blocks=[]
+        if daily:
+            blocks.append("Beste observerte priser i denne kjøringen:\n"+"\n".join(f"{o['hotel_name']}: {o['total_price']:,} NOK" for o in offers[:3]))
+        if weekly:
+            ranked=[]
+            for offer in offers:
+                drop=offer.get("comparison",{}).get("weekly_discount_percent")
+                if type(drop) in (int,float) and drop>0:
+                    ranked.append((drop,offer))
+            ranked.sort(key=lambda pair:pair[0],reverse=True)
+            blocks.append("Ukens prisfall blant dagens treff (mot median siste 7 dager, minst 3 observerte dager):\n"+("\n".join(f"{o['hotel_name']}: {d:.1f}% · {o['total_price']:,} NOK" for d,o in ranked[:3]) if ranked else "Ingen dokumenterte prisfall med tilstrekkelig historikk."))
+        message="\n\n".join(blocks)+"\nPrisene er observerte, ikke en full markedssammenligning."
         try:
             for service in notify_services(self.settings):
                 await self.hass.services.async_call("notify",service,{"title":"Reiseoversikt: "+self.entry.title,"message":message},blocking=True)
             await self.hass.services.async_call("persistent_notification","create",{"title":"Reiseoversikt: "+self.entry.title,"message":message,"notification_id":f"{DOMAIN}_digest_{self.entry.entry_id}"},blocking=True)
-            self.digest_day=str(now.date())
-            await self.store.async_save({"sent":self.sent,"digest_day":self.digest_day})
+            if daily:self.digest_day=day
+            if weekly:self.digest_week=week_key
+            await self.store.async_save({"sent":self.sent,"digest_day":self.digest_day,"digest_week":self.digest_week})
         except Exception:
             _LOGGER.warning("Travel digest could not be delivered")
 
@@ -342,6 +361,6 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.sent[self.alert_key(offer)] = price
         self.sent = dict(list(self.sent.items())[-250:])
         try:
-            await self.store.async_save({"sent": self.sent,"digest_day":self.digest_day})
+            await self.store.async_save({"sent": self.sent,"digest_day":self.digest_day,"digest_week":self.digest_week})
         except Exception:
             _LOGGER.exception("Unable to persist travel alert history")

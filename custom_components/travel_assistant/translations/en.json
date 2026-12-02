@@ -476,7 +476,8 @@
           "quiet_end": "Quiet hours end",
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "weekly_digest": "Weekly summary of observed price drops"
         },
         "sections": {
           "country_filters": {
@@ -667,7 +668,8 @@
       "climate_unsupported": "Climate filters are not supported for flight-only searches yet.",
       "climate_historical_required": "Select historical climate for these filters.",
       "climate_permission_required": "Confirm non-commercial use before enabling Open-Meteo.",
-      "invalid_flight_filter": "Check flight filters and two-character airline IATA codes."
+      "invalid_flight_filter": "Check flight filters and two-character airline IATA codes.",
+      "invalid_quota": "Hourly limit must not exceed the daily limit."
     },
     "abort": {
       "already_configured": "This favorite already has a separate watch.",
@@ -1152,7 +1154,8 @@
           "quiet_end": "Quiet hours end",
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "weekly_digest": "Weekly summary of observed price drops"
         },
         "sections": {
           "country_filters": {
@@ -1319,13 +1322,17 @@
       },
       "shared": {
         "title": "Shared defaults",
-        "description": "Defaults for new watches. Existing watches are not changed. Blank API key keeps the existing key.",
+        "description": "Defaults are copied into new watches. API limits apply to all Restplass watches immediately. Blank API key keeps the existing key.",
         "data": {
           "adults": "Adults",
           "airports": "Departure airports (select or enter IATA codes)",
           "origin_countries": "Departure countries – include every catalog airport",
           "notify_service": "Send mobile notifications to",
-          "hotel_api_key": "SerpApi key (blank when editing = keep)"
+          "hotel_api_key": "SerpApi key (blank when editing = keep)",
+          "children": "Default children",
+          "infants": "Default infants",
+          "restplass_day_limit": "Shared Restplass daily limit (max 300)",
+          "restplass_hour_limit": "Shared Restplass hourly limit (max 60)"
         }
       }
     },
@@ -1354,7 +1361,8 @@
       "climate_unsupported": "Climate filters are not supported for flight-only searches yet.",
       "climate_historical_required": "Select historical climate for these filters.",
       "climate_permission_required": "Confirm non-commercial use before enabling Open-Meteo.",
-      "invalid_flight_filter": "Check flight filters and two-character airline IATA codes."
+      "invalid_flight_filter": "Check flight filters and two-character airline IATA codes.",
+      "invalid_quota": "Hourly limit must not exceed the daily limit."
     },
     "abort": {
       "shared_saved": "Shared defaults saved."

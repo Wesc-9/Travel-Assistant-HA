@@ -6,7 +6,7 @@ const states = {partial:"Delvis søk – noen ruter gjenstår",deferred:"Utsatt 
 const watchConfigs=hass=>{
   const groups=new Map(), roles={lowest_price:"entity",budget:"budget_entity",favorites:"favorites_entity",search_status:"status_entity",search_now:"refresh_entity"};
   for(const [id,state] of Object.entries(hass?.states||{})){
-    const a=state.attributes||{}, field=roles[a.travel_role];
+    const a=state.attributes||{}, field=roles[a.travel_role]||(a.travel_role==="matches"?"matches_entity":null);
     if(!field||!a.travel_entry_id)continue;
     const c=groups.get(a.travel_entry_id)||{type:"custom:travel-assistant-card",title:a.travel_name||"Reisesøk"};
     c[field]=id;groups.set(a.travel_entry_id,c);
@@ -204,7 +204,16 @@ class TravelAssistantCard extends HTMLElement {
     }
     wrap.append(tabs);
     if(this.error){const err=node("div",this.error,"error");err.setAttribute("role","alert");wrap.append(err);}
-    const favoriteTab=this.tab==="favorites", items=favoriteTab?hotels:offers,list=node("div",undefined,"list");
+    const favoriteTab=this.tab==="favorites";
+    const items=favoriteTab?hotels:[...offers];
+    if(!favoriteTab&&items.length){
+      const sort=node("select"),label=node("label","Sorter: ");
+      for(const [key,text] of [["price","Laveste pris"],["discount","Største dokumenterte prisfall"],["guest","Gjestevurdering"],["duration","Korteste reisetid"]]){const option=node("option",text);option.value=key;sort.append(option);}
+      sort.value=this.offerSort||"price";sort.onchange=()=>{this.offerSort=sort.value;this.render();};label.append(sort);wrap.append(label);
+      const numeric=(value,fallback)=>Number.isFinite(value)?value:fallback;
+      items.sort((a,b)=>{switch(this.offerSort){case "discount":return numeric(b.comparison?.discount_percent,-Infinity)-numeric(a.comparison?.discount_percent,-Infinity)||a.total_price-b.total_price;case "guest":return numeric(b.guest_rating,-Infinity)-numeric(a.guest_rating,-Infinity)||a.total_price-b.total_price;case "duration":return numeric(a.flight_metrics?.duration_minutes,Infinity)-numeric(b.flight_metrics?.duration_minutes,Infinity)||a.total_price-b.total_price;default:return a.total_price-b.total_price;}});
+    }
+    const list=node("div",undefined,"list");
     if(!items.length)wrap.append(node("div",favoriteTab?"Ingen lagrede favoritthoteller.":good?"Ingen tilbud i dette søket.":"Ingen oppdaterte tilbud tilgjengelig.","empty"));
     for(const item of items){
       const offer=favoriteTab?item.current_offer:item, hotel=offer||item;
@@ -290,7 +299,8 @@ class TravelAssistantOverview extends HTMLElement {
     const active=rows.filter(r=>r.status?.attributes.watch_enabled!==false&&["ok","partial","deferred"].includes(r.status?.state)).length;
     const rest=rows.filter(r=>Number.isFinite(r.status?.attributes.requests_last_day)).map(r=>r.status.attributes);
     const used=rest.length?Math.max(...rest.map(r=>r.requests_last_day)):null;
-    stats.append(node("strong",active+" aktive / "+rows.length+" varsler"),node("span",used===null?"API-kvote ukjent":used+" / "+rest[0].day_limit+" API-kall siste døgn","muted"));
+    const counts=rows.map(r=>h.states[r.c.matches_entity]?.state).filter(v=>v!=null&&/^\d+$/.test(v)).map(Number);
+    stats.append(node("strong",active+" aktive / "+rows.length+" varsler"),node("span",counts.length?counts.reduce((a,b)=>a+b,0)+" budsjettreff i varsler":"Budsjettreff ukjent","muted"),node("span",used===null?"API-kvote ukjent":used+" / "+rest[0].day_limit+" API-kall siste døgn","muted"));
     card.append(title,stats);
     if(this.error)card.append(node("div",this.error,"error"));
     for(const r of rows){

@@ -21,6 +21,7 @@ from .coordinator import TravelCoordinator
 from .request_pool import RequestPool
 from .hotel_client import HotelClient
 from .climate_client import ClimateClient
+from .form_input import SHARED_WATCH_KEYS,quota_limits
 from aiohttp import ClientTimeout
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -28,8 +29,12 @@ async def async_setup(hass, config):
     shared=hass.data.setdefault(DOMAIN,{})
     shared["_defaults_store"]=Store(hass,1,f"{DOMAIN}.defaults")
     saved_defaults=await shared["_defaults_store"].async_load()
-    shared["_defaults"]={k:v for k,v in saved_defaults.items() if k in ("adults","airports","origin_countries","notify_service","hotel_api_key")} if isinstance(saved_defaults,dict) else {}
-    shared["_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=30),store=Store(hass,1,f"{DOMAIN}.restplass_quota"),reserve_hour=6,reserve_day=30)
+    shared["_defaults"]={k:v for k,v in saved_defaults.items() if k in (*SHARED_WATCH_KEYS,"restplass_day_limit","restplass_hour_limit")} if isinstance(saved_defaults,dict) else {}
+    try:
+        day_limit,hour_limit=quota_limits(shared["_defaults"])
+    except ValueError:
+        day_limit,hour_limit=300,60
+    shared["_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=30),store=Store(hass,1,f"{DOMAIN}.restplass_quota"),day_limit=day_limit,hour_limit=hour_limit,reserve_hour=max(1,hour_limit//10),reserve_day=max(1,day_limit//10))
     await shared["_pool"].restore()
     climate_pool=RequestPool(async_get_clientsession(hass),ClientTimeout(total=40),ttl=0,hour_limit=4,day_limit=12,store=Store(hass,1,f"{DOMAIN}.climate_quota"))
     await climate_pool.restore()
@@ -178,7 +183,6 @@ async def async_setup(hass, config):
         await require_admin(call)
         coordinator=watch_for(call)
         settings={**coordinator.settings,"name":coordinator.entry.title+" – kopi","enabled":False}
-        settings.pop("favorite_hotel_key",None)
         result=await hass.config_entries.flow.async_init(DOMAIN,context={"source":"duplicate"},data={"config":settings})
         if result.get("type")!=FlowResultType.CREATE_ENTRY:
             raise HomeAssistantError("Could not create independent watch")

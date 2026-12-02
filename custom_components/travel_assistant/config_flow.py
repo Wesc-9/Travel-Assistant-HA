@@ -10,7 +10,7 @@ from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services, queri
 from .locations import airport_options, country_options, selected_codes, canonical_codes
 from .climate import SETTINGS as CLIMATE_SETTINGS
 from .flight_filters import DEFAULTS as FLIGHT_SETTINGS
-from .form_input import flatten_form, mobile_options, mobile_services, DATE_FIELDS, date_input, date_error, WATCH_SETTINGS, categories, group_fields, estimate_requests
+from .form_input import flatten_form, mobile_options, mobile_services, DATE_FIELDS, date_input, date_error, WATCH_SETTINGS, categories, group_fields, estimate_requests, SHARED_WATCH_KEYS, quota_limits
 
 def defaults():
     today=dt_util.now().date()
@@ -287,11 +287,11 @@ class TravelConfigFlow(WatchSteps,config_entries.ConfigFlow,domain=DOMAIN):
     async def async_step_user(self,user_input=None):
         if user_input is not None:
             shared=self.hass.data.get(DOMAIN,{}).get("_defaults",{})
-            self.values={**defaults(),**shared,"travel_type":user_input["travel_type"]}
+            self.values={**defaults(),**{k:v for k,v in shared.items() if k in SHARED_WATCH_KEYS},"travel_type":user_input["travel_type"]}
             if self.values["travel_type"]!="hotel":
                 self.values.pop("hotel_api_key",None)
             if self.values["travel_type"]=="hotel":
-                self.values.update(date_mode="exact",interval=1440,end=str(dt_util.now().date()+timedelta(days=7)))
+                self.values.update(date_mode="exact",interval=1440,children=0,infants=0,end=str(dt_util.now().date()+timedelta(days=7)))
                 return await self.async_step_dates_exact()
             return await self.async_step_date_mode()
         return self.async_show_form(step_id="user",data_schema=vol.Schema({vol.Required("travel_type",default="package"):select(["package","flight","hotel"],"travel_type")}))
@@ -337,19 +337,36 @@ class TravelOptionsFlow(WatchSteps,config_entries.OptionsFlow):
     async def async_step_shared(self,user_input=None):
         shared=self.hass.data[DOMAIN]
         saved=shared.get("_defaults",{})
+        errors={}
         if user_input is not None:
             changes=flatten_form(user_input)
+            for key in ("restplass_day_limit","restplass_hour_limit"):
+                if key in changes and type(changes[key]) is float and changes[key].is_integer():changes[key]=int(changes[key])
             for key in ("airports","origin_countries"):
                 if key in changes:changes[key]=canonical_codes(changes[key])
             if not changes.get("hotel_api_key"):changes.pop("hotel_api_key",None)
             values={**saved,**changes}
-            await shared["_defaults_store"].async_save(values)
-            shared["_defaults"]=values
-            return self.async_abort(reason="shared_saved")
+            try:
+                day,hour=quota_limits(values)
+            except ValueError:
+                errors={"base":"invalid_quota"}
+                saved=values
+            else:
+                pool=shared["_pool"]
+                async with pool.lock:
+                    await shared["_defaults_store"].async_save(values)
+                    shared["_defaults"]=values
+                    pool.day_limit,pool.hour_limit=day,hour
+                    pool.reserve_day,pool.reserve_hour=max(1,day//10),max(1,hour//10)
+                return self.async_abort(reason="shared_saved")
         phones=mobile_options(self.hass.services.async_services().get("notify",{}),saved.get("notify_service",""))
         fields={vol.Required("adults",default=saved.get("adults",2)):number_box(1,8),
+            vol.Required("children",default=saved.get("children",0)):number_box(0,6),
+            vol.Required("infants",default=saved.get("infants",0)):number_box(0,6),
+            vol.Required("restplass_day_limit",default=saved.get("restplass_day_limit",300)):number_box(30,300),
+            vol.Required("restplass_hour_limit",default=saved.get("restplass_hour_limit",60)):number_box(6,60),
             vol.Optional("airports",default=selected_codes(saved.get("airports","OSL"))):selector.SelectSelector(selector.SelectSelectorConfig(options=airport_options(),multiple=True,custom_value=True,mode=selector.SelectSelectorMode.DROPDOWN)),
             vol.Optional("origin_countries",default=selected_codes(saved.get("origin_countries",""))):selector.SelectSelector(selector.SelectSelectorConfig(options=country_options(True),multiple=True,mode=selector.SelectSelectorMode.DROPDOWN)),
             vol.Optional("notify_service",default=mobile_services(saved.get("notify_service",""))):selector.SelectSelector(selector.SelectSelectorConfig(options=phones,multiple=True,mode=selector.SelectSelectorMode.DROPDOWN)),
             vol.Optional("hotel_api_key"):selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD))}
-        return self.async_show_form(step_id="shared",data_schema=vol.Schema(fields))
+        return self.async_show_form(step_id="shared",data_schema=vol.Schema(fields),errors=errors)

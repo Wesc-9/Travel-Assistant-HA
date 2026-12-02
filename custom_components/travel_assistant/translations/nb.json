@@ -476,7 +476,8 @@
           "quiet_end": "Stilleperiode til",
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
+          "digest_hour": "Oppsummering etter klokkeslett (time)",
+          "weekly_digest": "Ukentlig oppsummering av dokumenterte prisfall"
         },
         "sections": {
           "country_filters": {
@@ -667,7 +668,8 @@
       "climate_unsupported": "Klima er foreløpig ikke støttet for kun fly.",
       "climate_historical_required": "Velg historisk klimagrunnlag for disse filtrene.",
       "climate_permission_required": "Bekreft ikke-kommersiell bruk før Open-Meteo aktiveres.",
-      "invalid_flight_filter": "Kontroller flyfiltre og flyselskapenes IATA-koder (to tegn)."
+      "invalid_flight_filter": "Kontroller flyfiltre og flyselskapenes IATA-koder (to tegn).",
+      "invalid_quota": "Timegrensen må være lavere enn eller lik døgnets grense."
     },
     "abort": {
       "already_configured": "Dette favoritthotellet har allerede et eget varsel.",
@@ -1152,7 +1154,8 @@
           "quiet_end": "Stilleperiode til",
           "record_alert": "Varsle om ny observert prisrekord",
           "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
+          "digest_hour": "Oppsummering etter klokkeslett (time)",
+          "weekly_digest": "Ukentlig oppsummering av dokumenterte prisfall"
         },
         "sections": {
           "country_filters": {
@@ -1319,13 +1322,17 @@
       },
       "shared": {
         "title": "Felles standardinnstillinger",
-        "description": "Standarder for nye reisevarsler. Eksisterende varsler endres ikke. Tom API-nøkkel beholder tidligere nøkkel.",
+        "description": "Standarder kopieres til nye varsler. API-grenser gjelder alle Restplass-varsler straks. Tom API-nøkkel beholder tidligere nøkkel.",
         "data": {
           "adults": "Voksne",
           "airports": "Avreiseflyplasser (velg flere eller skriv IATA)",
           "origin_countries": "Avreiseland – inkluder alle flyplasser i katalogen",
           "notify_service": "Send mobilvarsel til",
-          "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)"
+          "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
+          "children": "Standard antall barn",
+          "infants": "Standard antall spedbarn",
+          "restplass_day_limit": "Felles Restplass-grense per døgn (maks 300)",
+          "restplass_hour_limit": "Felles Restplass-grense per time (maks 60)"
         }
       }
     },
@@ -1354,7 +1361,8 @@
       "climate_unsupported": "Klima er foreløpig ikke støttet for kun fly.",
       "climate_historical_required": "Velg historisk klimagrunnlag for disse filtrene.",
       "climate_permission_required": "Bekreft ikke-kommersiell bruk før Open-Meteo aktiveres.",
-      "invalid_flight_filter": "Kontroller flyfiltre og flyselskapenes IATA-koder (to tegn)."
+      "invalid_flight_filter": "Kontroller flyfiltre og flyselskapenes IATA-koder (to tegn).",
+      "invalid_quota": "Timegrensen må være lavere enn eller lik døgnets grense."
     },
     "abort": {
       "shared_saved": "Felles standardinnstillinger lagret."
