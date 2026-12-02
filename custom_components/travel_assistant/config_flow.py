@@ -144,9 +144,53 @@ def errors_for(hass,data):
         return {"base":"invalid_notify"}
     return {}
 
+# Native menu labels are passed explicitly so missing frontend translations never
+# turn navigation rows into blank buttons. Respect the HA system language.
+MENU_LABELS = {
+    "nb": {
+        "general": "Grunninnstillinger",
+        "locations": "Reisemål og flyplasser",
+        "travellers": "Reisende og bagasje",
+        "filters": "Reisefiltre",
+        "climate": "Temperatur på reisemålet",
+        "notifications": "Budsjett og varsling",
+        "date_mode": "Reiseperiode",
+        "hotel_mode": "Hotellsøkemåte",
+        "shared": "Felles standardinnstillinger",
+        "save_watch": "Lagre reisevarsel",
+        "dates_exact": "Fast dato",
+        "dates_fixed": "Periode",
+        "dates_none": "Ingen dato satt"
+    },
+    "en": {
+        "general": "General",
+        "locations": "Destinations and airports",
+        "travellers": "Travelers and baggage",
+        "filters": "Travel filters",
+        "climate": "Destination temperature",
+        "notifications": "Budget and notifications",
+        "date_mode": "Travel dates",
+        "hotel_mode": "Hotel search mode",
+        "shared": "Shared defaults",
+        "save_watch": "Save travel watch",
+        "dates_exact": "Fixed dates",
+        "dates_fixed": "Date range",
+        "dates_none": "No date set"
+    },
+}
+
+def menu_labels(language, steps):
+    locale = str(language or "en").lower().replace("_", "-").split("-")[0]
+    labels = MENU_LABELS["nb" if locale in ("nb", "no", "nn") else "en"]
+    return {step: labels[step] for step in steps}
+
 class WatchSteps:
     """Shared, stateful native HA flow for new and existing watches."""
     editing=False
+
+    def _show_named_menu(self, step_id, steps, **kwargs):
+        language = getattr(self.hass.config, "language", "en")
+        return self.async_show_menu(step_id=step_id, menu_options=menu_labels(language, steps), **kwargs)
 
     def _sequence(self):
         kind=self.values.get("travel_type","package")
@@ -173,7 +217,7 @@ class WatchSteps:
         if self.values.get("travel_type")=="hotel":
             self.values["date_mode"]="exact"
             return await self.async_step_dates_exact()
-        return self.async_show_menu(step_id="date_mode",menu_options=["dates_exact","dates_fixed","dates_none"])
+        return self._show_named_menu("date_mode", ["dates_exact", "dates_fixed", "dates_none"])
 
     async def _dates(self,mode,user_input=None):
         self.values["date_mode"]=mode
@@ -260,7 +304,7 @@ class WatchSteps:
         except (ValueError,TypeError,KeyError):
             duration="–"
         summary={"name":str(c["name"]),"duration":duration,"budget":str(c["budget"]),"budget_mode":str(c["budget_mode"]),"adults":str(c["adults"]),"requests":str(requests),"source":"SerpApi" if c.get("travel_type")=="hotel" else "Restplass"}
-        return self.async_show_menu(step_id="review",menu_options=["save_watch",*self._menu()],description_placeholders=summary)
+        return self._show_named_menu("review", ["save_watch", *self._menu()], description_placeholders=summary)
 
     async def async_step_save_watch(self,user_input=None):
         if user_input is not None and user_input.get("fix_category") in self._menu():
@@ -315,7 +359,7 @@ class TravelOptionsFlow(WatchSteps,config_entries.OptionsFlow):
     async def async_step_init(self,user_input=None):
         if not hasattr(self,"values"):
             self.values={**defaults(),**self.config_entry.data,**self.config_entry.options}
-        return self.async_show_menu(step_id="init",menu_options=self._menu()+["shared"])
+        return self._show_named_menu("init", self._menu()+["shared"])
 
     def _finish(self):
         if self.values.get("favorite_hotel_key"):
