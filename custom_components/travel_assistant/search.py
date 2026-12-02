@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 from urllib.parse import urlsplit
+from .locations import selected_codes, origin_airports, flight_destinations
 
 URL = "https://www.restplass.no/services/charter/api_search"
 FEATURES = ("ac", "adultsonly", "apartment", "bar", "childspool", "gym", "heatedpool", "kidsclub", "pool", "seaview", "restaurant", "spa")
@@ -13,7 +14,7 @@ MAX_ROUTES = 12
 DEFAULTS = dict(package_pages=1, watch_mode="alert", price_drop_percent=0, travel_type="package", destination_airports="", excluded_countries="", suppliers="", departure_end="", checked_bag=0, carryon_bag=0, name="Reisesøk", airports="OSL", countries="", destination="", hotel="", adults=2, children=0, infants=0, nights=7, nights_max=0, stars=0, guest_rating=0, board="any", features=[], direct=False, beach=-1, temperature=0, budget=25000, budget_mode="total", interval=60, notify_service="", enabled=True, date_mode="fixed", lead_days=0, horizon_days=90, category="any", water_temperature=0, centre=-1, airport_distance=-1)
 
 def codes(value, size):
-    items = list(dict.fromkeys(x.strip().upper() for x in value.split(",") if x.strip()))
+    items = selected_codes(value)
     if any(not re.fullmatch(r"[A-Z]{%d}" % size, x) for x in items):
         raise ValueError("invalid_codes")
     return items or [""]
@@ -52,17 +53,22 @@ def validate(config, today):
         if len(notify_services(config))>8 or any(not re.fullmatch(r"mobile_app_[a-z0-9_]+",service) for service in notify_services(config)):
             raise ValueError("invalid_notify")
         return
-    a, c = codes(config["airports"], 3), codes(config["countries"], 2)
+    codes(config["airports"],3)
+    codes(config.get("origin_countries",""),2)
+    a, c = origin_airports(config), codes(config["countries"], 2)
     d = codes(config.get("destination_airports", ""), 3)
     codes(config.get("excluded_countries", ""), 2)
     if config.get("travel_type", "package") not in ("package", "flight"):
         raise ValueError("unsupported_type")
-    routes=len(a)*len(c)*len(d)
-    if routes > MAX_ROUTES:
+    grouped=bool(selected_codes(config.get("origin_countries",""))) or (config.get("travel_type")=="flight" and bool(selected_codes(config.get("countries",""))))
+    routes=len(a)*(len(flight_destinations(config)) if config.get("travel_type")=="flight" else len(c)*len(d))
+    if routes>MAX_ROUTES and not grouped:
         raise ValueError("too_many_routes")
     pages=config.get("package_pages",1) if config.get("travel_type")!="flight" else 1
-    if type(pages) is not int or not 1<=pages<=3 or routes*pages>24:
+    if type(pages) is not int or not 1<=pages<=3 or (routes*pages>24 and not grouped):
         raise ValueError("too_many_pages")
+    if routes*pages>600:
+        raise ValueError("too_many_group_routes")
     start, end = date_window(config, today)
     lo, hi = night_range(config)
     if hi < lo or not 1 <= lo <= hi <= 60:
@@ -122,7 +128,7 @@ def queries(c, today):
         if c.get(setting, -1) >= 0:
             base[parameter] = c[setting]
     result = []
-    for airport in codes(c["airports"], 3):
+    for airport in origin_airports(c):
         for country in codes(c["countries"], 2):
             for destination in codes(c.get("destination_airports",""),3):
                 q=dict(base)
@@ -223,10 +229,10 @@ def satisfies_filters(offer, c, today):
         return offer.get("provider")=="serpapi" and offer.get("tax_status")=="included_in_reported_total" and within_dates(offer,c,today)
     if not within_dates(offer, c, today):
         return False
-    airports, countries = codes(c["airports"], 3), codes(c["countries"], 2)
+    airports, countries = origin_airports(c), codes(c["countries"], 2)
     if airports != [""] and offer.get("origin_airport_code") not in airports:
         return False
-    destinations=codes(c.get("destination_airports",""),3)
+    destinations=flight_destinations(c) if c.get("travel_type")=="flight" else codes(c.get("destination_airports",""),3)
     if destinations != [""] and offer.get("destination_airport_code") not in destinations:
         return False
     suppliers={x.strip().casefold() for x in c.get("suppliers","").split(",") if x.strip()}

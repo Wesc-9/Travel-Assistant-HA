@@ -10,12 +10,12 @@
       },
       "filters": {
         "title": "Configure travel watch",
-        "description": "Up to twelve airport/country combinations. Per-person budget is multiplied by all travelers.",
+        "description": "Choose departure countries and/or airports. Large country selections are rotated over multiple searches. Blank means any.",
         "data": {
           "name": "Search name",
           "enabled": "Enable monitoring",
-          "airports": "Departure airports (IATA, comma separated; blank = all)",
-          "countries": "Countries (ISO, comma separated; blank = all)",
+          "airports": "Departure airports (select or enter IATA codes)",
+          "countries": "Destination countries (select or enter ISO codes)",
           "destination": "Destination (optional)",
           "hotel": "Hotel name (optional)",
           "start": "Earliest departure",
@@ -43,8 +43,8 @@
           "centre": "Maximum distance to center in metres (-1 = any)",
           "airport_distance": "Maximum distance to airport in km (-1 = any)",
           "category": "Holiday type",
-          "destination_airports": "Destination airports (IATA, comma separated)",
-          "excluded_countries": "Excluded countries (ISO, comma separated)",
+          "destination_airports": "Destination airports (select or enter IATA)",
+          "excluded_countries": "Excluded countries",
           "suppliers": "Allowed suppliers (exact names, comma separated)",
           "departure_end": "Latest departure (YYYY-MM-DD, blank = no separate limit)",
           "checked_bag": "Total checked bags",
@@ -60,7 +60,8 @@
           "hotel_exact_name": "Require exact hotel name (optional)",
           "hotel_reference": "Reference place (e.g. arena or station, nearby only)",
           "hotel_center": "Pin reference place on map (nearby only)",
-          "hotel_radius_km": "Maximum straight-line distance (nearby only)"
+          "hotel_radius_km": "Maximum straight-line distance (nearby only)",
+          "origin_countries": "Departure countries – include every catalog airport"
         }
       }
     },
@@ -80,7 +81,10 @@
       "invalid_hotel_features": "Unsupported hotel amenity.",
       "invalid_hotel_search_mode": "Choose a valid search mode.",
       "hotel_name_required": "Enter a hotel name.",
-      "hotel_radius_required": "Enter reference place, select a map point and radius from 0.5 to 50 km."
+      "hotel_radius_required": "Enter reference place, select a map point and radius from 0.5 to 50 km.",
+      "airport_country_conflict": "Destination airports must belong to selected countries.",
+      "country_airports_missing": "No catalog airports for this country. Use manual airport codes without the country selection.",
+      "too_many_group_routes": "Maximum 600 combinations including pages. Split the search."
     },
     "abort": {
       "already_configured": "This favorite already has a separate watch.",
@@ -91,12 +95,12 @@
     "step": {
       "init": {
         "title": "Configure travel watch",
-        "description": "Up to twelve airport/country combinations. Per-person budget is multiplied by all travelers.",
+        "description": "Choose departure countries and/or airports. Large country selections are rotated over multiple searches. Blank means any.",
         "data": {
           "name": "Search name",
           "enabled": "Enable monitoring",
-          "airports": "Departure airports (IATA, comma separated; blank = all)",
-          "countries": "Countries (ISO, comma separated; blank = all)",
+          "airports": "Departure airports (select or enter IATA codes)",
+          "countries": "Destination countries (select or enter ISO codes)",
           "destination": "Destination (optional)",
           "hotel": "Hotel name (optional)",
           "start": "Earliest departure",
@@ -124,8 +128,8 @@
           "centre": "Maximum distance to center in metres (-1 = any)",
           "airport_distance": "Maximum distance to airport in km (-1 = any)",
           "category": "Holiday type",
-          "destination_airports": "Destination airports (IATA, comma separated)",
-          "excluded_countries": "Excluded countries (ISO, comma separated)",
+          "destination_airports": "Destination airports (select or enter IATA)",
+          "excluded_countries": "Excluded countries",
           "suppliers": "Allowed suppliers (exact names, comma separated)",
           "departure_end": "Latest departure (YYYY-MM-DD, blank = no separate limit)",
           "checked_bag": "Total checked bags",
@@ -141,7 +145,8 @@
           "hotel_exact_name": "Require exact hotel name (optional)",
           "hotel_reference": "Reference place (e.g. arena or station, nearby only)",
           "hotel_center": "Pin reference place on map (nearby only)",
-          "hotel_radius_km": "Maximum straight-line distance (nearby only)"
+          "hotel_radius_km": "Maximum straight-line distance (nearby only)",
+          "origin_countries": "Departure countries – include every catalog airport"
         }
       }
     },
@@ -161,7 +166,10 @@
       "invalid_hotel_features": "Unsupported hotel amenity.",
       "invalid_hotel_search_mode": "Choose a valid search mode.",
       "hotel_name_required": "Enter a hotel name.",
-      "hotel_radius_required": "Enter reference place, select a map point and radius from 0.5 to 50 km."
+      "hotel_radius_required": "Enter reference place, select a map point and radius from 0.5 to 50 km.",
+      "airport_country_conflict": "Destination airports must belong to selected countries.",
+      "country_airports_missing": "No catalog airports for this country. Use manual airport codes without the country selection.",
+      "too_many_group_routes": "Maximum 600 combinations including pages. Split the search."
     }
   },
   "selector": {

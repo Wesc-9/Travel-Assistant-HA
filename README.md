@@ -4,7 +4,7 @@
 
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=travel_assistant)
 
-**Version 1.0.10 – test release candidate** · Home Assistant custom integration · Norsk / English
+**Version 1.0.11 – development** · Home Assistant custom integration · Norsk / English
 
 Overvåk reisepriser fra Norge, kombiner reisefiltre, sett egne prisgrenser og bygg opp lokal prishistorikk. Ingen separat Home Assistant-app eller obligatorisk betalt API.
 
@@ -55,3 +55,6 @@ Datakilde: [Restplass.no API](https://www.restplass.no/api).
 HotelMonitor: handlingen `travel_assistant.hotel_destination_reference` henter historiske reisemålsreferanser i GBP. Se [datakilder](docs/providers.md).
 
 Hotellsøk i 1.0.9: søk etter bestemt hotell (valgfritt eksakt navn), by eller nær et referansested. Ved nærhetssøk velges et punkt på HA-kartet og radius 0,5–50 km via slider. Avstanden beregnes fra hotellkoordinater i luftlinje; manglende GPS utelates. Søkets by/referansenavn brukes i leverandørens tekstsøk, ikke en garantert uttømmende geografisk indeks. Se [datakilder](docs/providers.md).
+
+### 1.0.11 – Flyplass- og landvalg
+Søkbare flervalg med flyplassnavn og IATA, samt manuelle koder. Avreiseland inkluderer alle katalogflyplasser i landet og eventuelle ekstra valgte enkeltflyplasser. Norge inkluderer 46 flyplasser med rutetrafikk i OurAirports-listen og Værøy helikopterplass (47 valg). Øvrige land har et kuratert utvalg. Reiseland for pakkereiser bruker leverandørens landfilter; for fly utvides land til katalogflyplasser. Store landvalg: maks 600 kombinasjoner inkl. sider, 24 forespørsler per ordinær kjøring, rullerende startpunkt, delvis status og eksisterende felles API-kvote. Samlet søkeminimum arkiveres bare ved fullstendig enkeltkjøring, enkeltpriser også ved delvise søk. Rotasjon er i minnet og nullstilles ved omstart. Ingen garanti for API-dekning, spesielt små flyplasser. Hotell alene bruker fortsatt tekstbasert by/land. Ingen HA-live-test verifisert.

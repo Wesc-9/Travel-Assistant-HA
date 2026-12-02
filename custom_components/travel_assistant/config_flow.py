@@ -6,6 +6,7 @@ from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services
+from .locations import airport_options, country_options, selected_codes, canonical_codes
 
 def defaults():
     today=dt_util.now().date()
@@ -36,11 +37,13 @@ def schema(values):
             field("features"):select(HOTEL_FEATURES,"features",True),vol.Required("hotel_free_cancellation",default=values.get("hotel_free_cancellation",False)):bool,
             field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person","per_night"],"budget_mode"),
             field("price_drop_percent"):number(0,90),field("interval"):number(1440,10080),optional("notify_service"):str})
+    def location_field(key,options):
+        return (vol.Optional(key,default=selected_codes(values.get(key,""))),selector.SelectSelector(selector.SelectSelectorConfig(options=options,multiple=True,custom_value=True,mode=selector.SelectSelectorMode.DROPDOWN)))
     flight=values.get("travel_type")=="flight"
     fields={
         field("name"):str,field("enabled"):bool,
         field("watch_mode"):select(["alert","market"],"watch_mode"),
-        optional("airports"):str,optional("destination_airports"):str,
+        **dict([location_field("origin_countries",country_options(True)),location_field("airports",airport_options()),location_field("countries",country_options()),location_field("destination_airports",airport_options())]),
         field("date_mode"):select(["fixed","rolling","rolling_departure","exact"],"date_mode"),
         field("start"):selector.DateSelector(),field("end"):selector.DateSelector(),
         optional("departure_end"):str,field("lead_days"):number(0,365),field("horizon_days"):number(1,365),
@@ -54,7 +57,7 @@ def schema(values):
         fields.update({field("checked_bag"):number(0,20),field("carryon_bag"):number(0,20)})
     else:
         fields.update({
-            optional("countries"):str,optional("excluded_countries"):str,optional("destination"):str,optional("hotel"):str,
+            **dict([location_field("excluded_countries",country_options())]),optional("destination"):str,optional("hotel"):str,
             field("stars"):number(0,5),field("guest_rating"):vol.All(vol.Coerce(float),vol.Range(min=0,max=10)),
             field("board"):select(BOARDS,"board"),field("features"):select(FEATURES,"features",True),
             field("beach"):number(-1,100000),field("temperature"):number(0,50),field("water_temperature"):number(0,50),
@@ -66,11 +69,17 @@ def schema(values):
         fields={k:v for k,v in fields.items() if k.schema!="hotel"}
     return vol.Schema(fields)
 
+def normalize_locations(values):
+    for key in ("origin_countries","airports","destination_airports","countries","excluded_countries"):
+        if key in values:
+            values[key]=canonical_codes(values[key])
+    return values
+
 def errors_for(hass,data):
     try:
         validate(data,dt_util.now().date())
     except ValueError as exc:
-        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required") else "invalid_dates"}
+        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required",""hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes") else "invalid_dates"}
     if any(not hass.services.has_service("notify",service) for service in notify_services(data)):
         return {"base":"invalid_notify"}
     return {}
@@ -100,6 +109,7 @@ class TravelConfigFlow(config_entries.ConfigFlow,domain=DOMAIN):
         values={**base,"travel_type":self.travel_type,**(user_input or {})}
         errors={}
         if user_input is not None:
+            normalize_locations(values)
             errors=errors_for(self.hass,values)
             if not errors:
                 return self.async_create_entry(title=values["name"],data=values)
@@ -119,6 +129,7 @@ class TravelOptionsFlow(config_entries.OptionsFlow):
             values={**values,**user_input}
             if values.get("favorite_hotel_key"):
                 values["hotel"]=self.config_entry.data["hotel"]
+            normalize_locations(values)
             errors=errors_for(self.hass,values)
             if not errors:
                 self.hass.config_entries.async_update_entry(self.config_entry,title=values["name"])

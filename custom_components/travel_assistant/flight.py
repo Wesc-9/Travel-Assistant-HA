@@ -1,6 +1,7 @@
 """Restplass documented flight-only adapter; positive live results unverified."""
 from datetime import date
 from .search import codes, date_window, latest_departure, night_range, https_url
+from .locations import origin_airports, flight_destinations
 
 FLIGHT_URL="https://www.restplass.no/services/flights/api_search"
 
@@ -15,8 +16,8 @@ def flight_queries(c,today):
     if c["direct"]:
         base["direct"]="true"
     result=[]
-    for airport in codes(c["airports"],3):
-        for dest in codes(c.get("destination_airports",""),3):
+    for airport in origin_airports(c):
+        for dest in flight_destinations(c):
             q=dict(base)
             if airport:
                 q["orig"]=airport

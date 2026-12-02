@@ -111,7 +111,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         if not fresh and qs:
             offset=self.route_cursor%len(qs)
             qs=qs[offset:]+qs[:offset]
-        for q in qs:
+        for q in (qs if fresh else qs[:24]):
             try:
                 results=await self._fetch(q,fresh=fresh)
             except DeferredSearch:

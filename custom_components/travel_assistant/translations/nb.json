@@ -10,12 +10,12 @@
       },
       "filters": {
         "title": "Konfigurer reisesøk",
-        "description": "Opptil tolv kombinasjoner av land og flyplass. Pris per person omregnes til totalbudsjett for alle reisende.",
+        "description": "Velg avreiseland og/eller flyplasser. Store landvalg fordeles over flere søk. Tomme felt betyr alle.",
         "data": {
           "name": "Navn på reisesøk",
           "enabled": "Aktiv overvåking",
-          "airports": "Avreiseflyplasser (IATA, komma; tom = alle)",
-          "countries": "Land (ISO, komma; tom = alle)",
+          "airports": "Avreiseflyplasser (velg flere eller skriv IATA)",
+          "countries": "Reiseland (velg flere eller skriv ISO-koder)",
           "destination": "Reisemål (valgfritt)",
           "hotel": "Hotellnavn (valgfritt)",
           "start": "Tidligste avreise",
@@ -43,8 +43,8 @@
           "centre": "Maks avstand til sentrum i meter (-1 = alle)",
           "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
           "category": "Ferietype",
-          "destination_airports": "Destinasjonsflyplasser (IATA, komma)",
-          "excluded_countries": "Utelukk land (ISO, komma)",
+          "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
+          "excluded_countries": "Ekskluderte land",
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
           "departure_end": "Seneste avreise (ÅÅÅÅ-MM-DD, tom = ingen egen grense)",
           "checked_bag": "Innsjekkede kolli totalt",
@@ -60,7 +60,8 @@
           "hotel_exact_name": "Krev eksakt hotellnavn (valgfritt)",
           "hotel_reference": "Referansested (f.eks. arena eller stasjon, kun nærhetssøk)",
           "hotel_center": "Velg referansested på kartet (kun nærhetssøk)",
-          "hotel_radius_km": "Maks avstand i luftlinje (kun nærhetssøk)"
+          "hotel_radius_km": "Maks avstand i luftlinje (kun nærhetssøk)",
+          "origin_countries": "Avreiseland – inkluder alle flyplasser i katalogen"
         }
       }
     },
@@ -80,7 +81,10 @@
       "invalid_hotel_features": "Ustøttet hotellfasilitet.",
       "invalid_hotel_search_mode": "Velg en gyldig søkemåte.",
       "hotel_name_required": "Skriv inn hotellnavnet.",
-      "hotel_radius_required": "Oppgi referansested, velg punkt på kartet og radius mellom 0,5 og 50 km."
+      "hotel_radius_required": "Oppgi referansested, velg punkt på kartet og radius mellom 0,5 og 50 km.",
+      "airport_country_conflict": "Destinasjonsflyplassene må tilhøre valgte land.",
+      "country_airports_missing": "Landet mangler flyplasser i katalogen. Bruk manuelle flyplasskoder uten landvalg.",
+      "too_many_group_routes": "Maks 600 kombinasjoner inkludert resultatsider. Del opp søket."
     },
     "abort": {
       "already_configured": "Dette favoritthotellet har allerede et eget varsel.",
@@ -91,12 +95,12 @@
     "step": {
       "init": {
         "title": "Konfigurer reisesøk",
-        "description": "Opptil tolv kombinasjoner av land og flyplass. Pris per person omregnes til totalbudsjett for alle reisende.",
+        "description": "Velg avreiseland og/eller flyplasser. Store landvalg fordeles over flere søk. Tomme felt betyr alle.",
         "data": {
           "name": "Navn på reisesøk",
           "enabled": "Aktiv overvåking",
-          "airports": "Avreiseflyplasser (IATA, komma; tom = alle)",
-          "countries": "Land (ISO, komma; tom = alle)",
+          "airports": "Avreiseflyplasser (velg flere eller skriv IATA)",
+          "countries": "Reiseland (velg flere eller skriv ISO-koder)",
           "destination": "Reisemål (valgfritt)",
           "hotel": "Hotellnavn (valgfritt)",
           "start": "Tidligste avreise",
@@ -124,8 +128,8 @@
           "centre": "Maks avstand til sentrum i meter (-1 = alle)",
           "airport_distance": "Maks avstand til flyplass i km (-1 = alle)",
           "category": "Ferietype",
-          "destination_airports": "Destinasjonsflyplasser (IATA, komma)",
-          "excluded_countries": "Utelukk land (ISO, komma)",
+          "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
+          "excluded_countries": "Ekskluderte land",
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
           "departure_end": "Seneste avreise (ÅÅÅÅ-MM-DD, tom = ingen egen grense)",
           "checked_bag": "Innsjekkede kolli totalt",
@@ -141,7 +145,8 @@
           "hotel_exact_name": "Krev eksakt hotellnavn (valgfritt)",
           "hotel_reference": "Referansested (f.eks. arena eller stasjon, kun nærhetssøk)",
           "hotel_center": "Velg referansested på kartet (kun nærhetssøk)",
-          "hotel_radius_km": "Maks avstand i luftlinje (kun nærhetssøk)"
+          "hotel_radius_km": "Maks avstand i luftlinje (kun nærhetssøk)",
+          "origin_countries": "Avreiseland – inkluder alle flyplasser i katalogen"
         }
       }
     },
@@ -161,7 +166,10 @@
       "invalid_hotel_features": "Ustøttet hotellfasilitet.",
       "invalid_hotel_search_mode": "Velg en gyldig søkemåte.",
       "hotel_name_required": "Skriv inn hotellnavnet.",
-      "hotel_radius_required": "Oppgi referansested, velg punkt på kartet og radius mellom 0,5 og 50 km."
+      "hotel_radius_required": "Oppgi referansested, velg punkt på kartet og radius mellom 0,5 og 50 km.",
+      "airport_country_conflict": "Destinasjonsflyplassene må tilhøre valgte land.",
+      "country_airports_missing": "Landet mangler flyplasser i katalogen. Bruk manuelle flyplasskoder uten landvalg.",
+      "too_many_group_routes": "Maks 600 kombinasjoner inkludert resultatsider. Del opp søket."
     }
   },
   "selector": {

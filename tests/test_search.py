@@ -156,6 +156,20 @@ class SearchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"too_many_pages"):
             s.validate(self.c,self.today)
 
+    def test_country_groups(self):
+        from travel_assistant.locations import origin_airports,flight_destinations,canonical_codes
+        c={**self.c,"origin_countries":"NO","airports":"OSL,CPH","countries":"MV,SC","travel_type":"flight","destination_airports":""}
+        self.assertEqual(len(origin_airports(c)),48)
+        self.assertIn("TRD",origin_airports(c))
+        self.assertIn("VRY",origin_airports(c))
+        self.assertEqual(len(flight_destinations(c)),4)
+        s.validate(c,self.today)
+        self.assertEqual(len(s.queries(c,self.today)),192)
+        self.assertEqual(canonical_codes(["osl","TRD, BGO","OSL"]),"OSL,TRD,BGO")
+        with self.assertRaisesRegex(ValueError,"airport_country_conflict"):
+            s.validate({**c,"destination_airports":"JFK"},self.today)
+        self.assertEqual(flight_destinations({**c,"countries":"","destination_airports":"ZZZ"}),["ZZZ"])
+
     def test_route_cap(self):
         self.c["countries"]="EG, ES, GR, PT, IT, FR, DE"
         with self.assertRaisesRegex(ValueError,"too_many_routes"):
