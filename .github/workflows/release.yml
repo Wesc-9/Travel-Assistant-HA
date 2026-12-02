@@ -1,0 +1,48 @@
+name: Publish tested release
+on:
+  workflow_dispatch:
+    inputs:
+      confirmed_runtime_test:
+        description: "Confirmed live HA test, public-history review and release checklist"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  checks:
+    if: ${{ inputs.confirmed_runtime_test && github.ref == 'refs/heads/main' && github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m compileall -q custom_components
+      - run: python -m unittest discover -s tests -v
+      - run: node --check custom_components/travel_assistant/frontend/travel-assistant-card.js
+      - uses: home-assistant/actions/hassfest@master
+      - uses: hacs/action@main
+        with:
+          category: integration
+          comment: false
+      - name: Read version
+        id: version
+        run: |
+          python -c 'import json,re,os; v=json.load(open("custom_components/travel_assistant/manifest.json"))["version"]; assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",v); print("version="+v,file=open(os.environ["GITHUB_OUTPUT"],"a"))'
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create release for checked commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.checks.outputs.version }}
+        run: |
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Travel Assistant $VERSION" --notes "Travel Assistant for Home Assistant. See README and docs for setup and limitations." --latest
