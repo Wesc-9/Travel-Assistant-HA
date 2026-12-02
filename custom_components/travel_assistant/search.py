@@ -9,7 +9,7 @@ from .locations import selected_codes, origin_airports, flight_destinations
 URL = "https://www.restplass.no/services/charter/api_search"
 FEATURES = ("ac", "adultsonly", "apartment", "bar", "childspool", "gym", "heatedpool", "kidsclub", "pool", "seaview", "restaurant", "spa")
 BOARDS = ("any", "breakfast", "half_board", "full_board", "all_inclusive")
-FIELDS = ("offer_id", "hotel_name", "destination_name", "country_code", "country_name", "origin_airport_code", "destination_airport_code", "departure_date", "return_date", "number_of_nights", "room_type", "board_type", "supplier_name", "total_price", "price_per_pers", "currency", "rating", "guest_rating", "hotel_image", "url", "features", "distance_beach", "distance_centre", "distance_airport", "temp_air_day", "temp_water")
+FIELDS = ("offer_id", "hotel_name", "destination_name", "country_code", "country_name", "origin_airport_code", "destination_airport_code", "departure_date", "return_date", "number_of_nights", "room_type", "board_type", "supplier_name", "total_price", "price_per_pers", "currency", "rating", "guest_rating", "hotel_image", "url", "features", "distance_beach", "distance_centre", "distance_airport", "temp_air_day", "temp_water", "lat", "lon")
 MAX_ROUTES = 12
 DEFAULTS = dict(package_pages=1, watch_mode="alert", price_drop_percent=0, travel_type="package", destination_airports="", excluded_countries="", suppliers="", departure_end="", checked_bag=0, carryon_bag=0, name="Reisesøk", airports="OSL", countries="", destination="", hotel="", adults=2, children=0, infants=0, nights=7, nights_max=0, stars=0, guest_rating=0, board="any", features=[], direct=False, beach=-1, temperature=0, budget=25000, budget_mode="total", interval=60, notify_service="", enabled=True, date_mode="fixed", lead_days=0, horizon_days=90, category="any", water_temperature=0, centre=-1, airport_distance=-1)
 
@@ -47,6 +47,9 @@ def notify_services(c):
     return list(dict.fromkeys(x.strip() for x in c.get("notify_service", "").split(",") if x.strip()))
 
 def validate(config, today):
+    low,high=config.get("temperature",0),config.get("temperature_max",0)
+    if any(type(x) not in (int,float) or not 0<=x<=50 for x in (low,high)) or (high and low>high):
+        raise ValueError("invalid_temperature")
     if config.get("travel_type")=="hotel":
         from .hotel import validate_hotel
         validate_hotel(config,today)
@@ -115,7 +118,7 @@ def queries(c, today):
         base.update(days_min=lo, days_max=hi)
     if c.get("category", "any") != "any":
         base["category"] = c["category"]
-    for key, val in (("destination_name", c["destination"].strip()), ("hotel_name", c["hotel"].strip()), ("rating", c["stars"]), ("guest_rating", c["guest_rating"]), ("temp_air_day_min", c["temperature"]), ("temp_water", c.get("water_temperature", 0))):
+    for key, val in (("destination_name", c["destination"].strip()), ("hotel_name", c["hotel"].strip()), ("rating", c["stars"]), ("guest_rating", c["guest_rating"]), ("temp_air_day_min", c["temperature"]), ("temp_air_day_max", c.get("temperature_max",0)), ("temp_water", c.get("water_temperature", 0))):
         if val:
             base[key] = val
     if c["board"] != "any":
@@ -254,6 +257,10 @@ def satisfies_filters(offer, c, today):
     for key, threshold in (("rating", c["stars"]), ("guest_rating", c["guest_rating"]), ("temp_air_day", c["temperature"]), ("temp_water", c.get("water_temperature", 0))):
         value = offer.get(key)
         if threshold and (type(value) not in (int, float) or value < threshold):
+            return False
+    if c.get("temperature_max",0):
+        value=offer.get("temp_air_day")
+        if type(value) not in (int,float) or not -90<=value<=c["temperature_max"]:
             return False
     for key, threshold in (("distance_beach", c["beach"]), ("distance_centre", c.get("centre", -1)), ("distance_airport", c.get("airport_distance", -1))):
         value = offer.get(key)

@@ -198,6 +198,8 @@ class TravelAssistantCard extends HTMLElement {
       if(offer){
         body.append(node("div",money(offer.total_price),"price"),node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.number_of_nights+" netter",offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"));
         if(offer.room_type)body.append(node("div",offer.room_type,"muted"));
+        if(Number.isFinite(offer.temp_air_day))body.append(node("div","Forventet dagtemperatur: "+offer.temp_air_day+" °C (Restplass)","muted"));
+        if(Number.isFinite(offer.temp_water))body.append(node("div","Forventet badetemperatur: "+offer.temp_water+" °C (Restplass)","muted"));
         const bag=offer.bag_info||{};
         if(Number.isFinite(offer.distance_km))body.append(node("div",new Intl.NumberFormat("nb-NO",{maximumFractionDigits:2}).format(offer.distance_km)+" km i luftlinje fra "+offer.distance_reference,"muted"));
         if(offer.travel_type==="hotel")body.append(node("div","Kun hotell · oppgitte skatter og gebyrer medregnet · "+(offer.free_cancellation?"Gratis avbestilling rapportert":"Avbestillingsvilkår må kontrolleres"),"muted"));

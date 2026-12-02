@@ -30,7 +30,7 @@
           "features": "Hotel facilities",
           "direct": "Direct flights only",
           "beach": "Maximum beach distance in metres (-1 = any)",
-          "temperature": "Minimum expected daytime temperature (0 = any)",
+          "temperature": "Minimum expected daytime temperature (0 = off)",
           "budget": "Maximum price in NOK",
           "budget_mode": "Budget basis",
           "interval": "Polling minutes (minimum 60)",
@@ -39,7 +39,7 @@
           "lead_days": "Earliest departure in days (rolling)",
           "horizon_days": "Days ahead (rolling)",
           "nights_max": "Maximum nights (0 = exact; automatic for exact dates)",
-          "water_temperature": "Minimum expected water temperature (0 = any)",
+          "water_temperature": "Minimum expected water temperature (0 = off)",
           "centre": "Maximum distance to center in metres (-1 = any)",
           "airport_distance": "Maximum distance to airport in km (-1 = any)",
           "category": "Holiday type",
@@ -61,7 +61,8 @@
           "hotel_reference": "Reference place (e.g. arena or station, nearby only)",
           "hotel_center": "Pin reference place on map (nearby only)",
           "hotel_radius_km": "Maximum straight-line distance (nearby only)",
-          "origin_countries": "Departure countries – include every catalog airport"
+          "origin_countries": "Departure countries – include every catalog airport",
+          "temperature_max": "Maximum expected daytime temperature (0 = off)"
         }
       }
     },
@@ -84,7 +85,8 @@
       "hotel_radius_required": "Enter reference place, select a map point and radius from 0.5 to 50 km.",
       "airport_country_conflict": "Destination airports must belong to selected countries.",
       "country_airports_missing": "No catalog airports for this country. Use manual airport codes without the country selection.",
-      "too_many_group_routes": "Maximum 600 combinations including pages. Split the search."
+      "too_many_group_routes": "Maximum 600 combinations including pages. Split the search.",
+      "invalid_temperature": "Minimum temperature cannot exceed maximum."
     },
     "abort": {
       "already_configured": "This favorite already has a separate watch.",
@@ -115,7 +117,7 @@
           "features": "Hotel facilities",
           "direct": "Direct flights only",
           "beach": "Maximum beach distance in metres (-1 = any)",
-          "temperature": "Minimum expected daytime temperature (0 = any)",
+          "temperature": "Minimum expected daytime temperature (0 = off)",
           "budget": "Maximum price in NOK",
           "budget_mode": "Budget basis",
           "interval": "Polling minutes (minimum 60)",
@@ -124,7 +126,7 @@
           "lead_days": "Earliest departure in days (rolling)",
           "horizon_days": "Days ahead (rolling)",
           "nights_max": "Maximum nights (0 = exact; automatic for exact dates)",
-          "water_temperature": "Minimum expected water temperature (0 = any)",
+          "water_temperature": "Minimum expected water temperature (0 = off)",
           "centre": "Maximum distance to center in metres (-1 = any)",
           "airport_distance": "Maximum distance to airport in km (-1 = any)",
           "category": "Holiday type",
@@ -146,7 +148,8 @@
           "hotel_reference": "Reference place (e.g. arena or station, nearby only)",
           "hotel_center": "Pin reference place on map (nearby only)",
           "hotel_radius_km": "Maximum straight-line distance (nearby only)",
-          "origin_countries": "Departure countries – include every catalog airport"
+          "origin_countries": "Departure countries – include every catalog airport",
+          "temperature_max": "Maximum expected daytime temperature (0 = off)"
         }
       }
     },
@@ -169,7 +172,8 @@
       "hotel_radius_required": "Enter reference place, select a map point and radius from 0.5 to 50 km.",
       "airport_country_conflict": "Destination airports must belong to selected countries.",
       "country_airports_missing": "No catalog airports for this country. Use manual airport codes without the country selection.",
-      "too_many_group_routes": "Maximum 600 combinations including pages. Split the search."
+      "too_many_group_routes": "Maximum 600 combinations including pages. Split the search.",
+      "invalid_temperature": "Minimum temperature cannot exceed maximum."
     }
   },
   "selector": {

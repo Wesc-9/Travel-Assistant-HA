@@ -265,6 +265,10 @@ class TravelCoordinator(DataUpdateCoordinator):
         bag_text=(f"Bagasje medregnet: {bag['checked_bags']} innsjekket, {bag['carryon_bags']} håndbagasje; {bag['fee_amount']} kr av totalprisen." if bag.get("status")=="included" else "Ekstra bagasje ikke etterspurt i søket." if bag.get("status")=="not_requested" else "Bagasje: ukjent, sjekk arrangør.")
         if offer.get("travel_type")=="hotel":
             bag_text="Kun hotell. Rapportert pris inkluderer oppgitte skatter og gebyrer; sjekk bestillingssiden."
+        if type(offer.get("temp_air_day")) in (int,float):
+            bag_text+=f" Forventet dagtemperatur (Restplass): {offer['temp_air_day']} °C."
+        if type(offer.get("temp_water")) in (int,float):
+            bag_text+=f" Forventet badetemperatur (Restplass): {offer['temp_water']} °C."
         comparison=self.comparisons.get(identity(offer),{})
         drop_text=f" {comparison['discount_percent']} % mot median av tidligere observerte dagspriser." if comparison.get("discount_percent") is not None else ""
         budget_label = f"{self.settings['budget']:,} kr per natt" if self.settings["budget_mode"] == "per_night" else f"{total_budget(self.settings):,} kr totalt"

@@ -170,6 +170,19 @@ class SearchTests(unittest.TestCase):
             s.validate({**c,"destination_airports":"JFK"},self.today)
         self.assertEqual(flight_destinations({**c,"countries":"","destination_airports":"ZZZ"}),["ZZZ"])
 
+    def test_temperature_range(self):
+        self.c.update(temperature=25,temperature_max=32,water_temperature=23)
+        s.validate(self.c,self.today)
+        q=dict(s.queries(self.c,self.today)[0])
+        self.assertEqual((q["temp_air_day_min"],q["temp_air_day_max"],q["temp_water"]),(25,32,23))
+        with self.assertRaises(ValueError):
+            s.validate({**self.c,"temperature_max":20},self.today)
+        raw={"hotel_name":"Test hotel","country_code":"EG","departure_date":"2027-01-10","return_date":"2027-01-17","origin_airport_code":"OSL","number_of_nights":7,"features":["pool","gym"],"temp_air_day":27,"temp_water":24}
+        self.assertTrue(s.satisfies_filters(raw,self.c,self.today))
+        self.assertFalse(s.satisfies_filters({**raw,"temp_air_day":33},self.c,self.today))
+        self.assertFalse(s.satisfies_filters({**raw,"temp_air_day":None},self.c,self.today))
+        self.assertFalse(s.satisfies_filters({**raw,"temp_water":22},self.c,self.today))
+
     def test_route_cap(self):
         self.c["countries"]="EG, ES, GR, PT, IT, FR, DE"
         with self.assertRaisesRegex(ValueError,"too_many_routes"):
