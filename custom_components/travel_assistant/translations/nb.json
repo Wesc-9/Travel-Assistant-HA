@@ -276,6 +276,34 @@
           "name": "Prisfall i prosent"
         }
       }
+    },
+    "get_archive_settings": {
+      "name": "Hent lagringsinnstillinger",
+      "description": "Vis felles arkivinnstillinger og diskbruk."
+    },
+    "set_archive_settings": {
+      "name": "Endre lagringsinnstillinger",
+      "description": "Endrer felles oppbevaring. Kortere historikk kan slette eller aggregere data permanent ved neste søk.",
+      "fields": {
+        "detail_days": {
+          "name": "Dager med prisendringer"
+        },
+        "daily_days": {
+          "name": "Dager med dagsdata"
+        },
+        "favorite_daily_days": {
+          "name": "Dagsdata for favoritter"
+        },
+        "retention_days": {
+          "name": "Total oppbevaring i dager"
+        },
+        "max_mb": {
+          "name": "Maksimal hoveddatabase i MB"
+        },
+        "confirm_shorter_retention": {
+          "name": "Bekreft kortere oppbevaring"
+        }
+      }
     }
   }
 }

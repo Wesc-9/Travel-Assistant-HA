@@ -25,7 +25,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.sent = {}
         self.history_store = Store(hass, 1, f"{DOMAIN}.history.{entry.entry_id}")
-        self.archive = Archive(hass.config.path("travel_assistant_prices.sqlite3"))
+        self.archive = hass.data[DOMAIN]["_archive"]
         self.history_error = False
         self.database_bytes = None
         self.comparisons = {}
@@ -39,6 +39,12 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.route_cursor=0
         interval=1440 if self.settings["watch_mode"]=="market" else self.settings["interval"]
         super().__init__(hass, _LOGGER, name=entry.title, update_interval=timedelta(minutes=interval))
+
+    def protected_hotels(self,favorites=None):
+        keys=set(self.favorites if favorites is None else favorites)
+        if self.settings.get("favorite_hotel_key"):
+            keys.add(self.settings["favorite_hotel_key"])
+        return list(keys)
 
     async def async_load(self):
         data = await self.store.async_load()
@@ -58,7 +64,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             self.favorites = {k:v for k,v in favorites.items() if isinstance(k,str) and isinstance(v,dict)}
         if not self.history_error:
             try:
-                await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,list(self.favorites))
+                await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,self.protected_hotels())
             except (sqlite3.Error,OSError):
                 self.history_error=True
                 _LOGGER.exception("Could not load favorite protection")
@@ -80,7 +86,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             await self.favorite_store.async_save(favorites)
             self.favorites = favorites
             try:
-                await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,list(favorites))
+                await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,self.protected_hotels(favorites))
             except (sqlite3.Error,OSError):
                 self.history_error=True
                 _LOGGER.exception("Could not synchronize archive favorite protection")
@@ -177,7 +183,7 @@ class TravelCoordinator(DataUpdateCoordinator):
                     await self.hass.async_add_executor_job(self.archive.initialize)
                     legacy=await self.history_store.async_load()
                     await self.hass.async_add_executor_job(self.archive.migrate,self.entry.entry_id,legacy,today)
-                    await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,list(self.favorites))
+                    await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,self.protected_hotels())
                 await self.hass.async_add_executor_job(self.archive.record,self.history_scope,self.settings,offers,today,dt_util.utcnow().isoformat(),complete)
                 self.database_bytes = await self.hass.async_add_executor_job(self.archive.size)
                 self.history_error=False

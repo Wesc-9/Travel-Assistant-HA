@@ -6,6 +6,7 @@ import json
 import os
 import sqlite3
 from .history import stats, ALERT_MIN_DAYS
+from .archive_policy import validate_policy
 
 MAX_BYTES=1024**3
 RETENTION_DAYS=1825
@@ -34,8 +35,9 @@ def comparison(points,price):
     return {**s,"discount_percent":round((ref-price)/ref*100,1) if ref and s["days_observed"]>=ALERT_MIN_DAYS else None}
 
 class Archive:
-    def __init__(self,path):
+    def __init__(self,path,policy=None):
         self.path=str(path)
+        self.policy=validate_policy(policy or {})
 
     @contextmanager
     def connect(self):
@@ -43,7 +45,7 @@ class Archive:
         try:
             db.execute("PRAGMA busy_timeout=30000")
             db.execute("PRAGMA foreign_keys=ON")
-            db.execute("PRAGMA max_page_count="+str(MAX_BYTES//db.execute("PRAGMA page_size").fetchone()[0]))
+            db.execute("PRAGMA max_page_count="+str(self.policy["max_mb"]*1048576//db.execute("PRAGMA page_size").fetchone()[0]))
             with db:
                 yield db
         finally:
@@ -148,11 +150,14 @@ class Archive:
     def _cleanup(self,db,today):
         day=today.isoformat()
         last=db.execute("SELECT value FROM meta WHERE key='cleanup'").fetchone()
-        if last and last[0]==day:
+        policy=self.policy
+        cleanup_key=day+":"+json.dumps(policy,sort_keys=True)
+        if last and last[0]==cleanup_key:
             return
-        detail_cut=(today-timedelta(days=DETAIL_DAYS-1)).isoformat()
-        daily_cut=(today-timedelta(days=DAILY_DAYS-1)).isoformat()
-        oldest=(today-timedelta(days=RETENTION_DAYS-1)).isoformat()
+        detail_cut=(today-timedelta(days=policy["detail_days"]-1)).isoformat()
+        daily_cut=(today-timedelta(days=policy["daily_days"]-1)).isoformat()
+        favorite_cut=(today-timedelta(days=policy["favorite_daily_days"]-1)).isoformat()
+        oldest=(today-timedelta(days=policy["retention_days"]-1)).isoformat()
         db.execute("DELETE FROM detail WHERE day<?",(detail_cut,))
         # Only roll non-favorites after a year. Keep favorites' daily points up to five years.
         # SQLite strftime week start Monday, including Sunday and year boundaries.
@@ -163,17 +168,17 @@ class Archive:
           maxday.last_day
           FROM daily d JOIN series s ON s.key=d.key
           JOIN (SELECT key,date(day,'-' || ((CAST(strftime('%w',day) AS INTEGER)+6)%7) || ' days') AS wk,max(day) AS last_day
-                FROM daily WHERE day<? GROUP BY key,wk) maxday
+                FROM daily x WHERE x.day<? OR (x.day<? AND NOT EXISTS(SELECT 1 FROM series z JOIN favorites f ON f.hotel=z.hotel WHERE z.key=x.key)) GROUP BY key,wk) maxday
             ON maxday.key=d.key AND maxday.wk=date(d.day,'-' || ((CAST(strftime('%w',d.day) AS INTEGER)+6)%7) || ' days')
-          WHERE d.day<? AND (s.hotel IS NULL OR NOT EXISTS(SELECT 1 FROM favorites f WHERE f.hotel=s.hotel))
+          WHERE d.day<? OR (d.day<? AND (s.hotel IS NULL OR NOT EXISTS(SELECT 1 FROM favorites f WHERE f.hotel=s.hotel)))
           GROUP BY d.key,maxday.wk
           ON CONFLICT(key,week) DO UPDATE SET low=min(low,excluded.low),high=CASE WHEN excluded.high IS NULL THEN high WHEN high IS NULL THEN excluded.high ELSE max(high,excluded.high) END,
-          last=CASE WHEN excluded.last_day>=last_day THEN excluded.last ELSE last END,last_day=max(last_day,excluded.last_day)""",(daily_cut,daily_cut))
-        db.execute("""DELETE FROM daily WHERE day<? AND key IN (SELECT key FROM series s WHERE
-          s.hotel IS NULL OR NOT EXISTS(SELECT 1 FROM favorites f WHERE f.hotel=s.hotel))""",(daily_cut,))
+          last=CASE WHEN excluded.last_day>=last_day THEN excluded.last ELSE last END,last_day=max(last_day,excluded.last_day)""",(favorite_cut,daily_cut,favorite_cut,daily_cut))
+        db.execute("""DELETE FROM daily WHERE day<? OR (day<? AND key IN (SELECT key FROM series s WHERE
+          s.hotel IS NULL OR NOT EXISTS(SELECT 1 FROM favorites f WHERE f.hotel=s.hotel)))""",(favorite_cut,daily_cut))
         db.execute("DELETE FROM daily WHERE day<?",(oldest,))
         db.execute("DELETE FROM weekly WHERE last_day<?",(oldest,))
-        db.execute("INSERT INTO meta VALUES('cleanup',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(day,))
+        db.execute("INSERT INTO meta VALUES('cleanup',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(cleanup_key,))
 
     def _keys(self,db,scope,key,product=None):
         if key=="search":
@@ -206,12 +211,12 @@ class Archive:
             keys=self._keys(db,scope,key)
             marks=",".join("?" for _ in keys)
             points=self._daily(db,keys,start,end)
-            weekly=[[week,low] for week,low in db.execute(f"SELECT week,min(low) FROM weekly WHERE key IN ({marks}) AND last_day>=? AND week<=? GROUP BY week ORDER BY week",(*keys,start,end))] if days>365 else []
+            weekly=[[week,low] for week,low in db.execute(f"SELECT week,min(low) FROM weekly WHERE key IN ({marks}) AND last_day>=? AND week<=? GROUP BY week ORDER BY week",(*keys,start,end))] if days>self.policy["daily_days"] else []
             highs=[x[0] for x in db.execute(f"SELECT max(high) FROM daily WHERE key IN ({marks}) AND day>=? AND day<=?",(*keys,start,end)) if x[0] is not None]
             if weekly:
                 highs += [x[0] for x in db.execute(f"SELECT max(high) FROM weekly WHERE key IN ({marks}) AND last_day>=? AND week<=?",(*keys,start,end)) if x[0] is not None]
             alltime=db.execute(f"SELECT min(low),max(high) FROM records WHERE key IN ({marks})",keys).fetchone()
-            intraday=[[at,price] for at,price in db.execute(f"SELECT at,min(price) FROM detail WHERE key IN ({marks}) AND day>=? GROUP BY at ORDER BY at",(*keys,max(start,(today-timedelta(days=6)).isoformat())))] if days==7 else []
+            intraday=[[at,price] for at,price in db.execute(f"SELECT at,min(price) FROM detail WHERE key IN ({marks}) AND day>=? GROUP BY at ORDER BY at",(*keys,max(start,(today-timedelta(days=self.policy["detail_days"]-1)).isoformat())))] if days<=30 else []
             summary=stats(points)
             if weekly:
                 summary["lowest"]=min([p[1] for p in points+weekly])

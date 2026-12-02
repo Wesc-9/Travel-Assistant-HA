@@ -7,6 +7,9 @@ from homeassistant.core import SupportsResponse
 from homeassistant.util import dt as dt_util
 from .history import PERIODS
 from .archive import Archive
+from .archive_policy import DEFAULT_POLICY, BOUNDS, validate_policy
+from homeassistant.helpers.storage import Store
+import asyncio
 from .favorites import favorite_watch
 from homeassistant.data_entry_flow import FlowResultType
 import sqlite3
@@ -20,7 +23,16 @@ from aiohttp import ClientTimeout
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 async def async_setup(hass, config):
-    hass.data.setdefault(DOMAIN,{})["_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=30))
+    shared=hass.data.setdefault(DOMAIN,{})
+    shared["_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=30))
+    policy_store=Store(hass,1,f"{DOMAIN}.archive_policy")
+    saved=await policy_store.async_load()
+    try:
+        policy=validate_policy(saved if isinstance(saved,dict) else {})
+    except ValueError:
+        policy=DEFAULT_POLICY.copy()
+    shared["_archive"]=Archive(hass.config.path("travel_assistant_prices.sqlite3"),policy)
+    policy_lock=asyncio.Lock()
     await hass.http.async_register_static_paths([
         StaticPathConfig("/travel_assistant/travel-assistant-card.js", str(Path(__file__).parent / "frontend" / "travel-assistant-card.js"), False)
     ])
@@ -73,6 +85,44 @@ async def async_setup(hass, config):
         vol.Optional("budget_mode",default="total"):vol.In(("total","per_person","per_night")),
         vol.Optional("price_drop_percent",default=0):vol.All(vol.Coerce(int),vol.Range(min=0,max=90)),
     }))
+
+    async def require_admin(call):
+        if call.context.user_id:
+            user=await hass.auth.async_get_user(call.context.user_id)
+            if not user or not user.is_admin:
+                raise HomeAssistantError("Administrator permission required")
+
+    async def get_policy(call):
+        await require_admin(call)
+        archive=shared["_archive"]
+        return {**archive.policy,"database_bytes":await hass.async_add_executor_job(archive.size)}
+
+    async def set_policy(call):
+        await require_admin(call)
+        async with policy_lock:
+            archive=shared["_archive"]
+            values={k:v for k,v in call.data.items() if k!="confirm_shorter_retention"}
+            try:
+                policy=validate_policy({**archive.policy,**values})
+            except ValueError as exc:
+                raise HomeAssistantError(str(exc)) from exc
+            if any(policy[k]<archive.policy[k] for k in ("detail_days","daily_days","favorite_daily_days","retention_days")) and not call.data["confirm_shorter_retention"]:
+                raise HomeAssistantError("Shorter retention can permanently remove or aggregate history. Confirm explicitly.")
+            size=await hass.async_add_executor_job(archive.size)
+            if size>policy["max_mb"]*1048576:
+                raise HomeAssistantError("New database limit is below current disk usage")
+            await policy_store.async_save(policy)
+            archive.policy=policy
+            for coordinator in tuple(shared.values()):
+                if isinstance(coordinator,TravelCoordinator):
+                    coordinator.async_update_listeners()
+            return {**policy,"database_bytes":size}
+
+    hass.services.async_register(DOMAIN,"get_archive_settings",get_policy,supports_response=SupportsResponse.ONLY)
+    hass.services.async_register(DOMAIN,"set_archive_settings",set_policy,schema=vol.Schema({
+        **{vol.Optional(k):vol.All(vol.Coerce(int),vol.Range(min=lo,max=hi)) for k,(lo,hi) in BOUNDS.items()},
+        vol.Optional("confirm_shorter_retention",default=False):cv.boolean,
+    }),supports_response=SupportsResponse.OPTIONAL)
 
     async def history(call):
         entity = er.async_get(hass).async_get(call.data["entity_id"])
@@ -131,7 +181,7 @@ async def async_remove_entry(hass, entry):
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_remove()
     await Store(hass, 1, f"{DOMAIN}.favorites.{entry.entry_id}").async_remove()
     await Store(hass, 1, f"{DOMAIN}.history.{entry.entry_id}").async_remove()
-    archive=Archive(hass.config.path("travel_assistant_prices.sqlite3"))
+    archive=hass.data.get(DOMAIN,{}).get("_archive") or Archive(hass.config.path("travel_assistant_prices.sqlite3"))
     try:
         await hass.async_add_executor_job(archive.initialize)
         await hass.async_add_executor_job(archive.set_favorites,entry.entry_id,[])

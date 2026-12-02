@@ -73,3 +73,41 @@ create_favorite_watch:
           min: 0
           max: 90
           mode: box
+
+get_archive_settings: {}
+set_archive_settings:
+  fields:
+    detail_days:
+      selector:
+        number:
+          min: 1
+          max: 30
+          mode: box
+    daily_days:
+      selector:
+        number:
+          min: 30
+          max: 730
+          mode: box
+    favorite_daily_days:
+      selector:
+        number:
+          min: 30
+          max: 1825
+          mode: box
+    retention_days:
+      selector:
+        number:
+          min: 90
+          max: 1825
+          mode: box
+    max_mb:
+      selector:
+        number:
+          min: 64
+          max: 4096
+          mode: box
+    confirm_shorter_retention:
+      default: false
+      selector:
+        boolean:

@@ -45,6 +45,18 @@ class ArchiveTest(unittest.TestCase):
         self.db.set_favorites("entry",[])
         self.record("scope",self.today+timedelta(days=1),8000)
         self.assertEqual(len(self.db.read("scope",self.o["history_key"],self.today+timedelta(days=1),1825)["weekly_points"]),1)
+    def test_custom_retention(self):
+        from travel_assistant.archive_policy import validate_policy
+        self.db.policy=validate_policy({"daily_days":30,"favorite_daily_days":90,"retention_days":180,"detail_days":3})
+        old=self.today-timedelta(days=60)
+        self.record("scope",old,11000)
+        self.db.set_favorites("entry",["hotel"])
+        self.record("scope",self.today,9000)
+        self.assertEqual(len(self.db.read("scope","search",self.today,90)["weekly_points"]),1)
+        self.assertEqual(len(self.db.read("scope",self.o["history_key"],self.today,90)["points"]),2)
+        with self.assertRaises(ValueError):
+            validate_policy({"daily_days":365,"retention_days":90})
+
     def test_migration_idempotent(self):
         scope="b"*64
         raw={scope+":"+self.o["history_key"]:{"2026-11-30":15000}}

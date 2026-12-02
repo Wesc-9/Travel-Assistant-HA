@@ -276,6 +276,34 @@
           "name": "Price drop percentage"
         }
       }
+    },
+    "get_archive_settings": {
+      "name": "Get archive settings",
+      "description": "Show shared archive settings and disk usage."
+    },
+    "set_archive_settings": {
+      "name": "Set archive settings",
+      "description": "Changes shared retention. Shorter retention can permanently delete or aggregate data on the next search.",
+      "fields": {
+        "detail_days": {
+          "name": "Detail days"
+        },
+        "daily_days": {
+          "name": "Daily days"
+        },
+        "favorite_daily_days": {
+          "name": "Favorite daily days"
+        },
+        "retention_days": {
+          "name": "Total retention days"
+        },
+        "max_mb": {
+          "name": "Maximum main database MB"
+        },
+        "confirm_shorter_retention": {
+          "name": "Confirm shorter retention"
+        }
+      }
     }
   }
 }
