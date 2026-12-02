@@ -21,6 +21,9 @@ def product_key(offer,config):
            offer.get("board_type",config.get("board","any")),
            config.get("direct",False), config.get("checked_bag",0),
            config.get("carryon_bag",0), offer.get("bag_info",{}).get("status")]
+    if offer.get("travel_type")=="hotel":
+        from .hotel import ages
+        basis.extend([sorted(ages(config)),config.get("hotel_free_cancellation",False)])
     return "offer:"+hashlib.sha256(json.dumps(basis,sort_keys=True).encode()).hexdigest()
 
 def search_key(scope):

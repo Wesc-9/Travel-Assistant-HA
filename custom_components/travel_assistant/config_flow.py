@@ -21,6 +21,16 @@ def schema(values):
         return vol.Optional(k,default=values.get(k,""))
     def number(low,high):
         return vol.All(vol.Coerce(int),vol.Range(min=low,max=high))
+    if values.get("travel_type")=="hotel":
+        from .hotel import HOTEL_FEATURES
+        return vol.Schema({field("name"):str,field("enabled"):bool,field("watch_mode"):select(["alert","market"],"watch_mode"),
+            vol.Optional("hotel_api_key"):selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
+            vol.Required("hotel_storage_confirmed",default=values.get("hotel_storage_confirmed",False)):bool,
+            field("destination"):str,optional("hotel"):str,field("start"):selector.DateSelector(),field("end"):selector.DateSelector(),
+            field("adults"):number(1,8),optional("hotel_children_ages"):str,field("stars"):number(0,5),field("guest_rating"):vol.All(vol.Coerce(float),vol.Range(min=0,max=10)),
+            field("features"):select(HOTEL_FEATURES,"features",True),vol.Required("hotel_free_cancellation",default=values.get("hotel_free_cancellation",False)):bool,
+            field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person","per_night"],"budget_mode"),
+            field("price_drop_percent"):number(0,90),field("interval"):number(1440,10080),optional("notify_service"):str})
     flight=values.get("travel_type")=="flight"
     fields={
         field("name"):str,field("enabled"):bool,
@@ -55,7 +65,7 @@ def errors_for(hass,data):
     try:
         validate(data,dt_util.now().date())
     except ValueError as exc:
-        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages") else "invalid_dates"}
+        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features") else "invalid_dates"}
     if any(not hass.services.has_service("notify",service) for service in notify_services(data)):
         return {"base":"invalid_notify"}
     return {}
@@ -66,7 +76,7 @@ class TravelConfigFlow(config_entries.ConfigFlow,domain=DOMAIN):
         if user_input is not None:
             self.travel_type=user_input["travel_type"]
             return await self.async_step_filters()
-        return self.async_show_form(step_id="user",data_schema=vol.Schema({vol.Required("travel_type",default="package"):select(["package","flight"],"travel_type")}))
+        return self.async_show_form(step_id="user",data_schema=vol.Schema({vol.Required("travel_type",default="package"):select(["package","flight","hotel"],"travel_type")}))
 
     async def async_step_favorite(self,user_input=None):
         if not user_input or not user_input.get("config"):
@@ -79,7 +89,10 @@ class TravelConfigFlow(config_entries.ConfigFlow,domain=DOMAIN):
         return self.async_create_entry(title=config["name"],data=config)
 
     async def async_step_filters(self,user_input=None):
-        values={**defaults(),"travel_type":self.travel_type,**(user_input or {})}
+        base=defaults()
+        if self.travel_type=="hotel":
+            base.update(date_mode="exact",interval=1440,end=str(dt_util.now().date()+timedelta(days=7)))
+        values={**base,"travel_type":self.travel_type,**(user_input or {})}
         errors={}
         if user_input is not None:
             errors=errors_for(self.hass,values)
@@ -96,6 +109,8 @@ class TravelOptionsFlow(config_entries.OptionsFlow):
         values={**defaults(),**self.config_entry.data,**self.config_entry.options}
         errors={}
         if user_input is not None:
+            if values.get("travel_type")=="hotel" and not user_input.get("hotel_api_key"):
+                user_input={**user_input,"hotel_api_key":values.get("hotel_api_key","")}
             values={**values,**user_input}
             if values.get("favorite_hotel_key"):
                 values["hotel"]=self.config_entry.data["hotel"]

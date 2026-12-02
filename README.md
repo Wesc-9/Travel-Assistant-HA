@@ -31,7 +31,7 @@ Last ned kildekoden fra GitHub mens du er innlogget. Kopier hele `custom_compone
 - Prisgrense totalt, per person eller per natt (pakker); valgfritt prisfallvarsel, flere mobilmottakere og fersk API-kontroll før varsling.
 - Daglig markedsovervåking uten varsler, egne favoritthotellvarsler og felles begrenset forespørselskø.
 - Opptil 12 rute-/reisemålkombinasjoner; 1–3 sider per pakkereiserute, maks 24 forespørsler per søk. Dekning avhenger av API-treffene.
-- Fly tur-retur med bagasjefiltre er implementert som en eksperimentell adapter, men positive live-treff er ikke verifisert. Kun hotell avventer datakilde.
+- Fly tur-retur med bagasjefiltre er implementert som en eksperimentell adapter, men positive live-treff er ikke verifisert. Kun hotell: eksperimentell Google Hotels-adapter via egen SerpApi-nøkkel; se [datakilder](docs/providers.md).
 
 Eksempel: OSL, TRD → EG → 10–14 netter → minimum fem stjerner → basseng → all inclusive → to voksne → 25 000 kr totalt. Opprett ett reisesøk per integrasjonsoppføring. Alle filtre endres i integrasjonens konfigurasjon.
 

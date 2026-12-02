@@ -46,6 +46,12 @@ def notify_services(c):
     return list(dict.fromkeys(x.strip() for x in c.get("notify_service", "").split(",") if x.strip()))
 
 def validate(config, today):
+    if config.get("travel_type")=="hotel":
+        from .hotel import validate_hotel
+        validate_hotel(config,today)
+        if len(notify_services(config))>8 or any(not re.fullmatch(r"mobile_app_[a-z0-9_]+",service) for service in notify_services(config)):
+            raise ValueError("invalid_notify")
+        return
     a, c = codes(config["airports"], 3), codes(config["countries"], 2)
     d = codes(config.get("destination_airports", ""), 3)
     codes(config.get("excluded_countries", ""), 2)
@@ -75,9 +81,15 @@ def validate(config, today):
         raise ValueError("invalid_notify")
 
 def total_budget(c):
+    if c.get("travel_type")=="hotel":
+        from .hotel import ages
+        return c["budget"]*(c["adults"]+len(ages(c))) if c["budget_mode"]=="per_person" else c["budget"]
     return c["budget"] * (c["adults"] + c["children"] + c["infants"]) if c["budget_mode"] == "per_person" else c["budget"]
 
 def queries(c, today):
+    if c.get("travel_type")=="hotel":
+        from .hotel import hotel_queries
+        return hotel_queries(c,today)
     start, end = date_window(c, today)
     lo, hi = night_range(c)
     if not 1 <= lo <= hi <= 60 or end < start + timedelta(days=lo) or latest_departure(c,today)<start or (c.get("date_mode")=="exact" and start<today):
@@ -181,6 +193,8 @@ def baggage_matches(offer, c):
     return not (checked or carryon) or (info["status"]=="included" and info["checked_bags"]>=checked and info["carryon_bags"]>=carryon)
 
 def identity(offer):
+    if offer.get("travel_type")=="hotel":
+        return hashlib.sha256(json.dumps([offer.get(k) for k in ("provider","hotel_key","departure_date","return_date","price_type","free_cancellation")]).encode()).hexdigest()
     if offer.get("travel_type") == "flight":
         bag = offer.get("baggage") if isinstance(offer.get("baggage"),dict) else {}
         return hashlib.sha256(json.dumps([offer.get(k) for k in ("travel_type","supplier_name","legs")] + [{k: bag.get(k) for k in ("checked_bags","carryon_bags","included_in_total_price")}],sort_keys=True).encode()).hexdigest()
@@ -205,6 +219,8 @@ def within_dates(offer, config, today):
     return start <= dep <= min(ret,latest_departure(config,today)) and ret <= end and (config.get("date_mode")!="exact" or (dep==start and ret==end)) and type(nights) is int and lo <= nights <= hi
 
 def satisfies_filters(offer, c, today):
+    if c.get("travel_type")=="hotel":
+        return offer.get("provider")=="serpapi" and offer.get("tax_status")=="included_in_reported_total" and within_dates(offer,c,today)
     if not within_dates(offer, c, today):
         return False
     airports, countries = codes(c["airports"], 3), codes(c["countries"], 2)

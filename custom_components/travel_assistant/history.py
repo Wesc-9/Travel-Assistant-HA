@@ -10,7 +10,7 @@ ALERT_MIN_DAYS=3
 
 def scope_key(config):
     # Changing price limits, notification settings or the polling interval does not change the compared product.
-    skip={"name","enabled","budget","budget_mode","interval","notify_service","price_drop_percent","watch_mode"}
+    skip={"name","enabled","budget","budget_mode","interval","notify_service","price_drop_percent","watch_mode","hotel_api_key","hotel_storage_confirmed"}
     keys={k:v for k,v in config.items() if k not in skip}
     if keys.get("package_pages",1)==1 or keys.get("travel_type")=="flight":
         keys.pop("package_pages",None)

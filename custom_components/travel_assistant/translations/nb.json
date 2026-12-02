@@ -51,7 +51,11 @@
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)"
+          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
+          "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
+          "hotel_children_ages": "Barns alder 1–17, kommaseparert",
+          "hotel_free_cancellation": "Krev gratis avbestilling"
         }
       }
     },
@@ -64,7 +68,11 @@
       "invalid_nights": "Maks antall netter må være minst like stort som minimum.",
       "unsupported_type": "Reisetypen er ikke tilgjengelig.",
       "invalid_mode": "Velg gyldig overvåkingsmodus.",
-      "too_many_pages": "Velg 1–3 sider og maks 24 forespørsler per søk."
+      "too_many_pages": "Velg 1–3 sider og maks 24 forespørsler per søk.",
+      "hotel_access_required": "API-nøkkel og bekreftelse på prislagring kreves.",
+      "invalid_hotel_ages": "Bruk 1–17 år, maks seks barn.",
+      "invalid_hotel_interval": "Hotellsøk krever 1–8 voksne og minst ett døgn mellom søk.",
+      "invalid_hotel_features": "Ustøttet hotellfasilitet."
     },
     "abort": {
       "already_configured": "Dette favoritthotellet har allerede et eget varsel.",
@@ -116,7 +124,11 @@
           "carryon_bag": "Håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
-          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)"
+          "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
+          "hotel_api_key": "SerpApi-nøkkel (tom ved redigering = behold)",
+          "hotel_storage_confirmed": "Jeg har avklart vilkårene for lokal prislagring og tillater lagring",
+          "hotel_children_ages": "Barns alder 1–17, kommaseparert",
+          "hotel_free_cancellation": "Krev gratis avbestilling"
         }
       }
     },
@@ -129,7 +141,11 @@
       "invalid_nights": "Maks antall netter må være minst like stort som minimum.",
       "unsupported_type": "Reisetypen er ikke tilgjengelig.",
       "invalid_mode": "Velg gyldig overvåkingsmodus.",
-      "too_many_pages": "Velg 1–3 sider og maks 24 forespørsler per søk."
+      "too_many_pages": "Velg 1–3 sider og maks 24 forespørsler per søk.",
+      "hotel_access_required": "API-nøkkel og bekreftelse på prislagring kreves.",
+      "invalid_hotel_ages": "Bruk 1–17 år, maks seks barn.",
+      "invalid_hotel_interval": "Hotellsøk krever 1–8 voksne og minst ett døgn mellom søk.",
+      "invalid_hotel_features": "Ustøttet hotellfasilitet."
     }
   },
   "selector": {
@@ -185,7 +201,8 @@
     "travel_type": {
       "options": {
         "package": "Fly + hotell",
-        "flight": "Kun fly (tur-retur)"
+        "flight": "Kun fly (tur-retur)",
+        "hotel": "Kun hotell – Google Hotels (SerpApi, API-nøkkel)"
       }
     },
     "watch_mode": {

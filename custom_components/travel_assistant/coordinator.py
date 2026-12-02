@@ -10,6 +10,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .flight import FLIGHT_URL, parse_flights
+from .hotel import parse_hotels
 from .request_pool import DeferredSearch
 from .history import scope_key
 from .archive import Archive
@@ -35,6 +36,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.favorite_lock = asyncio.Lock()
         self.last_success = None
         self.pool=hass.data[DOMAIN]["_pool"]
+        self.hotel_client=hass.data[DOMAIN]["_hotel_client"]
         self.last_search_stats={}
         self.route_cursor=0
         self.offer_queries={}
@@ -94,6 +96,9 @@ class TravelCoordinator(DataUpdateCoordinator):
             self.async_update_listeners()
 
     async def _fetch(self, q, fresh=False):
+        if self.settings.get("travel_type")=="hotel":
+            payload=await self.hotel_client.fetch(q,self.settings["hotel_api_key"])
+            return parse_hotels(payload,dict(q),self.settings)
         flight=self.settings.get("travel_type")=="flight"
         payload=await self.pool.fetch(FLIGHT_URL if flight else URL,q,fresh=fresh)
         return (parse_flights if flight else parse)(payload)
@@ -155,6 +160,8 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.last_search_stats={}
         if not self.settings["enabled"]:
             return {"status": "paused", "offers": [], "matches": []}
+        if self.settings.get("travel_type")=="hotel" and not self.settings.get("hotel_storage_confirmed"):
+            return {"status":"paused","offers":[],"matches":[]}
         qs = queries(self.settings, today)
         if not qs:
             return {"status": "expired", "offers": [], "matches": []}
@@ -210,6 +217,8 @@ class TravelCoordinator(DataUpdateCoordinator):
         title = f"Reisetilbud: {offer['hotel_name']}" if matching(offer,self.settings) else f"Prisfall: {offer['hotel_name']}"
         bag=offer.get("bag_info",{})
         bag_text=(f"Bagasje medregnet: {bag['checked_bags']} innsjekket, {bag['carryon_bags']} håndbagasje; {bag['fee_amount']} kr av totalprisen." if bag.get("status")=="included" else "Ekstra bagasje ikke etterspurt i søket." if bag.get("status")=="not_requested" else "Bagasje: ukjent, sjekk arrangør.")
+        if offer.get("travel_type")=="hotel":
+            bag_text="Kun hotell. Rapportert pris inkluderer oppgitte skatter og gebyrer; sjekk bestillingssiden."
         comparison=self.comparisons.get(identity(offer),{})
         drop_text=f" {comparison['discount_percent']} % mot median av tidligere observerte dagspriser." if comparison.get("discount_percent") is not None else ""
         budget_label = f"{self.settings['budget']:,} kr per natt" if self.settings["budget_mode"] == "per_night" else f"{total_budget(self.settings):,} kr totalt"

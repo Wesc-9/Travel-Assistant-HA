@@ -43,7 +43,7 @@ class TravelSensor(TravelEntity, SensorEntity):
     def extra_state_attributes(self):
         data = self.coordinator.data or {}
         if self.key == "search_status":
-            return {**self.travel_metadata,"watch_enabled":self.coordinator.settings["enabled"],"price_drop_percent":self.coordinator.settings["price_drop_percent"],**self.coordinator.last_search_stats,**self.coordinator.pool.diagnostics(),"watch_mode":self.coordinator.settings["watch_mode"]}
+            return {**self.travel_metadata,"watch_enabled":self.coordinator.settings["enabled"],"price_drop_percent":self.coordinator.settings["price_drop_percent"],**self.coordinator.last_search_stats,**(self.coordinator.hotel_client.diagnostics() if self.coordinator.settings.get("travel_type")=="hotel" else self.coordinator.pool.diagnostics()),"watch_mode":self.coordinator.settings["watch_mode"]}
         if self.key == "budget":
             return {**self.travel_metadata,"configured_budget":self.coordinator.settings["budget"],"budget_mode":self.coordinator.settings["budget_mode"],"travel_type":self.coordinator.settings.get("travel_type","package")}
         if self.key == "favorites":
@@ -53,4 +53,4 @@ class TravelSensor(TravelEntity, SensorEntity):
         if self.key != "lowest_price" or not self.coordinator.last_update_success:
             return self.travel_metadata.copy()
         offers = data.get("offers", [])
-        return {**self.travel_metadata,"archive_settings":self.coordinator.archive.policy.copy(),"history_database_bytes":self.coordinator.database_bytes,"history_status":"error" if self.coordinator.history_error else "ok","best_offer": offers[0] if offers else None, "offers": offers, "returned_offer_count": data.get("count", 0), "source": "Restplass.no", "price_type": "observed_api_total", "booking_price_guaranteed": False}
+        return {**self.travel_metadata,"archive_settings":self.coordinator.archive.policy.copy(),"history_database_bytes":self.coordinator.database_bytes,"history_status":"error" if self.coordinator.history_error else "ok","best_offer": offers[0] if offers else None, "offers": offers, "returned_offer_count": data.get("count", 0), "source": "Google Hotels via SerpApi" if self.coordinator.settings.get("travel_type")=="hotel" else "Restplass.no", "price_type": "observed_api_total", "booking_price_guaranteed": False}
