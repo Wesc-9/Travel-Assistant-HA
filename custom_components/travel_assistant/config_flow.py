@@ -83,13 +83,15 @@ def schema(values,hass):
         field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person"] if flight else ["total","per_person","per_night"],"budget_mode"),
         field("price_drop_percent"):number(0,90),field("interval"):number(60,1440),**mobile_field(),**notification_fields(),
     }
+    fields.update({field("checked_bag"):number(0,20),field("carryon_bag"):number(0,20)})
     if flight:
-        fields.update({field("checked_bag"):number(0,20),field("carryon_bag"):number(0,20),
+        fields.update({
             vol.Required("max_stops",default=values.get("max_stops",-1)):number(-1,5),
             vol.Required("max_flight_minutes",default=values.get("max_flight_minutes",0)):number(0,2880),
             optional("airline_include"):str,optional("airline_exclude"):str})
     else:
         fields.update({
+            vol.Required("package_bag_reserve",default=values.get("package_bag_reserve",0)):number(0,100000),
             optional("destination"):str,optional("hotel"):str,
             field("stars"):number(0,5),field("guest_rating"):vol.All(vol.Coerce(float),vol.Range(min=0,max=10)),
             field("board"):select(BOARDS,"board"),field("features"):select(FEATURES,"features",True),
@@ -135,7 +137,7 @@ def errors_for(hass,data):
     try:
         validate(data,dt_util.now().date())
     except ValueError as exc:
-        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required","invalid_flight_filter") else "invalid_dates"}
+        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required","invalid_flight_filter","invalid_baggage") else "invalid_dates"}
     if any(not hass.services.has_service("notify",service) for service in notify_services(data)):
         return {"base":"invalid_notify"}
     return {}
@@ -244,15 +246,7 @@ class WatchSteps:
         return ["date_mode"]+[x for x in self._sequence() if x!="locations" or self.values.get("travel_type")!="hotel"]
 
     async def async_step_review(self,user_input=None):
-        errors={}
-        if user_input is not None:
-            action=user_input["review_action"]
-            if action!="save":
-                self.editing=True
-                return await getattr(self,"async_step_"+action)()
-            errors=errors_for(self.hass,self.values)
-            if not errors:
-                return self._finish()
+        self.editing=True
         c=self.values
         try:
             requests=estimate_requests(c,dt_util.now().date())
@@ -264,7 +258,15 @@ class WatchSteps:
         except (ValueError,TypeError,KeyError):
             duration="–"
         summary={"name":str(c["name"]),"duration":duration,"budget":str(c["budget"]),"budget_mode":str(c["budget_mode"]),"adults":str(c["adults"]),"requests":str(requests),"source":"SerpApi" if c.get("travel_type")=="hotel" else "Restplass"}
-        return self.async_show_form(step_id="review",data_schema=vol.Schema({vol.Required("review_action",default="save"):select(["save",*self._menu()],"review_action")}),description_placeholders=summary,errors=errors)
+        return self.async_show_menu(step_id="review",menu_options=["save_watch",*self._menu()],description_placeholders=summary)
+
+    async def async_step_save_watch(self,user_input=None):
+        if user_input is not None and user_input.get("fix_category") in self._menu():
+            return await getattr(self,"async_step_"+user_input["fix_category"])()
+        errors=errors_for(self.hass,self.values)
+        if not errors:
+            return self._finish()
+        return self.async_show_form(step_id="save_watch",data_schema=vol.Schema({vol.Required("fix_category"):select(self._menu(),"review_action")}),errors=errors)
 
 class TravelConfigFlow(WatchSteps,config_entries.ConfigFlow,domain=DOMAIN):
     VERSION=1

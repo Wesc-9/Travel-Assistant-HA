@@ -55,6 +55,11 @@ def notify_services(c):
 
 def validate(config, today):
     validate_climate(config)
+    reserve=config.get("package_bag_reserve",0)
+    if type(reserve) is not int or not 0<=reserve<=100000:
+        raise ValueError("invalid_baggage")
+    if any(type(config.get(k,0)) is not int or not 0<=config.get(k,0)<=20 for k in ("checked_bag","carryon_bag")):
+        raise ValueError("invalid_baggage")
     if config.get("travel_type")=="flight":validate_flight_filters(config)
     if config.get("travel_type")=="hotel":
         from .hotel import validate_hotel
@@ -191,6 +196,11 @@ def parse(payload):
 
 def baggage_info(offer, config):
     """Only explicit provider confirmation qualifies as included in total."""
+    if offer.get("travel_type","package") == "package":
+        reserve=config.get("package_bag_reserve",0)
+        if reserve or config.get("checked_bag") or config.get("carryon_bag"):
+            return {"status":"estimated" if reserve else "requested_unknown","checked_bags":config.get("checked_bag",0),"carryon_bags":config.get("carryon_bag",0),"reserve_nok":reserve}
+        return {"status":"unknown"}
     if offer.get("travel_type") != "flight":
         return {"status":"unknown"}
     raw = offer.get("baggage")
@@ -278,7 +288,18 @@ def satisfies_filters(offer, c, today):
         return False
     return True
 
+def budget_price(offer,c):
+    """Package reserve is a user estimate, never a supplier price."""
+    if offer.get("travel_type","package")=="package":
+        reserve=c.get("package_bag_reserve",0)
+        if (c.get("checked_bag") or c.get("carryon_bag")) and not reserve:
+            return None
+        return offer["total_price"]+reserve
+    return offer["total_price"]
+
 def matching(offer, c):
+    price=budget_price(offer,c)
+    if price is None:return False
     if c["budget_mode"] == "per_night":
-        return offer["total_price"] <= c["budget"] * offer["number_of_nights"]
-    return offer["total_price"] <= total_budget(c)
+        return price <= c["budget"] * offer["number_of_nights"]
+    return price <= total_budget(c)

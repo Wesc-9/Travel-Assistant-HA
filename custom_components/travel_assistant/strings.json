@@ -39,7 +39,7 @@
           "destination_airports": "Destination airports (select or enter IATA)",
           "suppliers": "Allowed suppliers (exact names, comma separated)",
           "checked_bag": "Total checked bags",
-          "carryon_bag": "Total carry-on bags",
+          "carryon_bag": "Total cabin bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
           "package_pages": "Result pages per package route (10 offers per page)",
@@ -60,17 +60,19 @@
           "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
           "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)",
           "watch_priority": "Search priority",
-          "adaptive_polling": "Adaptive polling interval",
-          "quiet_hours": "Mute alerts during quiet hours",
+          "adaptive_polling": "Adapt search interval automatically",
+          "quiet_hours": "Quiet hours without notifications",
           "quiet_start": "Quiet hours start",
           "quiet_end": "Quiet hours end",
-          "record_alert": "Alert on new observed price record",
+          "record_alert": "Alert on new price records",
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
           "max_stops": "Maximum stops per direction (-1 = any)",
           "max_flight_minutes": "Maximum travel time per direction, minutes (0 = off)",
           "airline_include": "Allowed marketing airlines (IATA, comma separated)",
-          "airline_exclude": "Excluded marketing airlines (IATA, comma separated)"
+          "airline_exclude": "Excluded marketing airlines (IATA, comma separated)",
+          "weekly_digest": "Weekly summary",
+          "package_bag_reserve": "Baggage allowance for entire trip (NOK, your estimate)"
         },
         "sections": {
           "country_filters": {
@@ -278,7 +280,7 @@
       },
       "travellers": {
         "title": "Travelers and baggage",
-        "description": "Choose the relevant settings.",
+        "description": "Choose travelers and desired baggage. Package baggage prices must be checked with the operator. Your allowance is an estimate used for budget checks, not the observed price. Requested bags without an allowance give unknown budget status.",
         "data": {
           "name": "Travel watch name",
           "enabled": "Enable monitoring",
@@ -307,7 +309,7 @@
           "destination_airports": "Destination airports (select or enter IATA)",
           "suppliers": "Allowed suppliers (exact names, comma separated)",
           "checked_bag": "Total checked bags",
-          "carryon_bag": "Total carry-on bags",
+          "carryon_bag": "Total cabin bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
           "package_pages": "Result pages per package route (10 offers per page)",
@@ -328,13 +330,15 @@
           "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
           "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)",
           "watch_priority": "Search priority",
-          "adaptive_polling": "Adaptive polling interval",
-          "quiet_hours": "Mute alerts during quiet hours",
+          "adaptive_polling": "Adapt search interval automatically",
+          "quiet_hours": "Quiet hours without notifications",
           "quiet_start": "Quiet hours start",
           "quiet_end": "Quiet hours end",
-          "record_alert": "Alert on new observed price record",
+          "record_alert": "Alert on new price records",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "weekly_digest": "Weekly summary",
+          "package_bag_reserve": "Baggage allowance for entire trip (NOK, your estimate)"
         },
         "sections": {
           "country_filters": {
@@ -447,7 +451,7 @@
           "destination_airports": "Destination airports (select or enter IATA)",
           "suppliers": "Allowed suppliers (exact names, comma separated)",
           "checked_bag": "Total checked bags",
-          "carryon_bag": "Total carry-on bags",
+          "carryon_bag": "Total cabin bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
           "package_pages": "Result pages per package route (10 offers per page)",
@@ -468,14 +472,15 @@
           "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
           "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)",
           "watch_priority": "Search priority",
-          "adaptive_polling": "Adaptive polling interval",
-          "quiet_hours": "Mute alerts during quiet hours",
+          "adaptive_polling": "Adapt search interval automatically",
+          "quiet_hours": "Quiet hours without notifications",
           "quiet_start": "Quiet hours start",
           "quiet_end": "Quiet hours end",
-          "record_alert": "Alert on new observed price record",
+          "record_alert": "Alert on new price records",
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
-          "weekly_digest": "Weekly summary of observed price drops"
+          "weekly_digest": "Weekly summary",
+          "package_bag_reserve": "Baggage allowance for entire trip (NOK, your estimate)"
         },
         "sections": {
           "country_filters": {
@@ -563,9 +568,18 @@
       },
       "review": {
         "title": "Review before saving",
-        "description": "{name} · {adults} adults · {duration} nights · budget {budget} NOK ({budget_mode}). Estimated up to {requests} ordinary requests per day ({source}), before rechecks and quota. Save or edit a category.",
-        "data": {
-          "review_action": "Next action"
+        "description": "{name} · {adults} adults · {duration} nights · budget {budget} NOK ({budget_mode}). Estimated up to {requests} ordinary requests per day ({source}), before rechecks and quota. Save travel watch or edit a category.",
+        "menu_options": {
+          "save_watch": "Save travel watch",
+          "general": "General",
+          "locations": "Destinations and airports",
+          "travellers": "Travelers and baggage",
+          "filters": "Travel filters",
+          "climate": "Destination temperature",
+          "notifications": "Budget and notifications",
+          "date_mode": "Travel dates",
+          "hotel_mode": "Hotel search mode",
+          "shared": "Shared defaults"
         }
       },
       "dates_none": {
@@ -574,6 +588,12 @@
         "data": {
           "nights": "Minimum nights",
           "nights_max": "Maximum nights (0 = same as minimum)"
+        }
+      },
+      "save_watch": {
+        "title": "Check your settings",
+        "data": {
+          "fix_category": "Choose what to edit"
         }
       }
     },
@@ -604,7 +624,8 @@
       "climate_permission_required": "Confirm non-commercial use before enabling Open-Meteo.",
       "invalid_flight_filter": "Check flight filters and two-character airline IATA codes.",
       "invalid_quota": "Hourly limit must not exceed the daily limit.",
-      "confirm_climate_replacement": "Confirm removal of previous historical climate requirements."
+      "confirm_climate_replacement": "Confirm removal of previous historical climate requirements.",
+      "invalid_baggage": "Check baggage counts and allowance."
     },
     "abort": {
       "already_configured": "This favorite already has a separate watch.",
@@ -658,7 +679,7 @@
           "destination_airports": "Destination airports (select or enter IATA)",
           "suppliers": "Allowed suppliers (exact names, comma separated)",
           "checked_bag": "Total checked bags",
-          "carryon_bag": "Total carry-on bags",
+          "carryon_bag": "Total cabin bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
           "package_pages": "Result pages per package route (10 offers per page)",
@@ -679,17 +700,19 @@
           "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
           "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)",
           "watch_priority": "Search priority",
-          "adaptive_polling": "Adaptive polling interval",
-          "quiet_hours": "Mute alerts during quiet hours",
+          "adaptive_polling": "Adapt search interval automatically",
+          "quiet_hours": "Quiet hours without notifications",
           "quiet_start": "Quiet hours start",
           "quiet_end": "Quiet hours end",
-          "record_alert": "Alert on new observed price record",
+          "record_alert": "Alert on new price records",
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
           "max_stops": "Maximum stops per direction (-1 = any)",
           "max_flight_minutes": "Maximum travel time per direction, minutes (0 = off)",
           "airline_include": "Allowed marketing airlines (IATA, comma separated)",
-          "airline_exclude": "Excluded marketing airlines (IATA, comma separated)"
+          "airline_exclude": "Excluded marketing airlines (IATA, comma separated)",
+          "weekly_digest": "Weekly summary",
+          "package_bag_reserve": "Baggage allowance for entire trip (NOK, your estimate)"
         },
         "sections": {
           "country_filters": {
@@ -888,7 +911,7 @@
       },
       "travellers": {
         "title": "Travelers and baggage",
-        "description": "Choose the relevant settings.",
+        "description": "Choose travelers and desired baggage. Package baggage prices must be checked with the operator. Your allowance is an estimate used for budget checks, not the observed price. Requested bags without an allowance give unknown budget status.",
         "data": {
           "name": "Travel watch name",
           "enabled": "Enable monitoring",
@@ -917,7 +940,7 @@
           "destination_airports": "Destination airports (select or enter IATA)",
           "suppliers": "Allowed suppliers (exact names, comma separated)",
           "checked_bag": "Total checked bags",
-          "carryon_bag": "Total carry-on bags",
+          "carryon_bag": "Total cabin bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
           "package_pages": "Result pages per package route (10 offers per page)",
@@ -938,13 +961,15 @@
           "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
           "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)",
           "watch_priority": "Search priority",
-          "adaptive_polling": "Adaptive polling interval",
-          "quiet_hours": "Mute alerts during quiet hours",
+          "adaptive_polling": "Adapt search interval automatically",
+          "quiet_hours": "Quiet hours without notifications",
           "quiet_start": "Quiet hours start",
           "quiet_end": "Quiet hours end",
-          "record_alert": "Alert on new observed price record",
+          "record_alert": "Alert on new price records",
           "daily_digest": "Daily summary",
-          "digest_hour": "Summary after local hour"
+          "digest_hour": "Summary after local hour",
+          "weekly_digest": "Weekly summary",
+          "package_bag_reserve": "Baggage allowance for entire trip (NOK, your estimate)"
         },
         "sections": {
           "country_filters": {
@@ -1057,7 +1082,7 @@
           "destination_airports": "Destination airports (select or enter IATA)",
           "suppliers": "Allowed suppliers (exact names, comma separated)",
           "checked_bag": "Total checked bags",
-          "carryon_bag": "Total carry-on bags",
+          "carryon_bag": "Total cabin bags",
           "price_drop_percent": "Alert on price drop versus prior 30-day median (%, 0 = off)",
           "watch_mode": "Monitoring mode (market = daily, no alerts)",
           "package_pages": "Result pages per package route (10 offers per page)",
@@ -1078,14 +1103,15 @@
           "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
           "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)",
           "watch_priority": "Search priority",
-          "adaptive_polling": "Adaptive polling interval",
-          "quiet_hours": "Mute alerts during quiet hours",
+          "adaptive_polling": "Adapt search interval automatically",
+          "quiet_hours": "Quiet hours without notifications",
           "quiet_start": "Quiet hours start",
           "quiet_end": "Quiet hours end",
-          "record_alert": "Alert on new observed price record",
+          "record_alert": "Alert on new price records",
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
-          "weekly_digest": "Weekly summary of observed price drops"
+          "weekly_digest": "Weekly summary",
+          "package_bag_reserve": "Baggage allowance for entire trip (NOK, your estimate)"
         },
         "sections": {
           "country_filters": {
@@ -1173,9 +1199,18 @@
       },
       "review": {
         "title": "Review before saving",
-        "description": "{name} · {adults} adults · {duration} nights · budget {budget} NOK ({budget_mode}). Estimated up to {requests} ordinary requests per day ({source}), before rechecks and quota. Save or edit a category.",
-        "data": {
-          "review_action": "Next action"
+        "description": "{name} · {adults} adults · {duration} nights · budget {budget} NOK ({budget_mode}). Estimated up to {requests} ordinary requests per day ({source}), before rechecks and quota. Save travel watch or edit a category.",
+        "menu_options": {
+          "save_watch": "Save travel watch",
+          "general": "General",
+          "locations": "Destinations and airports",
+          "travellers": "Travelers and baggage",
+          "filters": "Travel filters",
+          "climate": "Destination temperature",
+          "notifications": "Budget and notifications",
+          "date_mode": "Travel dates",
+          "hotel_mode": "Hotel search mode",
+          "shared": "Shared defaults"
         }
       },
       "shared": {
@@ -1209,6 +1244,12 @@
           "nights": "Minimum nights",
           "nights_max": "Maximum nights (0 = same as minimum)"
         }
+      },
+      "save_watch": {
+        "title": "Check your settings",
+        "data": {
+          "fix_category": "Choose what to edit"
+        }
       }
     },
     "error": {
@@ -1238,7 +1279,8 @@
       "climate_permission_required": "Confirm non-commercial use before enabling Open-Meteo.",
       "invalid_flight_filter": "Check flight filters and two-character airline IATA codes.",
       "invalid_quota": "Hourly limit must not exceed the daily limit.",
-      "confirm_climate_replacement": "Confirm removal of previous historical climate requirements."
+      "confirm_climate_replacement": "Confirm removal of previous historical climate requirements.",
+      "invalid_baggage": "Check baggage counts and allowance."
     },
     "abort": {
       "shared_saved": "Shared defaults saved."
@@ -1318,7 +1360,7 @@
     "watch_priority": {
       "options": {
         "normal": "Normal",
-        "high": "High (can use reserved quota)"
+        "high": "High"
       }
     },
     "review_action": {

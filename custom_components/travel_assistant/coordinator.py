@@ -19,7 +19,7 @@ from .history import scope_key
 from .form_input import WATCH_SETTINGS, quiet_now
 from .offer_analysis import alternatives
 from .archive import Archive
-from .search import baggage_info
+from .search import baggage_info, budget_price
 from .search import URL, queries, parse, identity, satisfies_filters, matching, total_budget, notify_services, DEFAULTS
 
 _LOGGER = logging.getLogger(__name__)
@@ -268,6 +268,8 @@ class TravelCoordinator(DataUpdateCoordinator):
             options=alternatives(offers)
             for offer in offers:
                 offer["comparison"] = self.comparisons.get(identity(offer),{})
+                offer["budget_match"]=matching(offer,self.settings)
+                offer["budget_price"]=budget_price(offer,self.settings)
                 if identity(offer) in options:offer["alternatives"]=options[identity(offer)]
             try:
                 if self.history_error:
@@ -286,7 +288,7 @@ class TravelCoordinator(DataUpdateCoordinator):
             if self.settings.get("adaptive_polling") and self.settings["watch_mode"]!="market" and not candidates and complete:
                 self.update_interval=timedelta(minutes=min(1440,self.base_interval*2))
             await self._digest(offers,dt_util.now())
-            return {"status": "ok" if complete else "partial", "offers": offers[:10], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
+            return {"status": "ok" if complete else "partial", "offers": offers[:25], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
         except DeferredSearch:
             if self.settings.get("adaptive_polling"):
                 self.update_interval=timedelta(minutes=min(1440,self.base_interval*2))
@@ -334,6 +336,10 @@ class TravelCoordinator(DataUpdateCoordinator):
         bag_text=(f"Bagasje medregnet: {bag['checked_bags']} innsjekket, {bag['carryon_bags']} håndbagasje; {bag['fee_amount']} kr av totalprisen." if bag.get("status")=="included" else "Ekstra bagasje ikke etterspurt i søket." if bag.get("status")=="not_requested" else "Bagasje: ukjent, sjekk arrangør.")
         if offer.get("travel_type")=="hotel":
             bag_text="Kun hotell. Rapportert pris inkluderer oppgitte skatter og gebyrer; sjekk bestillingssiden."
+        if bag.get("status")=="estimated":
+            bag_text=f"Bagasje ikke bekreftet. Din reserve: {bag['reserve_nok']:,} kr; estimert total {price+bag['reserve_nok']:,} kr. Sjekk arrangøren."
+        elif bag.get("status")=="requested_unknown":
+            bag_text="Ønsket bagasje er ikke bekreftet eller priset. Totalbudsjett med bagasje er ukjent."
         climate=offer.get("climate")
         if climate:
             bag_text+=f" Historisk klima i reiseperioden ({climate['baseline_start']}–{climate['baseline_end']}): {climate['day_c']:.1f} °C dag, {climate['night_c']:.1f} °C natt, {climate['sun_hours']:.1f} t sol/dag."

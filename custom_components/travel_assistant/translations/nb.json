@@ -38,8 +38,8 @@
           "category": "Ferietype",
           "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
-          "checked_bag": "Innsjekkede kolli totalt",
-          "carryon_bag": "Håndbagasjekolli totalt",
+          "checked_bag": "Antall innsjekkede kofferter totalt",
+          "carryon_bag": "Antall håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
           "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
@@ -61,16 +61,18 @@
           "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)",
           "watch_priority": "Søkeprioritet",
           "adaptive_polling": "Tilpass søkeintervallet automatisk",
-          "quiet_hours": "Ingen varsler i stilleperioden",
+          "quiet_hours": "Stilleperiode uten varsler",
           "quiet_start": "Stilleperiode fra",
           "quiet_end": "Stilleperiode til",
-          "record_alert": "Varsle om ny observert prisrekord",
+          "record_alert": "Varsle om ny prisrekord",
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "max_stops": "Maks mellomlandinger per vei (-1 = alle)",
           "max_flight_minutes": "Maks reisetid per vei i minutter (0 = av)",
           "airline_include": "Tillatte markedsførende flyselskap (IATA, komma)",
-          "airline_exclude": "Ekskluderte markedsførende flyselskap (IATA, komma)"
+          "airline_exclude": "Ekskluderte markedsførende flyselskap (IATA, komma)",
+          "weekly_digest": "Ukentlig oppsummering",
+          "package_bag_reserve": "Bagasjereserve for hele reisen (kr, eget estimat)"
         },
         "sections": {
           "country_filters": {
@@ -278,7 +280,7 @@
       },
       "travellers": {
         "title": "Reisende og bagasje",
-        "description": "Fyll ut de relevante valgene.",
+        "description": "Velg reisende og ønsket bagasje. Ved pakkereiser må bagasjepris bekreftes hos arrangøren. Egen bagasjereserve er et estimat som legges til budsjettkontrollen, ikke den observerte prisen. Ønsket bagasje uten reserve gir ukjent budsjettstatus.",
         "data": {
           "name": "Navn på reisevarselet",
           "enabled": "Aktiv overvåking",
@@ -306,8 +308,8 @@
           "category": "Ferietype",
           "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
-          "checked_bag": "Innsjekkede kolli totalt",
-          "carryon_bag": "Håndbagasjekolli totalt",
+          "checked_bag": "Antall innsjekkede kofferter totalt",
+          "carryon_bag": "Antall håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
           "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
@@ -329,12 +331,14 @@
           "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)",
           "watch_priority": "Søkeprioritet",
           "adaptive_polling": "Tilpass søkeintervallet automatisk",
-          "quiet_hours": "Ingen varsler i stilleperioden",
+          "quiet_hours": "Stilleperiode uten varsler",
           "quiet_start": "Stilleperiode fra",
           "quiet_end": "Stilleperiode til",
-          "record_alert": "Varsle om ny observert prisrekord",
+          "record_alert": "Varsle om ny prisrekord",
           "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
+          "digest_hour": "Oppsummering etter klokkeslett (time)",
+          "weekly_digest": "Ukentlig oppsummering",
+          "package_bag_reserve": "Bagasjereserve for hele reisen (kr, eget estimat)"
         },
         "sections": {
           "country_filters": {
@@ -446,8 +450,8 @@
           "category": "Ferietype",
           "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
-          "checked_bag": "Innsjekkede kolli totalt",
-          "carryon_bag": "Håndbagasjekolli totalt",
+          "checked_bag": "Antall innsjekkede kofferter totalt",
+          "carryon_bag": "Antall håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
           "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
@@ -469,13 +473,14 @@
           "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)",
           "watch_priority": "Søkeprioritet",
           "adaptive_polling": "Tilpass søkeintervallet automatisk",
-          "quiet_hours": "Ingen varsler i stilleperioden",
+          "quiet_hours": "Stilleperiode uten varsler",
           "quiet_start": "Stilleperiode fra",
           "quiet_end": "Stilleperiode til",
-          "record_alert": "Varsle om ny observert prisrekord",
+          "record_alert": "Varsle om ny prisrekord",
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
-          "weekly_digest": "Ukentlig oppsummering av dokumenterte prisfall"
+          "weekly_digest": "Ukentlig oppsummering",
+          "package_bag_reserve": "Bagasjereserve for hele reisen (kr, eget estimat)"
         },
         "sections": {
           "country_filters": {
@@ -563,9 +568,18 @@
       },
       "review": {
         "title": "Oppsummering før lagring",
-        "description": "{name} · {adults} voksne · {duration} netter · budsjett {budget} NOK ({budget_mode}). Estimert opptil {requests} ordinære forespørsler per døgn ({source}), før kontrollsøk og kvote. Velg Lagre eller rediger en kategori.",
-        "data": {
-          "review_action": "Neste handling"
+        "description": "{name} · {adults} voksne · {duration} netter · budsjett {budget} NOK ({budget_mode}). Estimert opptil {requests} ordinære forespørsler per døgn ({source}), før kontrollsøk og kvote. Velg Lagre reisevarsel eller endre en kategori.",
+        "menu_options": {
+          "save_watch": "Lagre reisevarsel",
+          "general": "Grunninnstillinger",
+          "locations": "Reisemål og flyplasser",
+          "travellers": "Reisende og bagasje",
+          "filters": "Reisefiltre",
+          "climate": "Temperatur på reisemålet",
+          "notifications": "Budsjett og varsling",
+          "date_mode": "Reiseperiode",
+          "hotel_mode": "Hotellsøkemåte",
+          "shared": "Felles standardinnstillinger"
         }
       },
       "dates_none": {
@@ -574,6 +588,12 @@
         "data": {
           "nights": "Minste antall netter",
           "nights_max": "Maks antall netter (0 = samme som minste)"
+        }
+      },
+      "save_watch": {
+        "title": "Kontroller innstillingene",
+        "data": {
+          "fix_category": "Velg hva du vil endre"
         }
       }
     },
@@ -604,7 +624,8 @@
       "climate_permission_required": "Bekreft ikke-kommersiell bruk før Open-Meteo aktiveres.",
       "invalid_flight_filter": "Kontroller flyfiltre og flyselskapenes IATA-koder (to tegn).",
       "invalid_quota": "Timegrensen må være lavere enn eller lik døgnets grense.",
-      "confirm_climate_replacement": "Bekreft at tidligere historiske klimakrav skal fjernes."
+      "confirm_climate_replacement": "Bekreft at tidligere historiske klimakrav skal fjernes.",
+      "invalid_baggage": "Kontroller antall bagasjekolli og bagasjereserve."
     },
     "abort": {
       "already_configured": "Dette favoritthotellet har allerede et eget varsel.",
@@ -657,8 +678,8 @@
           "category": "Ferietype",
           "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
-          "checked_bag": "Innsjekkede kolli totalt",
-          "carryon_bag": "Håndbagasjekolli totalt",
+          "checked_bag": "Antall innsjekkede kofferter totalt",
+          "carryon_bag": "Antall håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
           "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
@@ -680,16 +701,18 @@
           "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)",
           "watch_priority": "Søkeprioritet",
           "adaptive_polling": "Tilpass søkeintervallet automatisk",
-          "quiet_hours": "Ingen varsler i stilleperioden",
+          "quiet_hours": "Stilleperiode uten varsler",
           "quiet_start": "Stilleperiode fra",
           "quiet_end": "Stilleperiode til",
-          "record_alert": "Varsle om ny observert prisrekord",
+          "record_alert": "Varsle om ny prisrekord",
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
           "max_stops": "Maks mellomlandinger per vei (-1 = alle)",
           "max_flight_minutes": "Maks reisetid per vei i minutter (0 = av)",
           "airline_include": "Tillatte markedsførende flyselskap (IATA, komma)",
-          "airline_exclude": "Ekskluderte markedsførende flyselskap (IATA, komma)"
+          "airline_exclude": "Ekskluderte markedsførende flyselskap (IATA, komma)",
+          "weekly_digest": "Ukentlig oppsummering",
+          "package_bag_reserve": "Bagasjereserve for hele reisen (kr, eget estimat)"
         },
         "sections": {
           "country_filters": {
@@ -888,7 +911,7 @@
       },
       "travellers": {
         "title": "Reisende og bagasje",
-        "description": "Fyll ut de relevante valgene.",
+        "description": "Velg reisende og ønsket bagasje. Ved pakkereiser må bagasjepris bekreftes hos arrangøren. Egen bagasjereserve er et estimat som legges til budsjettkontrollen, ikke den observerte prisen. Ønsket bagasje uten reserve gir ukjent budsjettstatus.",
         "data": {
           "name": "Navn på reisevarselet",
           "enabled": "Aktiv overvåking",
@@ -916,8 +939,8 @@
           "category": "Ferietype",
           "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
-          "checked_bag": "Innsjekkede kolli totalt",
-          "carryon_bag": "Håndbagasjekolli totalt",
+          "checked_bag": "Antall innsjekkede kofferter totalt",
+          "carryon_bag": "Antall håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
           "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
@@ -939,12 +962,14 @@
           "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)",
           "watch_priority": "Søkeprioritet",
           "adaptive_polling": "Tilpass søkeintervallet automatisk",
-          "quiet_hours": "Ingen varsler i stilleperioden",
+          "quiet_hours": "Stilleperiode uten varsler",
           "quiet_start": "Stilleperiode fra",
           "quiet_end": "Stilleperiode til",
-          "record_alert": "Varsle om ny observert prisrekord",
+          "record_alert": "Varsle om ny prisrekord",
           "daily_digest": "Daglig oppsummering",
-          "digest_hour": "Oppsummering etter klokkeslett (time)"
+          "digest_hour": "Oppsummering etter klokkeslett (time)",
+          "weekly_digest": "Ukentlig oppsummering",
+          "package_bag_reserve": "Bagasjereserve for hele reisen (kr, eget estimat)"
         },
         "sections": {
           "country_filters": {
@@ -1056,8 +1081,8 @@
           "category": "Ferietype",
           "destination_airports": "Destinasjonsflyplasser (velg eller skriv IATA)",
           "suppliers": "Tillatte arrangører (eksakte navn, komma)",
-          "checked_bag": "Innsjekkede kolli totalt",
-          "carryon_bag": "Håndbagasjekolli totalt",
+          "checked_bag": "Antall innsjekkede kofferter totalt",
+          "carryon_bag": "Antall håndbagasjekolli totalt",
           "price_drop_percent": "Varsle ved prisfall mot tidligere 30-dagers median (%, 0 = av)",
           "watch_mode": "Overvåkingsmodus (marked = daglig, uten varsler)",
           "package_pages": "Resultatsider per pakkereiserute (10 tilbud per side)",
@@ -1079,13 +1104,14 @@
           "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)",
           "watch_priority": "Søkeprioritet",
           "adaptive_polling": "Tilpass søkeintervallet automatisk",
-          "quiet_hours": "Ingen varsler i stilleperioden",
+          "quiet_hours": "Stilleperiode uten varsler",
           "quiet_start": "Stilleperiode fra",
           "quiet_end": "Stilleperiode til",
-          "record_alert": "Varsle om ny observert prisrekord",
+          "record_alert": "Varsle om ny prisrekord",
           "daily_digest": "Daglig oppsummering",
           "digest_hour": "Oppsummering etter klokkeslett (time)",
-          "weekly_digest": "Ukentlig oppsummering av dokumenterte prisfall"
+          "weekly_digest": "Ukentlig oppsummering",
+          "package_bag_reserve": "Bagasjereserve for hele reisen (kr, eget estimat)"
         },
         "sections": {
           "country_filters": {
@@ -1173,9 +1199,18 @@
       },
       "review": {
         "title": "Oppsummering før lagring",
-        "description": "{name} · {adults} voksne · {duration} netter · budsjett {budget} NOK ({budget_mode}). Estimert opptil {requests} ordinære forespørsler per døgn ({source}), før kontrollsøk og kvote. Velg Lagre eller rediger en kategori.",
-        "data": {
-          "review_action": "Neste handling"
+        "description": "{name} · {adults} voksne · {duration} netter · budsjett {budget} NOK ({budget_mode}). Estimert opptil {requests} ordinære forespørsler per døgn ({source}), før kontrollsøk og kvote. Velg Lagre reisevarsel eller endre en kategori.",
+        "menu_options": {
+          "save_watch": "Lagre reisevarsel",
+          "general": "Grunninnstillinger",
+          "locations": "Reisemål og flyplasser",
+          "travellers": "Reisende og bagasje",
+          "filters": "Reisefiltre",
+          "climate": "Temperatur på reisemålet",
+          "notifications": "Budsjett og varsling",
+          "date_mode": "Reiseperiode",
+          "hotel_mode": "Hotellsøkemåte",
+          "shared": "Felles standardinnstillinger"
         }
       },
       "shared": {
@@ -1209,6 +1244,12 @@
           "nights": "Minste antall netter",
           "nights_max": "Maks antall netter (0 = samme som minste)"
         }
+      },
+      "save_watch": {
+        "title": "Kontroller innstillingene",
+        "data": {
+          "fix_category": "Velg hva du vil endre"
+        }
       }
     },
     "error": {
@@ -1238,7 +1279,8 @@
       "climate_permission_required": "Bekreft ikke-kommersiell bruk før Open-Meteo aktiveres.",
       "invalid_flight_filter": "Kontroller flyfiltre og flyselskapenes IATA-koder (to tegn).",
       "invalid_quota": "Timegrensen må være lavere enn eller lik døgnets grense.",
-      "confirm_climate_replacement": "Bekreft at tidligere historiske klimakrav skal fjernes."
+      "confirm_climate_replacement": "Bekreft at tidligere historiske klimakrav skal fjernes.",
+      "invalid_baggage": "Kontroller antall bagasjekolli og bagasjereserve."
     },
     "abort": {
       "shared_saved": "Felles standardinnstillinger lagret."
@@ -1318,7 +1360,7 @@
     "watch_priority": {
       "options": {
         "normal": "Normal",
-        "high": "Høy (kan bruke reservert kvote)"
+        "high": "Høy"
       }
     },
     "review_action": {

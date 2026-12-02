@@ -199,13 +199,14 @@ class TravelAssistantCard extends HTMLElement {
     const hist=node("button","Prishistorikk for søket");hist.onclick=()=>this.openHistory("search","Laveste pris i søket");wrap.append(hist);
     if(this.historyView)wrap.append(this.historyPanel());
     const tabs=node("div",undefined,"tabs");
-    for(const [key,label] of [["offers","Tilbud ("+offers.length+")"],["favorites","Favoritter ("+hotels.length+")"]]){
+    for(const [key,label] of [["offers","Tilbud ("+offers.length+")"],["budget","Innenfor budsjett ("+offers.filter(o=>o.budget_match===true).length+")"],["favorites","Favoritter ("+hotels.length+")"]]){
       const tab=node("button",label,(this.tab||"offers")===key?"selected":"");tab.setAttribute("aria-pressed",String((this.tab||"offers")===key));tab.onclick=()=>{this.tab=key;this.render();};tabs.append(tab);
     }
     wrap.append(tabs);
     if(this.error){const err=node("div",this.error,"error");err.setAttribute("role","alert");wrap.append(err);}
     const favoriteTab=this.tab==="favorites";
-    const items=favoriteTab?hotels:[...offers];
+    const items=favoriteTab?hotels:this.tab==="budget"?offers.filter(o=>o.budget_match===true):[...offers];
+    if(!favoriteTab&&Number(price?.attributes.returned_offer_count)>offers.length)wrap.append(node("div","Viser "+offers.length+" av "+price.attributes.returned_offer_count+" observerte tilbud i siste søk.","muted"));
     if(!favoriteTab&&items.length){
       const sort=node("select"),label=node("label","Sorter: ");
       for(const [key,text] of [["price","Laveste pris"],["discount","Største dokumenterte prisfall"],["guest","Gjestevurdering"],["duration","Korteste reisetid"]]){const option=node("option",text);option.value=key;sort.append(option);}
@@ -222,6 +223,7 @@ class TravelAssistantCard extends HTMLElement {
       const body=node("div",undefined,"body");body.append(node("p",hotel.hotel_name||"Hotell","hotel"),node("div",[hotel.destination_name,hotel.country_name,hotel.rating?hotel.rating+" ★":null,hotel.guest_rating?"Gjester "+hotel.guest_rating:null].filter(Boolean).join(" · "),"muted"));
       if(offer){
         body.append(node("div",money(offer.total_price),"price"),node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.number_of_nights+" netter",offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"));
+        if(offer.budget_match===true)body.append(node("div",offer.bag_info?.status==="estimated"?"Innenfor budsjett (estimat)":"Innenfor budsjett","positive"));
         if(offer.room_type)body.append(node("div",offer.room_type,"muted"));
         const fm=offer.flight_metrics||{};
         if(Number.isFinite(fm.duration_minutes))body.append(node("div","Lengste vei: "+Math.floor(fm.duration_minutes/60)+" t "+fm.duration_minutes%60+" min","muted"));
@@ -239,6 +241,7 @@ class TravelAssistantCard extends HTMLElement {
         const bag=offer.bag_info||{};
         if(Number.isFinite(offer.distance_km))body.append(node("div",new Intl.NumberFormat("nb-NO",{maximumFractionDigits:2}).format(offer.distance_km)+" km i luftlinje fra "+offer.distance_reference,"muted"));
         if(offer.travel_type==="hotel")body.append(node("div","Kun hotell · oppgitte skatter og gebyrer medregnet · "+(offer.free_cancellation?"Gratis avbestilling rapportert":"Avbestillingsvilkår må kontrolleres"),"muted"));
+        else if(bag.status==="estimated"||bag.status==="requested_unknown"){body.append(node("div","Ønsket bagasje: "+bag.checked_bags+" innsjekket · "+bag.carryon_bags+" håndbagasje. Ikke bekreftet av arrangør.","muted"));if(bag.status==="estimated")body.append(node("div","Estimert total med din bagasjereserve: "+money(offer.budget_price),"muted"));else body.append(node("div","Totalpris med bagasje ukjent","muted"));}
         else body.append(node("div",bag.status==="included"?"Bagasje medregnet: "+bag.checked_bags+" innsjekket · "+bag.carryon_bags+" håndbagasje · "+money(bag.fee_amount)+" av totalpris":bag.status==="not_requested"?"Ekstra bagasje ikke etterspurt – sjekk billetten":"Bagasje: ukjent – sjekk arrangør","muted"));
         const compare=offer.comparison||{};
         if(compare.new_record)body.append(node("div","Ny laveste observerte pris","positive"));

@@ -27,3 +27,5 @@ type: custom:travel-assistant-overview
 ```
 
 Kortet finner komplette Travel Assistant-sensorgrupper som er synlige for brukeren. Åpne enkeltvarselet, eller bruk pause/duplisering/test mobil som administrator. Duplikater opprettes pauset. Sletting og full konfigurasjon gjøres via HA-integrasjonsoppføringene. Felles API-tall er siste rapporterte maksimum på synlige Restplass-statuser, ikke en sum. Ingen automatisk installasjon av Lovelace-ressursen.
+
+Fra 1.0.20: bruk ressurs `/travel_assistant/travel-assistant-card.js?v=1.0.20` (oppdater eksisterende ressurs, ikke legg til dobbelt). Kortet viser opptil 25 treff og egen fane for budsjett. Bagasjereserve ved pakker er et eget estimat, ikke verifisert tillegg. Alle faktiske priser må kontrolleres på arrangørens side.

@@ -64,3 +64,16 @@ class FormInputTest(unittest.TestCase):
         self.assertEqual(h["sun_hours_min"],0)
         self.assertFalse(h["climate_noncommercial_confirmed"])
         self.assertNotIn("climate",categories("hotel"))
+
+    def test_package_baggage_budget(self):
+        from travel_assistant.search import matching,budget_price,baggage_info,DEFAULTS
+        offer={"total_price":19000,"number_of_nights":7}
+        c={**DEFAULTS,"budget":21000,"checked_bag":2}
+        self.assertIsNone(budget_price(offer,c))
+        self.assertFalse(matching(offer,c))
+        c["package_bag_reserve"]=1500
+        self.assertEqual(budget_price(offer,c),20500)
+        self.assertTrue(matching(offer,c))
+        self.assertEqual(baggage_info(offer,c)["status"],"estimated")
+        c["package_bag_reserve"]=2500
+        self.assertFalse(matching(offer,c))
