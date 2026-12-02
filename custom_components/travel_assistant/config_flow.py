@@ -104,7 +104,10 @@ def schema(values,hass):
             field("water_temperature"):selector.NumberSelector(selector.NumberSelectorConfig(min=0,max=40,step=1,unit_of_measurement="°C",mode=selector.NumberSelectorMode.BOX)),
             field("centre"):number(-1,100000),field("airport_distance"):number(-1,1000),
             field("package_pages"):number(1,10),
-            field("category"):select(["any","SUNBATH","CITY","SKI","EXOTIC"],"category"),
+            field("category"):selector.SelectSelector(selector.SelectSelectorConfig(options=[
+                {"value":key,"label":label} for key,label in zip(
+                    ("any","SUNBATH","CITY","SKI","EXOTIC"),
+                    ("Alle","Sol og strand","Storby","Ski","Eksotisk") if str(getattr(hass.config,"language","en")).lower().replace("_","-").split("-")[0] in ("nb","no","nn") else ("Any","Sun and beach","City","Ski","Exotic"))])) ,
             vol.Required("country_filters"):section(vol.Schema(dict([location_field("excluded_countries",country_options())])),{"collapsed":True}),
         })
     if values.get("favorite_hotel_key"):

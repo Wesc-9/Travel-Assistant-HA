@@ -1399,15 +1399,6 @@
         "rolling_departure": "Legacy rolling departure window"
       }
     },
-    "category": {
-      "options": {
-        "any": "Any",
-        "SUNBATH": "Sun and beach",
-        "CITY": "City",
-        "SKI": "Ski",
-        "EXOTIC": "Exotic"
-      }
-    },
     "travel_type": {
       "options": {
         "package": "Flight + hotel",

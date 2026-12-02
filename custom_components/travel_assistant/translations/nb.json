@@ -1399,15 +1399,6 @@
         "rolling_departure": "Tidligere rullerende avreiseperiode"
       }
     },
-    "category": {
-      "options": {
-        "any": "Alle",
-        "SUNBATH": "Sol og bad",
-        "CITY": "Storby",
-        "SKI": "Ski",
-        "EXOTIC": "Eksotisk"
-      }
-    },
     "travel_type": {
       "options": {
         "package": "Fly + hotell",
