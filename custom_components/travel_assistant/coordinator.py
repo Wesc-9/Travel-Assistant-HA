@@ -11,6 +11,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .flight import FLIGHT_URL, parse_flights
 from .hotel import parse_hotels
+from .climate import active as climate_active, matches as climate_matches
 from .hybrid import enabled as hybrid_enabled, schedule, advance
 from .locations import AIRPORTS, selected_codes
 from .request_pool import DeferredSearch
@@ -39,6 +40,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.last_success = None
         self.pool=hass.data[DOMAIN]["_pool"]
         self.hotel_client=hass.data[DOMAIN]["_hotel_client"]
+        self.climate_client=hass.data[DOMAIN]["_climate"]
         self.last_search_stats={}
         self.route_cursor=0
         self.hybrid_cursors={}
@@ -114,6 +116,9 @@ class TravelCoordinator(DataUpdateCoordinator):
     async def _search(self, qs, today, fresh=False):
         combined = {}
         completed=0
+        climate_unknown=0
+        climate_budget=[0 if fresh else 3,set()]
+        require_climate=climate_active(self.settings)
         if not fresh:
             self.offer_queries={}
         hybrid=not fresh and hybrid_enabled(self.settings)
@@ -152,6 +157,17 @@ class TravelCoordinator(DataUpdateCoordinator):
                     continue
                 if not satisfies_filters(offer, self.settings, today):
                     continue
+                if require_climate:
+                    try:
+                        climate=await self.climate_client.evaluate(offer,today,climate_budget)
+                    except (ClientError,OSError,ValueError,asyncio.TimeoutError):
+                        climate=None
+                    if climate is None:
+                        climate_unknown+=1
+                        continue
+                    if not climate_matches(climate,self.settings):
+                        continue
+                    offer["climate"]=climate
                 offer["bag_info"] = baggage_info(offer,self.settings)
                 key = identity(offer)
                 offer["history_key"] = key
@@ -172,6 +188,9 @@ class TravelCoordinator(DataUpdateCoordinator):
             self.last_search_stats={"routes_completed":completed,"routes_total":len(qs)}
             if qs:
                 self.route_cursor=(self.route_cursor+completed)%len(qs)
+        if not fresh:
+            self.last_search_stats["climate_unverified"]=climate_unknown
+            self.last_search_stats["climate_source"]=self.settings.get("climate_source","provider")
         if completed==0 and qs:
             if hybrid and sum(failed_groups.values()):
                 raise UpdateFailed("All attempted hybrid routes failed")
@@ -203,6 +222,8 @@ class TravelCoordinator(DataUpdateCoordinator):
             return {"status": "paused", "offers": [], "matches": []}
         if self.settings.get("travel_type")=="hotel" and not self.settings.get("hotel_storage_confirmed"):
             return {"status":"paused","offers":[],"matches":[]}
+        if climate_active(self.settings) and not self.settings.get("climate_noncommercial_confirmed"):
+            return {"status":"paused","offers":[],"matches":[]}
         qs = queries(self.settings, today)
         if not qs:
             return {"status": "expired", "offers": [], "matches": []}
@@ -211,8 +232,9 @@ class TravelCoordinator(DataUpdateCoordinator):
             self.comparisons = {}
             await self._compare(offers,today)
             hybrid=self.last_search_stats.get("hybrid",False)
-            complete=self.last_search_stats["routes_completed"]==self.last_search_stats["routes_total"]
-            broad_complete=hybrid and self.last_search_stats["broad_total"]>0 and self.last_search_stats["broad_completed"]==self.last_search_stats["broad_total"]
+            climate_complete=not self.last_search_stats.get("climate_unverified",0)
+            complete=climate_complete and self.last_search_stats["routes_completed"]==self.last_search_stats["routes_total"]
+            broad_complete=climate_complete and hybrid and self.last_search_stats["broad_total"]>0 and self.last_search_stats["broad_completed"]==self.last_search_stats["broad_total"]
             # The aggregated history for hybrid searches uses only the stable broad Norway sample.
             summary_offers=self.broad_offers if hybrid else None
             candidates = [o for o in offers if self.alert_eligible(o,today)]
@@ -265,7 +287,10 @@ class TravelCoordinator(DataUpdateCoordinator):
         bag_text=(f"Bagasje medregnet: {bag['checked_bags']} innsjekket, {bag['carryon_bags']} håndbagasje; {bag['fee_amount']} kr av totalprisen." if bag.get("status")=="included" else "Ekstra bagasje ikke etterspurt i søket." if bag.get("status")=="not_requested" else "Bagasje: ukjent, sjekk arrangør.")
         if offer.get("travel_type")=="hotel":
             bag_text="Kun hotell. Rapportert pris inkluderer oppgitte skatter og gebyrer; sjekk bestillingssiden."
-        if type(offer.get("temp_air_day")) in (int,float):
+        climate=offer.get("climate")
+        if climate:
+            bag_text+=f" Historisk klima i reiseperioden ({climate['baseline_start']}–{climate['baseline_end']}): {climate['day_c']:.1f} °C dag, {climate['night_c']:.1f} °C natt, {climate['sun_hours']:.1f} t sol/dag."
+        elif type(offer.get("temp_air_day")) in (int,float):
             bag_text+=f" Forventet dagtemperatur (Restplass): {offer['temp_air_day']} °C."
         if type(offer.get("temp_water")) in (int,float):
             bag_text+=f" Forventet badetemperatur (Restplass): {offer['temp_water']} °C."

@@ -20,12 +20,14 @@ from .const import DOMAIN, PLATFORMS
 from .coordinator import TravelCoordinator
 from .request_pool import RequestPool
 from .hotel_client import HotelClient
+from .climate_client import ClimateClient
 from aiohttp import ClientTimeout
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 async def async_setup(hass, config):
     shared=hass.data.setdefault(DOMAIN,{})
     shared["_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=30))
+    shared["_climate"]=ClimateClient(RequestPool(async_get_clientsession(hass),ClientTimeout(total=40),ttl=0,hour_limit=4,day_limit=12),Store(hass,1,f"{DOMAIN}.climate_normals"))
     shared["_hotel_client"]=HotelClient(async_get_clientsession(hass),Store(hass,1,f"{DOMAIN}.hotel_quota"))
     shared["_hotelmonitor_pool"]=RequestPool(async_get_clientsession(hass),ClientTimeout(total=20),hour_limit=10,day_limit=30)
     policy_store=Store(hass,1,f"{DOMAIN}.archive_policy")

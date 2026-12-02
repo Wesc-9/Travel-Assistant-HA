@@ -5,6 +5,7 @@ import json
 import re
 from urllib.parse import urlsplit
 from .locations import selected_codes, origin_airports, flight_destinations
+from .climate import validate_climate, historical
 
 URL = "https://www.restplass.no/services/charter/api_search"
 FEATURES = ("ac", "adultsonly", "apartment", "bar", "childspool", "gym", "heatedpool", "kidsclub", "pool", "seaview", "restaurant", "spa")
@@ -47,9 +48,7 @@ def notify_services(c):
     return list(dict.fromkeys(x.strip() for x in c.get("notify_service", "").split(",") if x.strip()))
 
 def validate(config, today):
-    low,high=config.get("temperature",0),config.get("temperature_max",0)
-    if any(type(x) not in (int,float) or not 0<=x<=50 for x in (low,high)) or (high and low>high):
-        raise ValueError("invalid_temperature")
+    validate_climate(config)
     if config.get("travel_type")=="hotel":
         from .hotel import validate_hotel
         validate_hotel(config,today)
@@ -118,7 +117,7 @@ def queries(c, today):
         base.update(days_min=lo, days_max=hi)
     if c.get("category", "any") != "any":
         base["category"] = c["category"]
-    for key, val in (("destination_name", c["destination"].strip()), ("hotel_name", c["hotel"].strip()), ("rating", c["stars"]), ("guest_rating", c["guest_rating"]), ("temp_air_day_min", c["temperature"]), ("temp_air_day_max", c.get("temperature_max",0)), ("temp_water", c.get("water_temperature", 0))):
+    for key, val in (("destination_name", c["destination"].strip()), ("hotel_name", c["hotel"].strip()), ("rating", c["stars"]), ("guest_rating", c["guest_rating"]), ("temp_air_day_min", 0 if historical(c) else c["temperature"]), ("temp_air_day_max", 0 if historical(c) else c.get("temperature_max",0)), ("temp_water", c.get("water_temperature", 0))):
         if val:
             base[key] = val
     if c["board"] != "any":
@@ -254,11 +253,11 @@ def satisfies_filters(offer, c, today):
     excluded=codes(c.get("excluded_countries",""),2)
     if excluded != [""] and (not offer.get("country_code") or offer["country_code"] in excluded):
         return False
-    for key, threshold in (("rating", c["stars"]), ("guest_rating", c["guest_rating"]), ("temp_air_day", c["temperature"]), ("temp_water", c.get("water_temperature", 0))):
+    for key, threshold in (("rating", c["stars"]), ("guest_rating", c["guest_rating"]), ("temp_air_day", 0 if historical(c) else c["temperature"]), ("temp_water", c.get("water_temperature", 0))):
         value = offer.get(key)
         if threshold and (type(value) not in (int, float) or value < threshold):
             return False
-    if c.get("temperature_max",0):
+    if not historical(c) and c.get("temperature_max",0):
         value=offer.get("temp_air_day")
         if type(value) not in (int,float) or not -90<=value<=c["temperature_max"]:
             return False

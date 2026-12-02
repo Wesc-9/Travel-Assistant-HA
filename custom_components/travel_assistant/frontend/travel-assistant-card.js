@@ -161,6 +161,7 @@ class TravelAssistantCard extends HTMLElement {
     if(diag.watch_mode==="market")wrap.append(node("div","Daglig markedsovervåking · ingen prisvarsler","muted"));
     if(diag.hybrid){wrap.append(node("div","Hele Norge: "+diag.broad_completed+" / "+diag.broad_total+" brede søk · prioriterte: "+diag.priority_completed+" / "+diag.priority_total+" · detalj: "+diag.detail_completed+" / "+diag.detail_total+" i denne kjøringen","muted"));wrap.append(node("div","Søkehistorikken viser bredt Norge-søk; enkeltpriser inkluderer roterende detaljsøk.","muted"));}
     else if(Number.isFinite(diag.routes_total))wrap.append(node("div",(diag.routes_completed||0)+" av "+diag.routes_total+" søkeforespørsler kontrollert","muted"));
+    if(diag.climate_unverified>0)wrap.append(node("div",diag.climate_unverified+" treff mangler kontrollert klimagrunnlag i denne kjøringen og er utelatt.","muted"));
     if(diag.failed_routes>0)wrap.append(node("div",diag.failed_routes+" forespørsler feilet i denne kjøringen; øvrige treff beholdes.","muted"));
     if(Number.isFinite(diag.requests_last_day))wrap.append(node("div","Felles API-bruk: "+diag.requests_last_day+" / "+diag.day_limit+" siste 24 timer · "+diag.cache_hits+" gjenbrukte søk","muted"));
     if(Number.isFinite(diag.hotel_requests_31d))wrap.append(node("div","Hotell-API: "+diag.hotel_requests_31d+" / "+diag.hotel_local_limit+" siste 31 dager · leverandørkvote "+(diag.hotel_provider_remaining??"ukjent"),"muted"));
@@ -198,7 +199,9 @@ class TravelAssistantCard extends HTMLElement {
       if(offer){
         body.append(node("div",money(offer.total_price),"price"),node("div",[offer.departure_date?.slice(0,10),offer.return_date?.slice(0,10),offer.number_of_nights+" netter",offer.origin_airport_code,offer.supplier_name].filter(Boolean).join(" · "),"muted"));
         if(offer.room_type)body.append(node("div",offer.room_type,"muted"));
-        if(Number.isFinite(offer.temp_air_day))body.append(node("div","Forventet dagtemperatur: "+offer.temp_air_day+" °C (Restplass)","muted"));
+        const climate=offer.climate;
+        if(climate){body.append(node("div",[climate.day_c.toFixed(1)+" °C dag",climate.night_c.toFixed(1)+" °C natt",climate.sun_hours.toFixed(1)+" t sol/dag",climate.precip_mm.toFixed(1)+" mm/dag"].join(" · "),"muted"),node("div","Historisk klima for reiseperioden · Open-Meteo / ERA5 "+climate.baseline_start+"–"+climate.baseline_end,"muted"));}
+        else if(Number.isFinite(offer.temp_air_day))body.append(node("div","Forventet dagtemperatur: "+offer.temp_air_day+" °C (Restplass)","muted"));
         if(Number.isFinite(offer.temp_water))body.append(node("div","Forventet badetemperatur: "+offer.temp_water+" °C (Restplass)","muted"));
         const bag=offer.bag_info||{};
         if(Number.isFinite(offer.distance_km))body.append(node("div",new Intl.NumberFormat("nb-NO",{maximumFractionDigits:2}).format(offer.distance_km)+" km i luftlinje fra "+offer.distance_reference,"muted"));

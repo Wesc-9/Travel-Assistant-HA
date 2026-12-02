@@ -62,7 +62,12 @@
           "hotel_center": "Pin reference place on map (nearby only)",
           "hotel_radius_km": "Maximum straight-line distance (nearby only)",
           "origin_countries": "Departure countries – include every catalog airport",
-          "temperature_max": "Maximum expected daytime temperature (0 = off)"
+          "temperature_max": "Maximum expected daytime temperature (0 = off)",
+          "climate_source": "Climate source",
+          "climate_noncommercial_confirmed": "I confirm non-commercial Open-Meteo use and destination coordinate lookup",
+          "night_temperature": "Minimum typical nighttime temperature (-99 = off, historical)",
+          "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
+          "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)"
         }
       }
     },
@@ -86,7 +91,11 @@
       "airport_country_conflict": "Destination airports must belong to selected countries.",
       "country_airports_missing": "No catalog airports for this country. Use manual airport codes without the country selection.",
       "too_many_group_routes": "Maximum 600 combinations including pages. Split the search.",
-      "invalid_temperature": "Minimum temperature cannot exceed maximum."
+      "invalid_temperature": "Minimum temperature cannot exceed maximum.",
+      "invalid_climate": "Check temperature bounds and other climate settings.",
+      "climate_unsupported": "Climate filters are not supported for flight-only searches yet.",
+      "climate_historical_required": "Select historical climate for these filters.",
+      "climate_permission_required": "Confirm non-commercial use before enabling Open-Meteo."
     },
     "abort": {
       "already_configured": "This favorite already has a separate watch.",
@@ -149,7 +158,12 @@
           "hotel_center": "Pin reference place on map (nearby only)",
           "hotel_radius_km": "Maximum straight-line distance (nearby only)",
           "origin_countries": "Departure countries – include every catalog airport",
-          "temperature_max": "Maximum expected daytime temperature (0 = off)"
+          "temperature_max": "Maximum expected daytime temperature (0 = off)",
+          "climate_source": "Climate source",
+          "climate_noncommercial_confirmed": "I confirm non-commercial Open-Meteo use and destination coordinate lookup",
+          "night_temperature": "Minimum typical nighttime temperature (-99 = off, historical)",
+          "sun_hours_min": "Minimum daily sunshine hours (0 = off, historical)",
+          "precipitation_max": "Maximum mean daily precipitation (-1 = off, historical)"
         }
       }
     },
@@ -173,7 +187,11 @@
       "airport_country_conflict": "Destination airports must belong to selected countries.",
       "country_airports_missing": "No catalog airports for this country. Use manual airport codes without the country selection.",
       "too_many_group_routes": "Maximum 600 combinations including pages. Split the search.",
-      "invalid_temperature": "Minimum temperature cannot exceed maximum."
+      "invalid_temperature": "Minimum temperature cannot exceed maximum.",
+      "invalid_climate": "Check temperature bounds and other climate settings.",
+      "climate_unsupported": "Climate filters are not supported for flight-only searches yet.",
+      "climate_historical_required": "Select historical climate for these filters.",
+      "climate_permission_required": "Confirm non-commercial use before enabling Open-Meteo."
     }
   },
   "selector": {
@@ -244,6 +262,12 @@
         "name": "Named hotel",
         "city": "City or destination",
         "nearby": "Near a place – map and radius"
+      }
+    },
+    "climate_source": {
+      "options": {
+        "provider": "Restplass expected temperature (no separate hotel climate)",
+        "historical": "Open-Meteo – historical climate for travel period"
       }
     }
   },

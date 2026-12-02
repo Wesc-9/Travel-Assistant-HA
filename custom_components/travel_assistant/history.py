@@ -12,8 +12,13 @@ def scope_key(config):
     # Changing price limits, notification settings or the polling interval does not change the compared product.
     skip={"name","enabled","budget","budget_mode","interval","notify_service","price_drop_percent","watch_mode","hotel_api_key","hotel_storage_confirmed"}
     keys={k:v for k,v in config.items() if k not in skip}
-    if not keys.get("temperature_max"):
-        keys.pop("temperature_max",None)
+    from .climate import SETTINGS as CLIMATE_SETTINGS
+    keys.pop("climate_noncommercial_confirmed",None)
+    if keys.get("climate_source","provider")=="provider":
+        keys.pop("climate_source",None)
+    for k,v in CLIMATE_SETTINGS.items():
+        if k!="temperature" and keys.get(k,v)==v:
+            keys.pop(k,None)
     from .hybrid import enabled as hybrid_enabled
     if hybrid_enabled(config):
         keys["search_sampling"]="norway_broad_v1"

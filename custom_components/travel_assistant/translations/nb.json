@@ -62,7 +62,12 @@
           "hotel_center": "Velg referansested på kartet (kun nærhetssøk)",
           "hotel_radius_km": "Maks avstand i luftlinje (kun nærhetssøk)",
           "origin_countries": "Avreiseland – inkluder alle flyplasser i katalogen",
-          "temperature_max": "Maksimum forventet dagtemperatur (0 = av)"
+          "temperature_max": "Maksimum forventet dagtemperatur (0 = av)",
+          "climate_source": "Klimagrunnlag",
+          "climate_noncommercial_confirmed": "Jeg bekrefter ikke-kommersiell bruk av Open-Meteo og godtar oppslag av reisemålets koordinater",
+          "night_temperature": "Minimum typisk nattemperatur (-99 = av, historisk)",
+          "sun_hours_min": "Minimum soltimer per dag (0 = av, historisk)",
+          "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)"
         }
       }
     },
@@ -86,7 +91,11 @@
       "airport_country_conflict": "Destinasjonsflyplassene må tilhøre valgte land.",
       "country_airports_missing": "Landet mangler flyplasser i katalogen. Bruk manuelle flyplasskoder uten landvalg.",
       "too_many_group_routes": "Maks 600 kombinasjoner inkludert resultatsider. Del opp søket.",
-      "invalid_temperature": "Minimumstemperaturen kan ikke være høyere enn maksimum."
+      "invalid_temperature": "Minimumstemperaturen kan ikke være høyere enn maksimum.",
+      "invalid_climate": "Kontroller temperaturgrensene og øvrige klimaverdier.",
+      "climate_unsupported": "Klima er foreløpig ikke støttet for kun fly.",
+      "climate_historical_required": "Velg historisk klimagrunnlag for disse filtrene.",
+      "climate_permission_required": "Bekreft ikke-kommersiell bruk før Open-Meteo aktiveres."
     },
     "abort": {
       "already_configured": "Dette favoritthotellet har allerede et eget varsel.",
@@ -149,7 +158,12 @@
           "hotel_center": "Velg referansested på kartet (kun nærhetssøk)",
           "hotel_radius_km": "Maks avstand i luftlinje (kun nærhetssøk)",
           "origin_countries": "Avreiseland – inkluder alle flyplasser i katalogen",
-          "temperature_max": "Maksimum forventet dagtemperatur (0 = av)"
+          "temperature_max": "Maksimum forventet dagtemperatur (0 = av)",
+          "climate_source": "Klimagrunnlag",
+          "climate_noncommercial_confirmed": "Jeg bekrefter ikke-kommersiell bruk av Open-Meteo og godtar oppslag av reisemålets koordinater",
+          "night_temperature": "Minimum typisk nattemperatur (-99 = av, historisk)",
+          "sun_hours_min": "Minimum soltimer per dag (0 = av, historisk)",
+          "precipitation_max": "Maks gjennomsnittlig nedbør per dag (-1 = av, historisk)"
         }
       }
     },
@@ -173,7 +187,11 @@
       "airport_country_conflict": "Destinasjonsflyplassene må tilhøre valgte land.",
       "country_airports_missing": "Landet mangler flyplasser i katalogen. Bruk manuelle flyplasskoder uten landvalg.",
       "too_many_group_routes": "Maks 600 kombinasjoner inkludert resultatsider. Del opp søket.",
-      "invalid_temperature": "Minimumstemperaturen kan ikke være høyere enn maksimum."
+      "invalid_temperature": "Minimumstemperaturen kan ikke være høyere enn maksimum.",
+      "invalid_climate": "Kontroller temperaturgrensene og øvrige klimaverdier.",
+      "climate_unsupported": "Klima er foreløpig ikke støttet for kun fly.",
+      "climate_historical_required": "Velg historisk klimagrunnlag for disse filtrene.",
+      "climate_permission_required": "Bekreft ikke-kommersiell bruk før Open-Meteo aktiveres."
     }
   },
   "selector": {
@@ -244,6 +262,12 @@
         "name": "Bestemt hotell",
         "city": "By eller reisemål",
         "nearby": "Nær et sted – kart og radius"
+      }
+    },
+    "climate_source": {
+      "options": {
+        "provider": "Restplass – forventet temperatur (ingen separat klimakilde for hotell)",
+        "historical": "Open-Meteo – historisk klima for reiseperioden"
       }
     }
   },

@@ -7,6 +7,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .search import DEFAULTS, FEATURES, BOARDS, validate, notify_services
 from .locations import airport_options, country_options, selected_codes, canonical_codes
+from .climate import SETTINGS as CLIMATE_SETTINGS
 
 def defaults():
     today=dt_util.now().date()
@@ -22,6 +23,12 @@ def schema(values):
         return vol.Optional(k,default=values.get(k,""))
     def number(low,high):
         return vol.All(vol.Coerce(int),vol.Range(min=low,max=high))
+    def climate_fields():
+        def climate_slider(k,low,high,unit):
+            return (vol.Required(k,default=values.get(k,CLIMATE_SETTINGS[k])),selector.NumberSelector(selector.NumberSelectorConfig(min=low,max=high,step=1,unit_of_measurement=unit,mode=selector.NumberSelectorMode.SLIDER)))
+        return {vol.Required("climate_source",default=values.get("climate_source","provider")):select(["provider","historical"],"climate_source"),
+                vol.Required("climate_noncommercial_confirmed",default=values.get("climate_noncommercial_confirmed",False)):bool,
+                **dict([climate_slider("temperature",0,50,"°C"),climate_slider("temperature_max",0,50,"°C"),climate_slider("night_temperature",-99,40,"°C"),climate_slider("sun_hours_min",0,24,"h"),climate_slider("precipitation_max",-1,100,"mm")])}
     if values.get("travel_type")=="hotel":
         from .hotel import HOTEL_FEATURES, search_mode
         location_field=vol.Optional("hotel_center",default=values["hotel_center"]) if values.get("hotel_center") else vol.Optional("hotel_center")
@@ -34,7 +41,7 @@ def schema(values):
             vol.Required("hotel_radius_km",default=values.get("hotel_radius_km",2)):selector.NumberSelector(selector.NumberSelectorConfig(min=.5,max=50,step=.5,unit_of_measurement="km",mode=selector.NumberSelectorMode.SLIDER)),
             field("start"):selector.DateSelector(),field("end"):selector.DateSelector(),
             field("adults"):number(1,8),optional("hotel_children_ages"):str,field("stars"):number(0,5),field("guest_rating"):vol.All(vol.Coerce(float),vol.Range(min=0,max=10)),
-            field("features"):select(HOTEL_FEATURES,"features",True),vol.Required("hotel_free_cancellation",default=values.get("hotel_free_cancellation",False)):bool,
+            field("features"):select(HOTEL_FEATURES,"features",True),**climate_fields(),vol.Required("hotel_free_cancellation",default=values.get("hotel_free_cancellation",False)):bool,
             field("budget"):number(1,10000000),field("budget_mode"):select(["total","per_person","per_night"],"budget_mode"),
             field("price_drop_percent"):number(0,90),field("interval"):number(1440,10080),optional("notify_service"):str})
     def location_field(key,options):
@@ -61,8 +68,7 @@ def schema(values):
             field("stars"):number(0,5),field("guest_rating"):vol.All(vol.Coerce(float),vol.Range(min=0,max=10)),
             field("board"):select(BOARDS,"board"),field("features"):select(FEATURES,"features",True),
             field("beach"):number(-1,100000),
-            field("temperature"):selector.NumberSelector(selector.NumberSelectorConfig(min=0,max=50,step=1,unit_of_measurement="°C",mode=selector.NumberSelectorMode.SLIDER)),
-            vol.Required("temperature_max",default=values.get("temperature_max",0)):selector.NumberSelector(selector.NumberSelectorConfig(min=0,max=50,step=1,unit_of_measurement="°C",mode=selector.NumberSelectorMode.SLIDER)),
+            **climate_fields(),
             field("water_temperature"):selector.NumberSelector(selector.NumberSelectorConfig(min=0,max=40,step=1,unit_of_measurement="°C",mode=selector.NumberSelectorMode.SLIDER)),
             field("centre"):number(-1,100000),field("airport_distance"):number(-1,1000),
             field("package_pages"):number(1,3),
@@ -82,7 +88,7 @@ def errors_for(hass,data):
     try:
         validate(data,dt_util.now().date())
     except ValueError as exc:
-        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature") else "invalid_dates"}
+        return {"base":str(exc) if str(exc) in ("invalid_codes","too_many_routes","invalid_dates","invalid_name","invalid_notify","invalid_nights","unsupported_type","invalid_mode","too_many_pages","hotel_access_required","invalid_hotel_ages","invalid_hotel_interval","invalid_hotel_features","invalid_hotel_search_mode","hotel_name_required","hotel_radius_required","airport_country_conflict","country_airports_missing","too_many_group_routes","invalid_temperature","invalid_climate","climate_unsupported","climate_historical_required","climate_permission_required") else "invalid_dates"}
     if any(not hass.services.has_service("notify",service) for service in notify_services(data)):
         return {"base":"invalid_notify"}
     return {}
