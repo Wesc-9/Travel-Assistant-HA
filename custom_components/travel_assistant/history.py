@@ -4,7 +4,7 @@ from statistics import median
 import hashlib
 import json
 
-PERIODS=(7,30,90,180,365)
+PERIODS=(7,30,90,180,365,1825)
 MAX_SERIES=500
 ALERT_MIN_DAYS=3
 

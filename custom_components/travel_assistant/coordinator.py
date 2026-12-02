@@ -2,6 +2,7 @@
 import asyncio
 from datetime import timedelta
 import logging
+import sqlite3
 from aiohttp import ClientError, ClientTimeout
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -9,7 +10,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .flight import FLIGHT_URL, parse_flights
-from .history import PriceHistory, scope_key
+from .history import scope_key
+from .archive import Archive
 from .search import baggage_info
 from .search import URL, queries, parse, identity, satisfies_filters, matching, total_budget, notify_services, DEFAULTS
 
@@ -22,7 +24,10 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.sent = {}
         self.history_store = Store(hass, 1, f"{DOMAIN}.history.{entry.entry_id}")
-        self.history = PriceHistory()
+        self.archive = Archive(hass.config.path("travel_assistant_prices.sqlite3"))
+        self.history_error = False
+        self.database_bytes = None
+        self.comparisons = {}
         self.history_scope = scope_key(self.settings)
         self.favorites = {}
         self.favorite_store = Store(hass, 1, f"{DOMAIN}.favorites.{entry.entry_id}")
@@ -36,10 +41,19 @@ class TravelCoordinator(DataUpdateCoordinator):
         if isinstance(data, dict):
             self.sent = data.get("sent", {}) if isinstance(data.get("sent"), dict) else {}
 
-        self.history = PriceHistory(await self.history_store.async_load())
+        try:
+            await self.hass.async_add_executor_job(self.archive.initialize)
+            legacy = await self.history_store.async_load()
+            await self.hass.async_add_executor_job(self.archive.migrate,self.entry.entry_id,legacy,dt_util.now().date())
+            self.database_bytes = await self.hass.async_add_executor_job(self.archive.size)
+        except (sqlite3.Error,OSError):
+            self.history_error=True
+            _LOGGER.exception("Price archive unavailable; price-limit alerts remain active")
         favorites = await self.favorite_store.async_load()
         if isinstance(favorites, dict):
             self.favorites = {k:v for k,v in favorites.items() if isinstance(k,str) and isinstance(v,dict)}
+        if not self.history_error:
+            await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,list(self.favorites))
 
     async def async_toggle_favorite(self, key):
         async with self.favorite_lock:
@@ -57,6 +71,11 @@ class TravelCoordinator(DataUpdateCoordinator):
                 favorites[key] = {k:offer[k] for k in ("hotel_name","country_name","country_code","destination_name","hotel_image","rating","guest_rating") if k in offer}
             await self.favorite_store.async_save(favorites)
             self.favorites = favorites
+            try:
+                await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,list(favorites))
+            except (sqlite3.Error,OSError):
+                self.history_error=True
+                _LOGGER.exception("Could not synchronize archive favorite protection")
             self.async_update_listeners()
 
     async def _fetch(self, q):
@@ -84,7 +103,16 @@ class TravelCoordinator(DataUpdateCoordinator):
 
     def alert_eligible(self,offer,today):
         key=identity(offer)
-        return (matching(offer,self.settings) or self.history.qualifies(self.history_scope,key,today,offer["total_price"],self.settings["price_drop_percent"])) and offer["total_price"] < self.sent.get(self.alert_key(offer),float("inf"))
+        drop = self.comparisons.get(key,{}).get("discount_percent")
+        return (matching(offer,self.settings) or (self.settings["price_drop_percent"] and drop is not None and drop>=self.settings["price_drop_percent"])) and offer["total_price"] < self.sent.get(self.alert_key(offer),float("inf"))
+
+    async def _compare(self,offers,today):
+        try:
+            self.comparisons.update(await self.hass.async_add_executor_job(self.archive.comparisons,self.history_scope,self.settings,offers,today))
+        except (sqlite3.Error,OSError):
+            self.history_error=True
+            self.comparisons.clear()
+            _LOGGER.exception("Price comparison unavailable")
 
     async def _async_update_data(self):
         today = dt_util.now().date()
@@ -95,6 +123,8 @@ class TravelCoordinator(DataUpdateCoordinator):
             return {"status": "expired", "offers": [], "matches": []}
         try:
             offers = await self._search(qs, today)
+            self.comparisons = {}
+            await self._compare(offers,today)
             candidates = [o for o in offers if self.alert_eligible(o,today)]
             if candidates:
                 # Re-query only the applicable origin/country combination, once.
@@ -107,18 +137,26 @@ class TravelCoordinator(DataUpdateCoordinator):
                     except (ClientError, asyncio.TimeoutError, ValueError, UpdateFailed) as exc:
                         _LOGGER.warning("Travel alert could not be rechecked: %s", type(exc).__name__)
                     else:
+                        await self._compare(verified,today)
                         confirmed = next((o for o in verified if identity(o) == identity(candidate) and self.alert_eligible(o,today)), None)
                         if confirmed:
                             await self._alert(confirmed)
                             offers = [confirmed if identity(o)==identity(confirmed) else o for o in offers]
                             offers.sort(key=lambda o:o["total_price"])
             for offer in offers:
-                offer["comparison"] = self.history.compare(self.history_scope,identity(offer),today,offer["total_price"])
-            self.history.record(self.history_scope,{identity(o):o["total_price"] for o in offers},today)
+                offer["comparison"] = self.comparisons.get(identity(offer),{})
             try:
-                await self.history_store.async_save(self.history.series)
-            except Exception:
-                _LOGGER.exception("Unable to persist price history")
+                if self.history_error:
+                    await self.hass.async_add_executor_job(self.archive.initialize)
+                    legacy=await self.history_store.async_load()
+                    await self.hass.async_add_executor_job(self.archive.migrate,self.entry.entry_id,legacy,today)
+                    await self.hass.async_add_executor_job(self.archive.set_favorites,self.entry.entry_id,list(self.favorites))
+                await self.hass.async_add_executor_job(self.archive.record,self.history_scope,self.settings,offers,today,dt_util.utcnow().isoformat())
+                self.database_bytes = await self.hass.async_add_executor_job(self.archive.size)
+                self.history_error=False
+            except (sqlite3.Error,OSError):
+                self.history_error=True
+                _LOGGER.exception("Unable to persist price history; check disk space")
             self.last_success = dt_util.utcnow()
             return {"status": "ok", "offers": offers[:10], "favorite_offers": {key: next(o for o in offers if o.get("hotel_key") == key) for key in {o.get("hotel_key") for o in offers} if key}, "matches": [o for o in offers if matching(o, self.settings)], "count": len(offers)}
         except (ClientError, asyncio.TimeoutError, ValueError) as exc:
@@ -129,8 +167,8 @@ class TravelCoordinator(DataUpdateCoordinator):
         title = f"Reisetilbud: {offer['hotel_name']}" if matching(offer,self.settings) else f"Prisfall: {offer['hotel_name']}"
         bag=offer.get("bag_info",{})
         bag_text=(f"Bagasje medregnet: {bag['checked_bags']} innsjekket, {bag['carryon_bags']} håndbagasje; {bag['fee_amount']} kr av totalprisen." if bag.get("status")=="included" else "Ekstra bagasje ikke etterspurt i søket." if bag.get("status")=="not_requested" else "Bagasje: ukjent, sjekk arrangør.")
-        comparison=self.history.compare(self.history_scope,identity(offer),dt_util.now().date(),price)
-        drop_text=f" {comparison['discount_percent']} % mot median av tidligere observerte dagspriser." if comparison["discount_percent"] is not None else ""
+        comparison=self.comparisons.get(identity(offer),{})
+        drop_text=f" {comparison['discount_percent']} % mot median av tidligere observerte dagspriser." if comparison.get("discount_percent") is not None else ""
         budget_label = f"{self.settings['budget']:,} kr per natt" if self.settings["budget_mode"] == "per_night" else f"{total_budget(self.settings):,} kr totalt"
         message = (f"{price:,} kr totalt · {offer['destination_name'] if 'destination_name' in offer else ''} · "
                    f"{offer['departure_date'][:10]} – {offer['return_date'][:10]} · "

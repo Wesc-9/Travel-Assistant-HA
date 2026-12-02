@@ -50,4 +50,4 @@ class TravelSensor(TravelEntity, SensorEntity):
         if self.key != "lowest_price" or not self.coordinator.last_update_success:
             return None
         offers = data.get("offers", [])
-        return {"best_offer": offers[0] if offers else None, "offers": offers, "returned_offer_count": data.get("count", 0), "source": "Restplass.no", "price_type": "observed_api_total", "booking_price_guaranteed": False}
+        return {"history_database_bytes":self.coordinator.database_bytes,"history_status":"error" if self.coordinator.history_error else "ok","best_offer": offers[0] if offers else None, "offers": offers, "returned_offer_count": data.get("count", 0), "source": "Restplass.no", "price_type": "observed_api_total", "booking_price_guaranteed": False}

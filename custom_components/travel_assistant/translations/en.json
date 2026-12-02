@@ -236,6 +236,9 @@
         },
         "days": {
           "name": "Days"
+        },
+        "csv": {
+          "name": "Include CSV"
         }
       }
     }

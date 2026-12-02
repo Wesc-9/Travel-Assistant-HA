@@ -33,4 +33,10 @@ get_price_history:
             - "90"
             - "180"
             - "365"
+            - "1825"
           mode: dropdown
+
+    csv:
+      default: false
+      selector:
+        boolean:

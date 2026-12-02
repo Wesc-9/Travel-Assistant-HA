@@ -40,10 +40,10 @@ class TravelAssistantCard extends HTMLElement {
     close.onclick=()=>{this.historyRequest=(this.historyRequest||0)+1;this.historyView=null;this.render();};
     heading.append(node("strong",view.label),close);panel.append(heading);
     const periods=node("div",undefined,"tabs");
-    for(const days of [7,30,90,180,365]){const b=node("button",days+" d",view.days===days?"selected":"");b.onclick=()=>this.openHistory(view.key,view.label,days);periods.append(b);}
+    for(const days of [7,30,90,180,365,1825]){const b=node("button",days===1825?"5 år":days+" d",view.days===days?"selected":"");b.onclick=()=>this.openHistory(view.key,view.label,days);periods.append(b);}
     panel.append(periods);
     if(view.loading||view.error){panel.append(node("div",view.error||"Henter historikk…","muted"));return panel;}
-    const d=view.data||{}, pts=Array.isArray(d.points)?d.points.filter(p=>Array.isArray(p)&&Number.isFinite(p[1])):[];
+    const d=view.data||{}, weekly=Array.isArray(d.weekly_points)?d.weekly_points:[], pts=[...weekly,...(Array.isArray(d.points)?d.points:[])].filter(p=>Array.isArray(p)&&Number.isFinite(p[1])).sort((a,b)=>a[0].localeCompare(b[0]));
     if(!pts.length){panel.append(node("div","Ingen observerte priser i perioden ennå.","muted"));return panel;}
     panel.append(node("div", "Laveste "+money(d.lowest)+" · Median "+money(d.median)+" · Høyeste "+money(d.highest),"muted"));
     const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -55,7 +55,7 @@ class TravelAssistantCard extends HTMLElement {
       if(previous&&Math.round((stamp-previous.stamp)/86400000)===1){const line=document.createElementNS(svg.namespaceURI,"line");for(const [k,v] of Object.entries({x1:previous.x,y1:previous.y,x2:x,y2:y,stroke:"var(--primary-color)","stroke-width":2}))line.setAttribute(k,v);svg.append(line);}
       const dot=document.createElementNS(svg.namespaceURI,"circle");for(const [k,v] of Object.entries({cx:x,cy:y,r:2.4,fill:"var(--primary-color)"}))dot.setAttribute(k,v);const title=document.createElementNS(svg.namespaceURI,"title");title.textContent=day+" · "+money(price);dot.append(title);svg.append(dot);previous={x,y,stamp};
     }
-    panel.append(svg,node("div",d.days_observed+" observerte dager · "+d.first+" – "+d.last,"muted"),node("div","Kun faktisk observerte dagspriser. Manglende dager fylles ikke inn.","muted"));
+    panel.append(svg,node("div",d.days_observed+" observerte dager · "+(d.weeks_observed||0)+" uker med eldre ukesdata","muted"),node("div","Kun observerte priser. Eldre uker viser ukens laveste pris. Manglende dager fylles ikke inn.","muted"),node("div","Prisrekord: "+money(d.all_time_low)+" · Database: "+(Number.isFinite(d.database_bytes)?(d.database_bytes/1048576).toFixed(1)+" MB":"–"),"muted"));
     return panel;
   }
   render(){

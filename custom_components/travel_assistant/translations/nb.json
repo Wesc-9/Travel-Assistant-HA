@@ -236,6 +236,9 @@
         },
         "days": {
           "name": "Dager"
+        },
+        "csv": {
+          "name": "Inkluder CSV"
         }
       }
     }
