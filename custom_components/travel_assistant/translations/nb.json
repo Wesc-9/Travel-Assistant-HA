@@ -284,7 +284,8 @@
           }
         },
         "data_description": {
-          "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler."
+          "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler.",
+          "origin_countries": "Velg land du faktisk kan reise fra: Norge, Sverige, Danmark og Finland. Valget endrer avreiseland, ikke bare salgsmarked."
         }
       },
       "travellers": {
@@ -640,7 +641,8 @@
       "invalid_schedule": "Bruk HH:MM og minst én time mellom klokkeslettene.",
       "one_daily_search": "Velg ett daglig klokkeslett for hotell- eller markedsmodus.",
       "invalid_budget_persons": "Velg 0 eller et antall som ikke overstiger antall reisende.",
-      "invalid_markets": "Velg opptil fire ekstra salgsmarkeder."
+      "invalid_markets": "Velg opptil fire ekstra salgsmarkeder.",
+      "unsupported_origin_market": "Avreise fra Norge, Sverige, Danmark og Finland støttes. Andre avreiseland er ikke tilkoblet."
     },
     "abort": {
       "already_configured": "Dette favoritthotellet har allerede et eget varsel.",
@@ -924,7 +926,8 @@
           }
         },
         "data_description": {
-          "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler."
+          "notify_service": "Velg én eller flere registrerte Home Assistant-mobiler. Ingen valgt = kun varsel i Home Assistant. Mangler mobilen? Koble Companion-appen til denne HA-instansen og tillat varsler.",
+          "origin_countries": "Velg land du faktisk kan reise fra: Norge, Sverige, Danmark og Finland. Valget endrer avreiseland, ikke bare salgsmarked."
         }
       },
       "travellers": {
@@ -1303,7 +1306,8 @@
       "invalid_schedule": "Bruk HH:MM og minst én time mellom klokkeslettene.",
       "one_daily_search": "Velg ett daglig klokkeslett for hotell- eller markedsmodus.",
       "invalid_budget_persons": "Velg 0 eller et antall som ikke overstiger antall reisende.",
-      "invalid_markets": "Velg opptil fire ekstra salgsmarkeder."
+      "invalid_markets": "Velg opptil fire ekstra salgsmarkeder.",
+      "unsupported_origin_market": "Avreise fra Norge, Sverige, Danmark og Finland støttes. Andre avreiseland er ikke tilkoblet."
     },
     "abort": {
       "shared_saved": "Felles standardinnstillinger lagret."
