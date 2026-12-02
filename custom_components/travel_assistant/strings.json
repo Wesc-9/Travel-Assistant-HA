@@ -72,7 +72,8 @@
           "airline_include": "Allowed marketing airlines (IATA, comma separated)",
           "airline_exclude": "Excluded marketing airlines (IATA, comma separated)",
           "weekly_digest": "Weekly summary",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -89,10 +90,8 @@
       "date_mode": {
         "title": "Travel dates",
         "description": "Choose how to search. No date set searches departures over the next 365 days, subject to provider coverage.",
-        "menu_options": {
-          "dates_exact": "Fixed dates",
-          "dates_fixed": "Date range",
-          "dates_none": "No date set"
+        "data": {
+          "navigation": "Choose action"
         }
       },
       "dates_fixed": {
@@ -103,7 +102,8 @@
           "end": "Latest return",
           "departure_end": "Latest departure (optional)",
           "nights": "Minimum nights",
-          "nights_max": "Maximum nights (0 = same as minimum)"
+          "nights_max": "Maximum nights (0 = same as minimum)",
+          "navigation": "Next or back"
         }
       },
       "dates_rolling": {
@@ -113,7 +113,8 @@
           "lead_days": "Earliest departure in days",
           "horizon_days": "Whole trip within days",
           "nights": "Minimum nights",
-          "nights_max": "Maximum nights (0 = same as minimum)"
+          "nights_max": "Maximum nights (0 = same as minimum)",
+          "navigation": "Next or back"
         }
       },
       "dates_rolling_departure": {
@@ -123,7 +124,8 @@
           "lead_days": "Earliest departure in days",
           "horizon_days": "Latest departure in days",
           "nights": "Minimum nights",
-          "nights_max": "Maximum nights (0 = same as minimum)"
+          "nights_max": "Maximum nights (0 = same as minimum)",
+          "navigation": "Next or back"
         }
       },
       "dates_exact": {
@@ -131,7 +133,8 @@
         "description": "Nights are calculated automatically. For hotels, select check-in and check-out.",
         "data": {
           "start": "Departure / check-in",
-          "end": "Return / check-out"
+          "end": "Return / check-out",
+          "navigation": "Next or back"
         }
       },
       "general": {
@@ -193,7 +196,8 @@
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -266,7 +270,8 @@
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -340,7 +345,8 @@
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
           "weekly_digest": "Weekly summary",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -409,7 +415,8 @@
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
           "replace_historical_climate": "Switch to Restplass and remove previous historical climate requirements",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -485,7 +492,8 @@
           "weekly_digest": "Weekly summary",
           "schedule_mode": "When should searches run?",
           "search_times": "Fixed search times (HH:MM, comma separated)",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -559,7 +567,8 @@
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -576,17 +585,8 @@
       "review": {
         "title": "Review before saving",
         "description": "{name} · {adults} adults · {duration} nights · budget {budget} NOK ({budget_mode}). Estimated up to {requests} ordinary requests per day ({source}), before rechecks and quota. Save travel watch or edit a category.",
-        "menu_options": {
-          "save_watch": "Save travel watch",
-          "general": "General",
-          "locations": "Destinations and airports",
-          "travellers": "Travelers and baggage",
-          "filters": "Travel filters",
-          "climate": "Destination temperature",
-          "notifications": "Budget and notifications",
-          "date_mode": "Travel dates",
-          "hotel_mode": "Hotel search mode",
-          "shared": "Shared defaults"
+        "data": {
+          "navigation": "Choose action"
         }
       },
       "dates_none": {
@@ -594,7 +594,8 @@
         "description": "Choose stay length. Searches departures over the next 365 days, subject to Restplass coverage.",
         "data": {
           "nights": "Minimum nights",
-          "nights_max": "Maximum nights (0 = same as minimum)"
+          "nights_max": "Maximum nights (0 = same as minimum)",
+          "navigation": "Next or back"
         }
       },
       "save_watch": {
@@ -645,16 +646,8 @@
     "step": {
       "init": {
         "title": "What would you like to edit?",
-        "menu_options": {
-          "general": "General",
-          "locations": "Destinations and airports",
-          "travellers": "Travelers and baggage",
-          "filters": "Travel filters",
-          "climate": "Destination temperature",
-          "notifications": "Budget and notifications",
-          "date_mode": "Travel dates",
-          "hotel_mode": "Hotel search mode",
-          "shared": "Shared defaults"
+        "data": {
+          "navigation": "Choose action"
         }
       },
       "filters": {
@@ -721,7 +714,8 @@
           "airline_include": "Allowed marketing airlines (IATA, comma separated)",
           "airline_exclude": "Excluded marketing airlines (IATA, comma separated)",
           "weekly_digest": "Weekly summary",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -743,7 +737,8 @@
           "end": "Latest return",
           "departure_end": "Latest departure (optional)",
           "nights": "Minimum nights",
-          "nights_max": "Maximum nights (0 = same as minimum)"
+          "nights_max": "Maximum nights (0 = same as minimum)",
+          "navigation": "Next or back"
         }
       },
       "dates_rolling": {
@@ -753,7 +748,8 @@
           "lead_days": "Earliest departure in days",
           "horizon_days": "Whole trip within days",
           "nights": "Minimum nights",
-          "nights_max": "Maximum nights (0 = same as minimum)"
+          "nights_max": "Maximum nights (0 = same as minimum)",
+          "navigation": "Next or back"
         }
       },
       "dates_rolling_departure": {
@@ -763,7 +759,8 @@
           "lead_days": "Earliest departure in days",
           "horizon_days": "Latest departure in days",
           "nights": "Minimum nights",
-          "nights_max": "Maximum nights (0 = same as minimum)"
+          "nights_max": "Maximum nights (0 = same as minimum)",
+          "navigation": "Next or back"
         }
       },
       "dates_exact": {
@@ -771,7 +768,8 @@
         "description": "Nights are calculated automatically. For hotels, select check-in and check-out.",
         "data": {
           "start": "Departure / check-in",
-          "end": "Return / check-out"
+          "end": "Return / check-out",
+          "navigation": "Next or back"
         }
       },
       "general": {
@@ -833,7 +831,8 @@
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -906,7 +905,8 @@
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -980,7 +980,8 @@
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
           "weekly_digest": "Weekly summary",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -1049,7 +1050,8 @@
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
           "replace_historical_climate": "Switch to Restplass and remove previous historical climate requirements",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -1125,7 +1127,8 @@
           "weekly_digest": "Weekly summary",
           "schedule_mode": "When should searches run?",
           "search_times": "Fixed search times (HH:MM, comma separated)",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -1199,7 +1202,8 @@
           "record_alert": "Alert on new observed price record",
           "daily_digest": "Daily summary",
           "digest_hour": "Summary after local hour",
-          "baggage_mode": "Baggage requirements"
+          "baggage_mode": "Baggage requirements",
+          "navigation": "Next or back"
         },
         "sections": {
           "country_filters": {
@@ -1216,17 +1220,8 @@
       "review": {
         "title": "Review before saving",
         "description": "{name} · {adults} adults · {duration} nights · budget {budget} NOK ({budget_mode}). Estimated up to {requests} ordinary requests per day ({source}), before rechecks and quota. Save travel watch or edit a category.",
-        "menu_options": {
-          "save_watch": "Save travel watch",
-          "general": "General",
-          "locations": "Destinations and airports",
-          "travellers": "Travelers and baggage",
-          "filters": "Travel filters",
-          "climate": "Destination temperature",
-          "notifications": "Budget and notifications",
-          "date_mode": "Travel dates",
-          "hotel_mode": "Hotel search mode",
-          "shared": "Shared defaults"
+        "data": {
+          "navigation": "Choose action"
         }
       },
       "shared": {
@@ -1241,16 +1236,15 @@
           "children": "Default children",
           "infants": "Default infants",
           "restplass_day_limit": "Shared Restplass daily limit (max 300)",
-          "restplass_hour_limit": "Shared Restplass hourly limit (max 60)"
+          "restplass_hour_limit": "Shared Restplass hourly limit (max 60)",
+          "navigation": "Next or back"
         }
       },
       "date_mode": {
         "title": "Travel dates",
         "description": "Choose how to search. No date set searches departures over the next 365 days, subject to provider coverage.",
-        "menu_options": {
-          "dates_exact": "Fixed dates",
-          "dates_fixed": "Date range",
-          "dates_none": "No date set"
+        "data": {
+          "navigation": "Choose action"
         }
       },
       "dates_none": {
@@ -1258,7 +1252,8 @@
         "description": "Choose stay length. Searches departures over the next 365 days, subject to Restplass coverage.",
         "data": {
           "nights": "Minimum nights",
-          "nights_max": "Maximum nights (0 = same as minimum)"
+          "nights_max": "Maximum nights (0 = same as minimum)",
+          "navigation": "Next or back"
         }
       },
       "save_watch": {
